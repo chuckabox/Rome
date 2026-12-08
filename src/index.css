@@ -227,3 +227,33 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 @media (min-width: 760px) {
   .lanes:not(.roadmap) { width: calc(var(--w) * 1.35px); }
 }
+
+/* Roads (Roads.tsx): wide asphalt roads with a dashed centre line, a roundabout holding the board, move tags you can
+   click, and two cars. Your line's dashes are white, their road's yellow: yellow still means "side road". */
+.roads { margin: 0; display: grid; gap: var(--s2); }
+.roads svg { width: 100%; height: auto; display: block; overflow: visible; }
+.roads .road-edge, .roads .road-top, .roads .centre-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.roads .road-edge { stroke: var(--ink); stroke-width: 38; }
+.roads .road-top { stroke: #6B7273; stroke-width: 32; }
+.roads .centre-line { stroke: var(--street); stroke-width: 2.5; stroke-dasharray: 12 12; }
+.roads .theirs .centre-line { stroke: var(--main); stroke-width: 3; }
+.roads .island { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+.roads .sign .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
+.roads .sign .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; }
+.roads .rome { font: 800 22px var(--sans); text-anchor: middle; fill: var(--ink); }
+.roads .road-name { font: 800 20px var(--sans); fill: var(--ink); }
+.roads .tag { cursor: pointer; }
+.roads .tag rect { fill: var(--street); stroke: var(--ink); stroke-width: 2; transition: fill 150ms ease; }
+.roads .tag text { font: 700 15px var(--mono); text-anchor: middle; fill: var(--ink); }
+.roads .tag.on rect { fill: var(--ink); }
+.roads .tag.on text { fill: var(--street); }
+@media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: var(--main); } }
+.roads .tag:focus-visible { outline: none; }
+.roads .tag:focus-visible rect { stroke: var(--route); stroke-width: 3; }
+.roads .car rect:first-child { stroke: var(--ink); stroke-width: 2; }
+.roads .car.yours rect:first-child { fill: var(--street); }
+.roads .car.theirs rect:first-child { fill: var(--route); }
+.roads .car .glass { fill: var(--ink); opacity: 0.75; }
+.roads figcaption { font: 700 16px var(--sans); }
+.roads.tall .tag text { font-size: 18px; }
+.roads.tall .road-name, .roads.tall .rome { font-size: 26px; text-anchor: middle; }

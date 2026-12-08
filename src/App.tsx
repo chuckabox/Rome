@@ -3,9 +3,9 @@
 // The look comes in piece 14.
 import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
-import { Board } from "./Board.tsx";
 import { Extras } from "./Extras.tsx";
-import { Lanes, moveLabel } from "./Lanes.tsx";
+import { moveLabel } from "./Lanes.tsx";
+import { Roads } from "./Roads.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { RoadMap } from "./RoadMap.tsx";
 import sample from "./sample.json";
@@ -170,16 +170,7 @@ export function App() {
                     <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games walked into your
                     {" "}{yourFam} {from(road!)}.
                   </p>
-                  <div className="road-body">
-                    <div className="road-graph">
-                      <Lanes key={`${mine.length}:${sel}`} road={road!} draw={!STILL} />
-                      <p className="status">Yours: {road!.yours.opening.name}. Theirs: {road!.theirs.label}.</p>
-                    </div>
-                    <figure className="dest-sign">
-                      <figcaption>Same board</figcaption>
-                      <Board fen={road!.position.fen} size={248} flip={flip} />
-                    </figure>
-                  </div>
+                  <Roads key={`${mine.join()}:${sel}`} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} drive={!STILL} />
                   <div className="found-by">
                     <p>Found by one Cypher query on the Relate store: a move with 20+ club games from a position off your
                       lines into one on them.</p>
