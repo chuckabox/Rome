@@ -14,6 +14,17 @@ import { Waking, type WakeStatus } from "./Waking.tsx";
 const GIVE_UP_AFTER = 180; // seconds: a wake takes about 60
 const STILL = new URLSearchParams(location.search).has("still"); // ?still: no reveal, for screenshots
 
+// The first screen's choices: openings a judge has heard of, not the data's top picks. Each is every named line
+// whose name contains `match`, played as `side`; the Queen's Gambit is the sample player.
+type Preset = { name: string; side: Side; q?: string; match?: string };
+const PRESETS: Preset[] = [
+  { name: "Queen's Gambit", side: "white" },
+  { name: "London System", side: "white", q: "london system", match: "London System" },
+  { name: "Sicilian", side: "black", q: "sicilian defense", match: "Sicilian Defense" },
+  { name: "Caro-Kann", side: "black", q: "caro-kann", match: "Caro-Kann" },
+  { name: "Italian Game", side: "white", q: "italian game", match: "Italian Game" },
+];
+
 export function App() {
   const [awake, setAwake] = useState(false);
   const [status, setStatus] = useState<WakeStatus>("waking");
@@ -23,6 +34,8 @@ export function App() {
   const [side, setSide] = useState<Side>("white");
   const [doors, setDoors] = useState<DoorsResponse | null>(null);
   const [asking, setAsking] = useState(false);
+  const [preset, setPreset] = useState<string | null>(PRESETS[0].name);
+  const [own, setOwn] = useState(false);
 
   // Poll /api/health until the server answers.
   useEffect(() => {
@@ -68,15 +81,27 @@ export function App() {
     setAttempt((a) => a + 1);
   };
 
-  const isSample = mine.length === sample.mine.length && mine.every((id, i) => id === sample.mine[i]);
+  const pick = async (p: Preset) => {
+    setPreset(p.name);
+    setOwn(false);
+    setSide(p.side);
+    if (!p.q) return setMine(sample.mine);
+    try {
+      const all = await api.openings(p.q, true);
+      setMine(all.openings.filter((o) => o.name.includes(p.match!)).map((o) => o.id));
+    } catch {
+      setStatus("stuck");
+    }
+  };
+  // Any change by hand makes it your own repertoire.
+  const setOwnMine = (ids: string[]) => (setPreset(null), setMine(ids));
   const flip = side === "black";
-  const hasRoads = !!doors && mine.length > 0 && doors.sideRoads.length > 0;
-  // With side roads on screen the picker sits under the first one, so the first screen is the road and its board.
-  const picker = (
-    <details className="panel" open={!mine.length}>
-      <summary>Change openings</summary>
-      <Picker mine={mine} setMine={setMine} side={side} setSide={setSide} />
-    </details>
+  const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
+  const count = (
+    <span className="pick-count">
+      {mine.length} {mine.length === 1 ? "line" : "lines"}
+      {roads !== null && !asking && <>, <b>{roads}</b> side {roads === 1 ? "road" : "roads"}</>}
+    </span>
   );
 
   return (
@@ -85,22 +110,27 @@ export function App() {
         <h1 className="sign"><span>Rome</span></h1>
         <p className="saying">All roads lead to Rome. We show you the ones you didn't take.</p>
       </header>
-      <p className="lede">You studied one way into these positions. Real players take another.</p>
+      <p className="lede">Pick an opening you play. Real players reach its positions by roads you never studied.</p>
 
-      <div className="repertoire">
-        <p className="status" aria-live="polite">
-          {isSample ? sample.label : "Your repertoire"}: {mine.length} named {mine.length === 1 ? "line" : "lines"}
-          {doors && mine.length > 0 && `, ${doors.sideRoads.length} side ${doors.sideRoads.length === 1 ? "road" : "roads"}`}.
-          {asking && doors && " Asking the graph..."}
-        </p>
-        {awake && !hasRoads && picker}
+      <div className="repertoire" role="group" aria-label="Openings">
+        {PRESETS.map((p) => (
+          <button key={p.name} className="pick" aria-pressed={preset === p.name} disabled={!awake} onClick={() => pick(p)}>
+            {p.name} <span className="pick-side">as {p.side === "white" ? "White" : "Black"}</span>
+            {preset === p.name && count}
+          </button>
+        ))}
+        <button className="pick" aria-pressed={!preset || own} disabled={!awake} onClick={() => setOwn(!own)} aria-expanded={own}>
+          + Your own {!preset && count}
+        </button>
       </div>
+      <p className="visually-hidden" aria-live="polite">{asking ? "Asking the graph." : roads !== null ? `${roads} side roads.` : ""}</p>
+      {awake && (own || !mine.length) && <Picker mine={mine} setMine={setOwnMine} side={side} setSide={setSide} />}
 
       {(!awake || (!doors && mine.length > 0)) && (
         <Waking example={sample.preview as SideRoad} status={status} seconds={seconds} onRetry={retry} />
       )}
 
-      {awake && !mine.length && <p className="empty">Tick an opening above to see the side roads into it.</p>}
+      {awake && !mine.length && <p className="empty">Tick an opening to see the side roads into it.</p>}
 
       {doors && mine.length > 0 && (
         <div className={asking ? "results stale" : "results"} aria-busy={asking}>
@@ -110,7 +140,7 @@ export function App() {
             <>
               <ol className="road-list">
                 {doors.sideRoads.map((r, i) => (
-                  <li key={i === 0 ? "first" : r.position.key + r.theirs.moves.join(" ")} id={`road-${i}`} className={i === 0 ? "road-row first" : "road-row"}>
+                  <li key={i === 0 ? `first${mine.length}` : r.position.key + r.theirs.moves.join(" ")} id={`road-${i}`} className={i === 0 ? "road-row first" : "road-row"}>
                     <p className="road-count">
                       <span className="big-count">{r.theirs.games.toLocaleString("en-AU")}</span> games took another road into a
                       position you know.
@@ -133,7 +163,6 @@ export function App() {
                         <pre className="cypher">{doors.cypher.sideRoads}</pre>
                       </details>
                     )}
-                    {i === 0 && picker}
                     {i === 0 && doors.sideRoads.length > 1 && (
                       <section className="map" aria-labelledby="map-title">
                         <h2 id="map-title">Every side road into your lines</h2>
@@ -147,7 +176,7 @@ export function App() {
             </>
           )}
 
-          <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setMine([...mine, id])} />
+          <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setOwnMine([...mine, id])} />
         </div>
       )}
     </main>
