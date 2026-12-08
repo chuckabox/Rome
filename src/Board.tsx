@@ -34,10 +34,10 @@ export function Board({ fen, flip = false, size = 320 }: { fen: string; flip?: b
         const white = piece !== "" && piece === piece.toUpperCase();
         return (
           <g key={`${r}${f}`} transform={`translate(${x} ${y})`}>
-            <rect width="1" height="1" fill={(r + f) % 2 ? "#B9B0AD" : "#F7F5F3"} />
+            <rect width="1" height="1" fill={(r + f) % 2 ? "#B3B8B8" : "#F6F7F7"} />
             {piece && (
               <path d={PIECES[piece.toLowerCase()]} transform="translate(0.08 0.08) scale(0.0016)"
-                fill={white ? "#FFFFFF" : "#1D1B1A"} stroke="#1D1B1A" strokeWidth={white ? 22 : 0}
+                fill={white ? "#FFFFFF" : "#1D1F1F"} stroke="#1D1F1F" strokeWidth={white ? 22 : 0}
                 strokeLinejoin="round" paintOrder="stroke">
                 <title>{`${white ? "White" : "Black"} ${NAMES[piece.toLowerCase()]}`}</title>
               </path>

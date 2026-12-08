@@ -23,8 +23,8 @@
 :root {
   /* Taken from a UBD Brisbane page: built-up block ground, white streets with grey casing, yellow main roads,
      black type, red route marks. */
-  --paper: #E6E0DD; --street: #FFFFFF; --casing: #8E8784;
-  --ink: #1D1B1A; --faded: #57514F;
+  --paper: #E1E3E2; --street: #FFFFFF; --casing: #868D8D;
+  --ink: #1D1F1F; --faded: #52595A;
   --main: #EFE02C; --route: #B3121E;
   --sans: "Overpass", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, monospace;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
