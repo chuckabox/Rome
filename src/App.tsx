@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Board } from "./Board.tsx";
 import { Extras } from "./Extras.tsx";
-import { Lanes } from "./Lanes.tsx";
+import { Lanes, moveLabel } from "./Lanes.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { RoadMap } from "./RoadMap.tsx";
 import sample from "./sample.json";
@@ -36,6 +36,8 @@ export function App() {
   const [asking, setAsking] = useState(false);
   const [preset, setPreset] = useState<string | null>(PRESETS[0].name);
   const [own, setOwn] = useState(false);
+  const [sel, setSel] = useState(0);
+  const [showAll, setShowAll] = useState(false);
 
   // Poll /api/health until the server answers.
   useEffect(() => {
@@ -68,7 +70,7 @@ export function App() {
     setAsking(true);
     const t = setTimeout(() => {
       api.doors(mine).then(
-        (d) => live && (setDoors(d), setAsking(false)),
+        (d) => live && (setDoors(d), setSel(0), setShowAll(false), setAsking(false)),
         () => live && (setStatus("stuck"), setAwake(false), setAsking(false)),
       );
     }, 300);
@@ -96,6 +98,12 @@ export function App() {
   // Any change by hand makes it your own repertoire.
   const setOwnMine = (ids: string[]) => (setPreset(null), setMine(ids));
   const flip = side === "black";
+  const road = doors?.sideRoads[sel];
+  // Picking a road far down the map brings the viewer back into sight.
+  const show = (i: number) => {
+    setSel(i);
+    document.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
   const count = (
     <span className="pick-count">
@@ -138,41 +146,51 @@ export function App() {
             <p className="empty">No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
           ) : (
             <>
-              <ol className="road-list">
-                {doors.sideRoads.map((r, i) => (
-                  <li key={i === 0 ? `first${mine.length}` : r.position.key + r.theirs.moves.join(" ")} id={`road-${i}`} className={i === 0 ? "road-row first" : "road-row"}>
-                    <p className="road-count">
-                      <span className="big-count">{r.theirs.games.toLocaleString("en-AU")}</span> games took another road into a
-                      position you know.
-                    </p>
-                    <div className="road-body">
-                      <div className="road-graph">
-                        <Lanes road={r} draw={i === 0 && !STILL} />
-                        <p className="status">
-                          Yours: {r.yours.opening.name}. Theirs: {r.theirs.label}.
-                        </p>
-                      </div>
-                      <figure className="dest-sign">
-                        <figcaption>Same board</figcaption>
-                        <Board fen={r.position.fen} size={i === 0 ? 248 : 184} flip={flip} />
-                      </figure>
-                    </div>
-                    {i === 0 && (
-                      <details className="panel">
-                        <summary>How the graph found these</summary>
-                        <pre className="cypher">{doors.cypher.sideRoads}</pre>
-                      </details>
+              <section className="viewer" aria-live="polite">
+                <p className="road-count">
+                  <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games took another road
+                  into a position you know.
+                </p>
+                <div className="road-body">
+                  <div className="road-graph">
+                    <Lanes key={`${mine.length}:${sel}`} road={road!} draw={!STILL} />
+                    <p className="status">Yours: {road!.yours.opening.name}. Theirs: {road!.theirs.label}.</p>
+                  </div>
+                  <figure className="dest-sign">
+                    <figcaption>Same board</figcaption>
+                    <Board fen={road!.position.fen} size={248} flip={flip} />
+                  </figure>
+                </div>
+                <details className="panel">
+                  <summary>How the graph found these</summary>
+                  <pre className="cypher">{doors.cypher.sideRoads}</pre>
+                </details>
+              </section>
+
+              {doors.sideRoads.length > 1 && (
+                <section className="all-roads" aria-labelledby="map-title">
+                  <h2 id="map-title">All {doors.sideRoads.length} side roads into your lines</h2>
+                  <div className="all-roads-body">
+                    <ol className="road-picks">
+                      {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
+                        <li key={r.position.key + r.theirs.moves.join(" ")}>
+                          <button className="road-pick" aria-pressed={i === sel} onClick={() => show(i)}>
+                            <b>{r.theirs.games.toLocaleString("en-AU")}</b>
+                            <span>{r.theirs.moves.map(moveLabel).join(" ")}</span>
+                            <small>{r.theirs.label}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                    {doors.sideRoads.length > 8 && (
+                      <button onClick={() => setShowAll(!showAll)}>
+                        {showAll ? "Show the top 8" : `Show all ${doors.sideRoads.length}`}
+                      </button>
                     )}
-                    {i === 0 && doors.sideRoads.length > 1 && (
-                      <section className="map" aria-labelledby="map-title">
-                        <h2 id="map-title">Every side road into your lines</h2>
-                        <p className="status">Your lines are the roads. Each side road comes in from below, thicker for more games. Pick one to see it.</p>
-                        <RoadMap roads={doors.sideRoads} />
-                      </section>
-                    )}
-                  </li>
-                ))}
-              </ol>
+                    <RoadMap roads={doors.sideRoads} selected={sel} onSelect={show} />
+                  </div>
+                </section>
+              )}
             </>
           )}
 

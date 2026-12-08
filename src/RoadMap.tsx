@@ -1,7 +1,7 @@
 // The overview map (PLAN.md piece 11b): every side road from the side-roads query on one road map. Your lines are the
 // roads (a junction per position, built from the query's `yoursMoves`), the busiest branch runs straight along the
 // top as the main road, and each side road comes in from below with its yellow diamond, thicker for more games.
-// Click one to jump to its lanes. Nothing here is made up: it's the same rows the list below shows.
+// Click one to show it in the viewer above. Nothing here is made up: it's the same rows the list below shows.
 // ponytail: your lines are merged by move order, so two of your own lines that transpose show as two branches; only
 // the side roads' merges are drawn. Add each step's position key to the query if that ever matters.
 import type { SideRoad } from "./api.ts";
@@ -42,7 +42,7 @@ export function tree(roads: SideRoad[]) {
   return { root, all, width: Math.max(...all.map((n) => n.x)) + PAD + 40, height: y + 8 };
 }
 
-export function RoadMap({ roads }: { roads: SideRoad[] }) {
+export function RoadMap({ roads, selected, onSelect }: { roads: SideRoad[]; selected: number; onSelect: (i: number) => void }) {
   const { all, width, height } = tree(roads);
   const max = Math.max(...roads.map((r) => r.theirs.games));
   return (
@@ -60,12 +60,15 @@ export function RoadMap({ roads }: { roads: SideRoad[] }) {
           const r = roads[i];
           const sx = n.x - 6 - j * 12, sy = n.y + 16 + j * 15; // a second road into one junction stacks below
           return (
-            <a key={`s${i}`} href={`#road-${i}`} aria-label={`${r.theirs.games} games came in by ${r.theirs.label}`}>
+            <g key={`s${i}`} className={i === selected ? "pin on" : "pin"} role="button" tabIndex={0}
+              aria-pressed={i === selected} aria-label={`${r.theirs.games} games came in by ${r.theirs.label}`}
+              onClick={() => onSelect(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(i))}>
+              <circle className="hit" cx={sx} cy={sy} r={14} />
               <line className="side" x1={sx} y1={sy} x2={n.x} y2={n.y} strokeWidth={2 + (8 * r.theirs.games) / max} />
               <SideRoadSign x={sx} y={sy} size={12} />
               <text className="count" x={sx - 9} y={sy + 4}>{r.theirs.games}</text>
               <title>{`${r.theirs.games} games came in by ${r.theirs.label}`}</title>
-            </a>
+            </g>
           );
         }))}
       </svg>
