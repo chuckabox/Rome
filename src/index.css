@@ -143,8 +143,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   border-width: 1.5px; border-color: var(--casing); padding: 8px 12px 6px; font-weight: 600;
 }
 .road-pick b { grid-row: span 2; color: var(--route); font: 800 20px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
-.road-pick span { font: 600 14px/1.3 var(--mono); }
-.road-pick small { font: 400 14px/1.3 var(--sans); color: var(--faded); }
+.road-pick span { font: 700 16px/1.3 var(--sans); }
+.road-pick small { font: 400 14px/1.3 var(--mono); color: var(--faded); }
 .road-pick[aria-pressed="true"] { border-color: var(--ink); border-width: 2px; background: var(--main); }
 .road-pick[aria-pressed="true"] small { color: var(--ink); }
 .road-body { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: var(--s3); align-items: center; }

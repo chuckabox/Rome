@@ -113,6 +113,13 @@ export function App() {
     document.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
+  // Where a road comes from, in plain words: the opening family its last outside position belongs to.
+  const fam = (name: string) => name.split(":")[0];
+  const yourFam = preset ?? (road ? fam(road.yours.opening.name) : "");
+  const from = (r: SideRoad) => {
+    const f = fam(r.theirs.label);
+    return f.startsWith(yourFam) || yourFam.startsWith(f) ? "by another move order" : `from the ${f}`;
+  };
   // The map draws the top 8 (and the picked one, if it's further down): enough to read, few enough to label.
   const mapIdx = doors ? [...doors.sideRoads.keys()].filter((i) => i < 8 || i === sel) : [];
   const count = (
@@ -160,8 +167,8 @@ export function App() {
               <div className="results-main">
                 <section className="viewer" aria-live="polite">
                   <p className="road-count">
-                    <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games took another road
-                    into a position you know.
+                    <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games walked into your
+                    {" "}{yourFam} {from(road!)}.
                   </p>
                   <div className="road-body">
                     <div className="road-graph">
@@ -206,8 +213,8 @@ export function App() {
                       <li key={r.position.key + r.theirs.moves.join(" ")}>
                         <button className="road-pick" aria-pressed={i === sel} onClick={() => show(i)}>
                           <b>{r.theirs.games.toLocaleString("en-AU")}</b>
-                          <span>{r.theirs.moves.map(moveLabel).join(" ")}</span>
-                          <small>{r.theirs.label}</small>
+                          <span>{from(r)}</span>
+                          <small>{r.theirs.moves.map(moveLabel).join(" ")}</small>
                         </button>
                       </li>
                     ))}
