@@ -5,8 +5,8 @@ export type Opening = { id: string; eco: string; name: string; pgn: string };
 // GET /api/health: the waking screen polls this; it answers once the store is open.
 export type HealthResponse = { ok: true; openings: number };
 
-// GET /api/openings?q=<text>: search by name or ECO, at most 30.
-export type OpeningsResponse = { openings: Opening[] };
+// GET /api/openings?q=<text>: search by name or ECO, the shortest 30; &all=1 for every match (at most 2000).
+export type OpeningsResponse = { openings: Opening[]; total: number };
 
 // POST /api/doors
 export type DoorsRequest = { mine: string[] }; // Opening ids
@@ -36,7 +36,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   // A sleeping Render service holds the request open while it wakes, so give up after 10 s and ask again.
   health: () => call<HealthResponse>("/api/health", { signal: AbortSignal.timeout(10_000) }),
-  openings: (q: string) => call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}`),
+  openings: (q: string, all = false) =>
+    call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}${all ? "&all=1" : ""}`),
   doors: (mine: string[]) =>
     call<DoorsResponse>("/api/doors", {
       method: "POST",

@@ -7,6 +7,10 @@ p { margin: 0.25rem 0; overflow-wrap: anywhere; } /* FEN strings have no spaces 
 .waking { display: grid; gap: 0.25rem; }
 .waking-note { margin-top: 0.75rem; }
 .waking progress { width: 100%; }
+.results.stale { opacity: 0.5; transition: opacity 150ms; }
+.picker fieldset { border: 0; padding: 0; display: flex; gap: 1rem; }
+.picker ul { list-style: none; padding: 0; }
+.picker .found { max-height: 18rem; overflow-y: auto; }
 .board { display: block; max-width: 100%; height: auto; margin: 0.5rem 0; }
 /* The graph, drawn as roads (DESIGN.md): asphalt roads, white lane marks and junctions, the yellow diamond only on
    the side road, a green sign at the destination. Wide roads scroll sideways on a phone instead of shrinking. */

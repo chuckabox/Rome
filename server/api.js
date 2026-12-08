@@ -32,13 +32,16 @@ export async function handle(request) {
 
     if (url.pathname === "/api/openings" && request.method === "GET") {
       const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
-      if (!q) return json({ openings: [] });
+      if (q.length < 2) return json({ openings: [], total: 0 });
+      const match = "MATCH (o:Opening) WHERE toLower(o.name) CONTAINS $q OR toLower(o.eco) = $q";
+      const limit = url.searchParams.get("all") === "1" ? 2000 : 30;
       const openings = rows(
-        `MATCH (o:Opening) WHERE toLower(o.name) CONTAINS $q OR toLower(o.eco) = $q
-         RETURN o.id AS id, o.eco AS eco, o.name AS name, o.pgn AS pgn ORDER BY size(o.name), o.plies LIMIT 30`,
+        `${match} RETURN o.id AS id, o.eco AS eco, o.name AS name, o.pgn AS pgn
+         ORDER BY size(o.name), o.plies LIMIT ${limit}`,
         { q },
       );
-      return json({ openings });
+      const total = rows(`${match} RETURN count(o) AS n`, { q })[0].n;
+      return json({ openings, total });
     }
 
     if (url.pathname === "/api/doors" && request.method === "POST") {
