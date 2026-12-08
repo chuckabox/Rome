@@ -113,6 +113,8 @@ export function App() {
     document.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
+  // The map draws the top 8 (and the picked one, if it's further down): enough to read, few enough to label.
+  const mapIdx = doors ? [...doors.sideRoads.keys()].filter((i) => i < 8 || i === sel) : [];
   const count = (
     <span className="pick-count">
       {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
@@ -154,60 +156,70 @@ export function App() {
           {doors.sideRoads.length === 0 ? (
             <p className="empty">No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
           ) : (
-            <>
-              <section className="viewer" aria-live="polite">
-                <p className="road-count">
-                  <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games took another road
-                  into a position you know.
-                </p>
-                <div className="road-body">
-                  <div className="road-graph">
-                    <Lanes key={`${mine.length}:${sel}`} road={road!} draw={!STILL} />
-                    <p className="status">Yours: {road!.yours.opening.name}. Theirs: {road!.theirs.label}.</p>
+            <div className="results-grid">
+              <div className="results-main">
+                <section className="viewer" aria-live="polite">
+                  <p className="road-count">
+                    <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games took another road
+                    into a position you know.
+                  </p>
+                  <div className="road-body">
+                    <div className="road-graph">
+                      <Lanes key={`${mine.length}:${sel}`} road={road!} draw={!STILL} />
+                      <p className="status">Yours: {road!.yours.opening.name}. Theirs: {road!.theirs.label}.</p>
+                    </div>
+                    <figure className="dest-sign">
+                      <figcaption>Same board</figcaption>
+                      <Board fen={road!.position.fen} size={248} flip={flip} />
+                    </figure>
                   </div>
-                  <figure className="dest-sign">
-                    <figcaption>Same board</figcaption>
-                    <Board fen={road!.position.fen} size={248} flip={flip} />
-                  </figure>
-                </div>
-                <div className="found-by">
-                  <p>Found by one Cypher query on the Relate store: a move with 20+ club games from a position off your
-                    lines into one on them.</p>
-                  <pre className="cypher core">
-                    {doors.cypher.sideRoads.split("\n").filter((l) => /MATCH \(prev|WHERE NOT prev/.test(l)).join("\n")}
-                  </pre>
-                  <details>
-                    <summary>The whole query</summary>
-                    <pre className="cypher">{doors.cypher.sideRoads}</pre>
-                  </details>
-                </div>
-              </section>
-
-              {doors.sideRoads.length > 1 && (
-                <section className="all-roads" aria-labelledby="map-title">
-                  <h2 id="map-title">All {doors.sideRoads.length} side roads into your lines</h2>
-                  <div className="all-roads-body">
-                    <ol className="road-picks">
-                      {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
-                        <li key={r.position.key + r.theirs.moves.join(" ")}>
-                          <button className="road-pick" aria-pressed={i === sel} onClick={() => show(i)}>
-                            <b>{r.theirs.games.toLocaleString("en-AU")}</b>
-                            <span>{r.theirs.moves.map(moveLabel).join(" ")}</span>
-                            <small>{r.theirs.label}</small>
-                          </button>
-                        </li>
-                      ))}
-                    </ol>
-                    {doors.sideRoads.length > 8 && (
-                      <button onClick={() => setShowAll(!showAll)}>
-                        {showAll ? "Show the top 8" : `Show all ${doors.sideRoads.length}`}
-                      </button>
-                    )}
-                    <RoadMap roads={doors.sideRoads} selected={sel} onSelect={show} />
+                  <div className="found-by">
+                    <p>Found by one Cypher query on the Relate store: a move with 20+ club games from a position off your
+                      lines into one on them.</p>
+                    <pre className="cypher core">
+                      {doors.cypher.sideRoads.split("\n").filter((l) => /MATCH \(prev|WHERE NOT prev/.test(l)).join("\n")}
+                    </pre>
+                    <details>
+                      <summary>The whole query</summary>
+                      <pre className="cypher">{doors.cypher.sideRoads}</pre>
+                    </details>
                   </div>
                 </section>
+
+                {doors.sideRoads.length > 1 && (
+                  <section className="mini-map" aria-label="Map of the top side roads">
+                    <RoadMap roads={mapIdx.map((i) => doors.sideRoads[i])} selected={mapIdx.indexOf(sel)} onSelect={(j) => show(mapIdx[j])} />
+                    <ul className="key" aria-hidden="true">
+                      <li><i className="k-street" /> your lines</li>
+                      <li><i className="k-side" /> a side road real players take</li>
+                      <li><i className="k-board" /> the shared board</li>
+                    </ul>
+                  </section>
+                )}
+              </div>
+
+              {doors.sideRoads.length > 1 && (
+                <aside className="all-roads" aria-labelledby="list-title">
+                  <h2 id="list-title">All {doors.sideRoads.length} side roads</h2>
+                  <ol className="road-picks">
+                    {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
+                      <li key={r.position.key + r.theirs.moves.join(" ")}>
+                        <button className="road-pick" aria-pressed={i === sel} onClick={() => show(i)}>
+                          <b>{r.theirs.games.toLocaleString("en-AU")}</b>
+                          <span>{r.theirs.moves.map(moveLabel).join(" ")}</span>
+                          <small>{r.theirs.label}</small>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  {doors.sideRoads.length > 8 && (
+                    <button onClick={() => setShowAll(!showAll)}>
+                      {showAll ? "Show the top 8" : `Show all ${doors.sideRoads.length}`}
+                    </button>
+                  )}
+                </aside>
               )}
-            </>
+            </div>
           )}
 
           <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setOwnMine([...mine, id])} />

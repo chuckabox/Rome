@@ -120,14 +120,23 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .road-count { font: 600 20px/1.3 var(--sans); max-width: 40ch; }
 .big-count { display: block; color: var(--route); font: 800 64px/1 var(--sans); font-variant-numeric: tabular-nums; margin-bottom: var(--s1); }
 
-/* Every side road: a short list and the map, both pick what the viewer shows. */
-.all-roads { display: grid; gap: var(--s3); padding-top: var(--s5); border-top: 1.5px solid var(--casing); }
-.all-roads-body { display: grid; gap: var(--s3); align-items: start; }
-@media (min-width: 1000px) {
-  main { max-width: 80rem; }
-  .all-roads-body { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); }
-  .all-roads-body > .lanes-wrap { grid-column: 2; grid-row: 1 / span 2; }
+/* The results: the viewer and its mini map on the left, every side road listed on the right (stacked on a phone). */
+.results-grid { display: grid; gap: var(--s5); align-items: start; }
+.results-main { display: grid; gap: var(--s5); min-width: 0; }
+.all-roads { display: grid; gap: var(--s3); }
+.all-roads h2 { font-size: 20px; }
+@media (min-width: 1100px) {
+  main { max-width: 84rem; }
+  .results-grid { grid-template-columns: minmax(0, 1fr) 22rem; }
+  .all-roads { position: sticky; top: var(--s3); max-height: calc(100vh - 32px); overflow-y: auto; padding-right: var(--s1); }
 }
+.mini-map { display: grid; gap: var(--s2); }
+.key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s4); font-size: 14px; color: var(--faded); }
+.key li { display: flex; align-items: center; gap: var(--s2); }
+.key i { display: inline-block; width: 24px; height: 8px; border: 1.5px solid var(--casing); background: var(--street); }
+.key .k-side { background: var(--main); border-color: var(--ink); }
+.key .k-board { width: 10px; height: 10px; background: var(--route); border-color: var(--ink); }
+.road-graph { grid-template-columns: min-content; } /* the caption wraps to the drawing, never into the board */
 .road-picks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s1); }
 .road-pick {
   width: 100%; display: grid; grid-template-columns: 4rem 1fr; column-gap: var(--s3); text-align: left;

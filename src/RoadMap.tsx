@@ -1,14 +1,14 @@
 // The overview map (PLAN.md piece 11b): every side road from the side-roads query on one road map, drawn like a
 // directory page. Your lines are white streets on a grid (a junction per position, built from the query's
 // `yoursMoves`), the busiest running straight along the top. Each side road joins at its shared position as a short
-// yellow ramp, thicker for more games; the top few carry a diamond (the list beside it has the counts). The picked one is drawn in full: a yellow main
+// yellow ramp with its diamond and count, thicker for more games. The page passes only the top few roads. The picked one is drawn in full: a yellow main
 // road leaving your lines where its moves stop matching yours and rejoining them at the shared position.
 // ponytail: a side road's own positions in between aren't drawn (the query returns its moves, not its positions), so
 // the picked one is one curve from the fork to the merge. Add each step's position key to the query if that matters.
 import type { SideRoad } from "./api.ts";
 import { moveLabel, SideRoadSign } from "./Lanes.tsx";
 
-const COL = 58, ROW = 46, PAD = 32, LABELLED = 8;
+const COL = 54, ROW = 62, PAD = 40;
 
 type Node = { san: string; ply: number; kids: Node[]; games: number; roads: number[]; x: number; y: number };
 
@@ -67,7 +67,6 @@ export function RoadMap({ roads, selected, onSelect }: { roads: SideRoad[]; sele
         {all.flatMap((n) => n.roads.map((i, j) => {
           const r = roads[i], w = 3 + (7 * r.theirs.games) / max;
           const sx = n.x - j * 18, sy = n.y + 22; // straight down into the junction; a second ramp sits to its left
-          const shown = i < LABELLED || i === selected;
           return (
             <g key={`s${i}`} className={i === selected ? "pin on" : "pin"} role="button" tabIndex={0}
               aria-pressed={i === selected} aria-label={`${r.theirs.games} games came in by ${r.theirs.label}`}
@@ -75,8 +74,8 @@ export function RoadMap({ roads, selected, onSelect }: { roads: SideRoad[]; sele
               <circle className="hit" cx={sx} cy={sy} r={14} />
               <line className="side-edge" x1={sx} y1={sy} x2={n.x} y2={n.y} strokeWidth={w + 3} />
               <line className="side" x1={sx} y1={sy} x2={n.x} y2={n.y} strokeWidth={w} />
-              {shown && <SideRoadSign x={sx} y={sy} size={14} />}
-              {i === selected && <text className="count" x={sx - 11} y={sy + 5}>{r.theirs.games}</text>}
+              <SideRoadSign x={sx} y={sy} size={14} />
+              <text className="count" x={sx - 11} y={sy + 5}>{r.theirs.games}</text>
               <title>{`${r.theirs.games} games came in by ${r.theirs.label}`}</title>
             </g>
           );
