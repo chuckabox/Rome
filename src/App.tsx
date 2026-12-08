@@ -77,6 +77,12 @@ export function App() {
     return () => { live = false; clearTimeout(t); };
   }, [awake, mine]);
 
+  // A pick made while the server was waking runs as soon as it's up.
+  const [pending, setPending] = useState<Preset | null>(null);
+  useEffect(() => {
+    if (awake && pending) (setPending(null), pick(pending));
+  }, [awake, pending]);
+
   const retry = () => {
     setStatus("waking");
     setSeconds(0);
@@ -88,6 +94,8 @@ export function App() {
     setOwn(false);
     setSide(p.side);
     if (!p.q) return setMine(sample.mine);
+    if (!awake) return setPending(p); // asked for once the server is up
+    setAsking(true);
     try {
       const all = await api.openings(p.q, true);
       setMine(all.openings.filter((o) => o.name.includes(p.match!)).map((o) => o.id));
@@ -107,8 +115,9 @@ export function App() {
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
   const count = (
     <span className="pick-count">
-      {mine.length} {mine.length === 1 ? "line" : "lines"}
-      {roads !== null && !asking && <>, <b>{roads}</b> side {roads === 1 ? "road" : "roads"}</>}
+      {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
+        : asking || (awake && !doors) ? "Asking the graph..."
+        : <>{mine.length} {mine.length === 1 ? "line" : "lines"}{roads !== null && <>, <b>{roads}</b> side {roads === 1 ? "road" : "roads"}</>}</>}
     </span>
   );
 
@@ -122,12 +131,12 @@ export function App() {
 
       <div className="repertoire" role="group" aria-label="Openings">
         {PRESETS.map((p) => (
-          <button key={p.name} className="pick" aria-pressed={preset === p.name} disabled={!awake} onClick={() => pick(p)}>
+          <button key={p.name} className="pick" aria-pressed={preset === p.name} onClick={() => pick(p)}>
             {p.name} <span className="pick-side">as {p.side === "white" ? "White" : "Black"}</span>
             {preset === p.name && count}
           </button>
         ))}
-        <button className="pick" aria-pressed={!preset || own} disabled={!awake} onClick={() => setOwn(!own)} aria-expanded={own}>
+        <button className="pick" aria-pressed={!preset} disabled={!awake} onClick={() => setOwn(!own)} aria-expanded={own}>
           + Your own {!preset && count}
         </button>
       </div>

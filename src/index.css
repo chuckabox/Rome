@@ -99,7 +99,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .pick[aria-pressed="true"] { background: var(--ink); color: var(--street); }
 .pick[aria-pressed="true"] .pick-side { color: var(--paper); }
 .pick-count b { color: var(--main); }
-.pick:disabled { cursor: wait; opacity: 0.6; }
+.pick:disabled { cursor: progress; border-style: dashed; }
+@media (min-width: 760px) { .pick { min-width: 12rem; } }
 .picker {
   display: grid; gap: var(--s3); background: var(--street); border: 1.5px solid var(--casing); border-radius: 4px;
   padding: var(--s3);
