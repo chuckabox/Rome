@@ -25,3 +25,13 @@ services:
     dockerfilePath: ./Dockerfile
     plan: free
     healthCheckPath: /api/health
+    # Only what the Dockerfile copies: a docs-only push shouldn't redeploy (and wake) the API.
+    buildFilter:
+      paths:
+        - Dockerfile
+        - package.json
+        - package-lock.json
+        - server.js
+        - server/**
+        - queries/**
+        - openings.rl
