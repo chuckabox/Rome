@@ -4,10 +4,11 @@
 import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Board } from "./Board.tsx";
+import { Lanes } from "./Lanes.tsx";
+import { RoadMap } from "./RoadMap.tsx";
 import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
-const numbered = (moves: string[]) => moves.map((m, i) => (i % 2 ? m : `${i / 2 + 1}.${m}`)).join(" ");
 const GIVE_UP_AFTER = 180; // seconds: a wake takes about 60
 
 export function App() {
@@ -70,14 +71,18 @@ export function App() {
             <pre className="cypher">{doors.cypher.sideRoads}</pre>
           </details>
 
+          <h2>Every side road into your lines</h2>
+          <p className="status">Your lines are the roads; each side road comes in from below, thicker for more games.</p>
+          <RoadMap roads={doors.sideRoads} />
+
           <ol className="roads">
-            {doors.sideRoads.map((r) => (
-              <li key={r.position.key + r.theirs.moves.join(" ")}>
+            {doors.sideRoads.map((r, i) => (
+              <li key={r.position.key + r.theirs.moves.join(" ")} id={`road-${i}`}>
                 <p>
                   <strong>{r.theirs.games} games</strong> took another road into a position you know.
                 </p>
-                <p>Yours: {numbered(r.yours.moves)} <span className="status">({r.yours.opening.name})</span></p>
-                <p>Theirs: {numbered(r.theirs.moves)} <span className="status">({r.theirs.label})</span></p>
+                <Lanes road={r} draw={i === 0} />
+                <p className="status">Yours: {r.yours.opening.name}. Theirs: {r.theirs.label}.</p>
                 <Board fen={r.position.fen} size={200} />
                 <p className="status">{r.position.fen}</p>
               </li>

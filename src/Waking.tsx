@@ -2,10 +2,10 @@
 // wake. The example is real, from src/sample.json, written by `npm run graph`, so this needs no server.
 import type { SideRoad } from "./api.ts";
 import { Board } from "./Board.tsx";
+import { Lanes } from "./Lanes.tsx";
 
 export type WakeStatus = "waking" | "asking" | "stuck";
 
-const numbered = (moves: string[]) => moves.map((m, i) => (i % 2 ? m : `${i / 2 + 1}.${m}`)).join(" ");
 
 export function Waking({ example, status, seconds, onRetry }: { example: SideRoad; status: WakeStatus; seconds: number; onRetry: () => void }) {
   return (
@@ -14,8 +14,8 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
         Here's one from the graph. <strong>{example.theirs.games} club games</strong> reached a Queen's Gambit position
         by a road most players never study:
       </p>
-      <p>Yours: {numbered(example.yours.moves)} <span className="status">({example.yours.opening.name})</span></p>
-      <p>Theirs: {numbered(example.theirs.moves)} <span className="status">({example.theirs.label})</span></p>
+      <Lanes road={example} />
+      <p className="status">Yours: {example.yours.opening.name}. Theirs: {example.theirs.label}.</p>
       <p>Same board:</p>
       <Board fen={example.position.fen} size={240} />
       <p className="status">{example.position.fen}</p>

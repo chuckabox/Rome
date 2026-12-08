@@ -1,6 +1,6 @@
 :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
 body { margin: 0; }
-main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
+main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .status { font-size: 0.875rem; opacity: 0.7; }
 p { margin: 0.25rem 0; overflow-wrap: anywhere; } /* FEN strings have no spaces to break at */
 .roads li { margin-bottom: 1rem; }
@@ -8,4 +8,23 @@ p { margin: 0.25rem 0; overflow-wrap: anywhere; } /* FEN strings have no spaces 
 .waking-note { margin-top: 0.75rem; }
 .waking progress { width: 100%; }
 .board { display: block; max-width: 100%; height: auto; margin: 0.5rem 0; }
+/* The graph, drawn as roads (DESIGN.md): asphalt roads, white lane marks and junctions, the yellow diamond only on
+   the side road, a green sign at the destination. Wide roads scroll sideways on a phone instead of shrinking. */
+.lanes-wrap { overflow-x: auto; margin: 0.5rem 0; }
+.lanes { display: block; background: #2E3133; border-radius: 6px; }
+.lanes .road { stroke: #4A4F53; stroke-width: 12; stroke-linecap: round; }
+.lanes .marking { stroke: #F4F4F2; stroke-width: 1; stroke-dasharray: 4 5; opacity: 0.6; }
+.lanes .junction { fill: #F4F4F2; stroke: #2E3133; stroke-width: 2; }
+.lanes .destination { fill: #00653B; stroke: #F4F4F2; stroke-width: 2; }
+.lanes .diamond { fill: #F7C600; stroke: #151515; stroke-width: 1.5; }
+.lanes .san { fill: #F4F4F2; font: 600 12px "Overpass Mono", ui-monospace, monospace; text-anchor: middle; }
+.lanes .lane-name { fill: #A7ADB1; font: 700 11px "Overpass", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
+.roadmap .road { stroke-width: 7; stroke-linejoin: round; }
+.roadmap .side { stroke: #A7ADB1; stroke-linecap: round; }
+.roadmap a:hover .side, .roadmap a:focus .side { stroke: #F4F4F2; }
+.roadmap .san.small { font-size: 10px; text-anchor: start; }
+.roadmap .count { fill: #F4F4F2; font: 700 11px "Overpass", system-ui, sans-serif; text-anchor: middle; }
+.lanes.draw .road { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lane-draw 600ms ease-out forwards; animation-delay: inherit; }
+@keyframes lane-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .lanes.draw .road { animation: none; stroke-dashoffset: 0; } }
 .cypher { white-space: pre-wrap; font-size: 0.8rem; overflow-x: auto; }
