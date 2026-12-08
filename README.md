@@ -4,9 +4,9 @@ team's voice, plain and specific, no emoji headings, no badge rows, no "Features
 
 <!-- The top image: the main screen at its best moment, cropped wide (about 1600 x 700), from the ui-demo stills.
 The real product, never a mock-up or stock art. Alt text says what's on screen. -->
-![Byway: <what's on screen in this shot>](submission/shots/hero.png)
+![Rome: <what's on screen in this shot>](submission/shots/hero.png)
 
-# Byway
+# Rome
 
 <One line: what it does and for whom, as a moment rather than a category. The same line as the Devpost tagline.>
 

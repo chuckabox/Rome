@@ -16,7 +16,7 @@ export function App() {
 
   return (
     <main>
-      <h1>Byway</h1>
+      <h1>Rome</h1>
       <p>You studied one way into these positions. Real players take another.</p>
       <p className="status">
         {sample.label}, {sample.mine.length} named lines.{" "}
