@@ -24,3 +24,6 @@ __pycache__/
 .impeccable/shots/
 .impeccable/review/
 .impeccable/hook.cache.json
+
+# the Lichess game slice: npm run graph downloads it (100 MB); openings.rl, built from it, is committed
+/data/games/
