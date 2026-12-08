@@ -42,9 +42,14 @@
   color-scheme: light;
   background: var(--paper); color: var(--ink);
   font: 500 19px/1.5 var(--sans);
-  scrollbar-color: var(--casing) var(--paper);
 }
 body { margin: 0; }
+/* The scrollbar in the page's own stone and giallo, not the browser's grey. */
+::-webkit-scrollbar { width: 14px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--main); border: 3px solid var(--paper); border-radius: 7px; }
+::-webkit-scrollbar-thumb:hover { background: #D9A915; }
+@supports not selector(::-webkit-scrollbar) { :root { scrollbar-color: var(--main) var(--paper); } }
 ::selection { background: var(--main); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--route); outline-offset: 3px; border-radius: 2px; }
 a { color: var(--ink); text-underline-offset: 3px; }
@@ -288,7 +293,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 
 /* The dive: scroll room for the camera to travel up the side road. Its words sit on a haze wash fixed to the screen
    (so it has no edge), fading in and out with the dive. */
-.dive { position: relative; z-index: 1; height: 220vh; pointer-events: none; }
+.dive { position: relative; z-index: 1; height: 420vh; pointer-events: none; }
 .dive-note { position: sticky; top: 0; min-height: 100vh; box-sizing: border-box; padding: 12vh var(--s5) var(--s5) clamp(16px, 4vw, 80px); }
 .dive-note::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;

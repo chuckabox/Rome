@@ -144,7 +144,7 @@ export function App() {
       <section className="dive" aria-label="One side road">
         <div className="dive-note">
           <p className="big-count">{(road ?? preview).theirs.games.toLocaleString("en-AU")}</p>
-          <p className="road-count">games walked into your {road ? yourFam : "Queen's Gambit"} {road ? from(road) : "from the Queen's Pawn Game"}.</p>
+          <p className="road-count">games walked into your {road ? yourFam : "Queen's Gambit"} by a road you never studied.</p>
         </div>
       </section>
     <main className="after">
@@ -180,7 +180,7 @@ export function App() {
                 <section className="viewer" aria-live="polite">
                   <p className="road-count">
                     <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games walked into your
-                    {" "}{yourFam} {from(road!)}.
+                    {" "}{yourFam} by a road you never studied.
                   </p>
                   <Roads key={`${mine.join()}:${sel}`} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} drive={!STILL} />
                   <div className="found-by">
