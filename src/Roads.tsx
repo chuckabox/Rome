@@ -127,7 +127,7 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
 
   const fen = shown ? positions[shown][step[shown]] : positions.yours.at(-1)!;
   const arrived = shown === null || step[shown] === lanes[shown].length;
-  const caption = arrived ? "Rome: the same board" : `After ${lanes[shown!].slice(0, step[shown!]).map(moveLabel).join(" ") || "nothing yet"}`;
+  const caption = arrived ? "" : `After ${lanes[shown!].slice(0, step[shown!]).map(moveLabel).join(" ") || "nothing yet"}`;
 
   return (
     <figure className={tall ? "roads tall" : "roads"}>
@@ -186,7 +186,7 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
         {car("yours")}
         </g>
       </svg>
-      <figcaption className="visually-hidden" aria-live="polite">{caption}</figcaption>
+      <figcaption className="visually-hidden" aria-live="polite">{caption || "Both roads reach the same board"}</figcaption>
     </figure>
   );
 }

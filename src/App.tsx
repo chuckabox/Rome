@@ -6,6 +6,7 @@ import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
 import { moveLabel } from "./Lanes.tsx";
 import { Roads } from "./Roads.tsx";
+import { World3D } from "./World3D.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { RoadMap } from "./RoadMap.tsx";
 import sample from "./sample.json";
@@ -107,6 +108,7 @@ export function App() {
   const setOwnMine = (ids: string[]) => (setPreset(null), setMine(ids));
   const flip = side === "black";
   const road = doors?.sideRoads[sel];
+  const preview = sample.preview as SideRoad; // the Queen's Gambit's top side road, shown until the graph answers
   // Picking a road far down the map brings the viewer back into sight.
   const show = (i: number) => {
     setSel(i);
@@ -131,11 +133,21 @@ export function App() {
   );
 
   return (
-    <main>
-      <header className="masthead">
+    <>
+      {/* The story: Rome at golden hour behind the whole page, the name on its sky, then a scroll dive up one side road
+          to the board in the arena (World3D.tsx). Nothing in it is clicked; the product below is. */}
+      <World3D yours={(road ?? preview).yours.moves} theirs={(road ?? preview).theirs.moves} flip={flip} />
+      <section className="hero-full">
         <h1 className="sign"><span>Rome</span></h1>
-        <p className="saying">All roads lead to Rome. We show you the ones you didn't take.</p>
-      </header>
+        <p className="saying"><span>All roads lead to Rome.</span> <span>We show you the ones you didn't take.</span></p>
+      </section>
+      <section className="dive" aria-label="One side road">
+        <div className="dive-note">
+          <p className="big-count">{(road ?? preview).theirs.games.toLocaleString("en-AU")}</p>
+          <p className="road-count">games walked into your {road ? yourFam : "Queen's Gambit"} {road ? from(road) : "from the Queen's Pawn Game"}.</p>
+        </div>
+      </section>
+    <main className="after">
       <p className="lede">Pick an opening you play. Real players reach its positions by roads you never studied.</p>
 
       <div className="repertoire" role="group" aria-label="Openings">
@@ -167,7 +179,7 @@ export function App() {
               <div className="results-main">
                 <section className="viewer" aria-live="polite">
                   <p className="road-count">
-                    <span className="big-count">{road!.theirs.games.toLocaleString("en-AU")}</span> games walked into your
+                    <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games walked into your
                     {" "}{yourFam} {from(road!)}.
                   </p>
                   <Roads key={`${mine.join()}:${sel}`} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} drive={!STILL} />
@@ -224,5 +236,6 @@ export function App() {
         </div>
       )}
     </main>
+    </>
   );
 }

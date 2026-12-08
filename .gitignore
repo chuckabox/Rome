@@ -27,3 +27,4 @@ __pycache__/
 
 # the Lichess game slice: npm run graph downloads it (100 MB); openings.rl, built from it, is committed
 /data/games/
+.assets-dl/

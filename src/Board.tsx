@@ -26,7 +26,7 @@ export function Board({ fen, flip = false, size = 320 }: { fen: string; flip?: b
   const cells = ranks.flatMap((rank, r) => rank.map((piece, f) => ({ piece, r, f })));
   const count = cells.filter((c) => c.piece).length;
   return (
-    <svg className="board" viewBox="0 0 8 8" width={size} height={size} role="img"
+    <svg className="board" data-flip={flip} viewBox="0 0 8 8" width={size} height={size} role="img"
       aria-label={`Chess board, ${count} pieces, ${fen.split(" ")[1] === "b" ? "Black" : "White"} to move`}>
       {cells.map(({ piece, r, f }) => {
         const x = flip ? 7 - f : f;
@@ -34,7 +34,7 @@ export function Board({ fen, flip = false, size = 320 }: { fen: string; flip?: b
         const white = piece !== "" && piece === piece.toUpperCase();
         return (
           <g key={`${r}${f}`} transform={`translate(${x} ${y})`}>
-            <rect width="1" height="1" fill={(r + f) % 2 ? "#B3B8B8" : "#F6F7F7"} />
+            <rect width="1" height="1" fill={(r + f) % 2 ? "#C2A77E" : "#F7EEDD"} />
             {piece && (
               <path d={PIECES[piece.toLowerCase()]} transform="translate(0.08 0.08) scale(0.0016)"
                 fill={white ? "#FFFFFF" : "#1D1F1F"} stroke="#1D1F1F" strokeWidth={white ? 22 : 0}
