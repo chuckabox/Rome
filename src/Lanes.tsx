@@ -49,6 +49,10 @@ export function Lanes({ road, draw = false }: { road: SideRoad; draw?: boolean }
   const { edges, nodes, end, width } = layout(road.yours.moves, road.theirs.moves);
   const side = edges.find((e) => e.lane === "theirs" && e.last)!;
   const mid = { x: (side.a.x + side.b.x) / 2, y: (side.a.y + side.b.y) / 2 };
+  // The point for a non-player: often it's the very same moves, played in another order.
+  const rest = (m: string[]) => m.slice(edges.filter((e) => e.lane === "trunk").length).sort().join(" ");
+  const swapped = rest(road.yours.moves) === rest(road.theirs.moves);
+  const forkX = edges.find((e) => e.lane === "yours")!.a.x;
   return (
     <div className="lanes-wrap">
       {/* --w sets the drawn size (CSS scales it up on wide screens); a road wider than its box scrolls. */}
@@ -71,8 +75,12 @@ export function Lanes({ road, draw = false }: { road: SideRoad; draw?: boolean }
         {nodes.map((p) => <circle key={`${p.x},${p.y}`} className="junction" cx={p.x} cy={p.y} r={4.5} />)}
         <rect className="destination" x={end.x - 9} y={end.y - 9} width={18} height={18} rx={3} />
         <SideRoadSign x={mid.x} y={mid.y} size={18} />
-        <text className="lane-name" x={4} y={TOP - 8}>Yours</text>
-        <text className="lane-name" x={4} y={LOW + 18}>Theirs</text>
+        <text className="lane-name" x={4} y={TOP - 8}>Your line</text>
+        <text className="lane-name" x={4} y={LOW + 18}>Their road</text>
+        <text className="lane-note" x={(forkX + end.x) / 2} y={MID - 2}>
+          <tspan>{swapped ? "same moves," : "other moves,"}</tspan>
+          <tspan x={(forkX + end.x) / 2} dy={15}>{swapped ? "other order" : "same board"}</tspan>
+        </text>
       </svg>
     </div>
   );

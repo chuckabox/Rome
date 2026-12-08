@@ -161,10 +161,17 @@ export function App() {
                     <Board fen={road!.position.fen} size={248} flip={flip} />
                   </figure>
                 </div>
-                <details className="panel">
-                  <summary>How the graph found these</summary>
-                  <pre className="cypher">{doors.cypher.sideRoads}</pre>
-                </details>
+                <div className="found-by">
+                  <p>Found by one Cypher query on the Relate store: a move with 20+ club games from a position off your
+                    lines into one on them.</p>
+                  <pre className="cypher core">
+                    {doors.cypher.sideRoads.split("\n").filter((l) => /MATCH \(prev|WHERE NOT prev/.test(l)).join("\n")}
+                  </pre>
+                  <details>
+                    <summary>The whole query</summary>
+                    <pre className="cypher">{doors.cypher.sideRoads}</pre>
+                  </details>
+                </div>
               </section>
 
               {doors.sideRoads.length > 1 && (

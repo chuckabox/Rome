@@ -57,7 +57,7 @@ h2 { margin: 0; font: 800 28px/1.15 var(--sans); letter-spacing: -0.01em; text-w
 /* Toggles: a drawn chevron, a real pressed state. */
 details > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--s2);
-  font: 700 14px var(--sans); text-transform: uppercase; letter-spacing: 0.06em;
+  font: 700 16px var(--sans);
 }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before {
@@ -162,7 +162,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .lanes .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 1.5; }
 .lanes .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .lanes .san { fill: var(--ink); font: 600 12px var(--mono); text-anchor: middle; }
-.lanes .lane-name { fill: var(--faded); font: 700 11px var(--sans); text-transform: uppercase; letter-spacing: 0.06em; }
+.lanes .lane-name { fill: var(--faded); font: 700 14px var(--sans); }
+.lanes .lane-note { fill: var(--ink); font: 700 13px var(--sans); text-anchor: middle; }
+.found-by { display: grid; gap: var(--s2); max-width: 48rem; }
+.found-by p { font-size: 16px; color: var(--faded); }
+.cypher.core { background: var(--street); border: 1.5px solid var(--casing); border-radius: 4px; padding: var(--s3); font-size: 14px; }
 .roadmap { background: var(--street); border: 1.5px solid var(--casing); border-radius: 4px; width: auto; }
 .roadmap .edge-line { stroke-width: 9; }
 .roadmap .road { stroke-width: 6; }
