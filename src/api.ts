@@ -34,7 +34,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: () => call<HealthResponse>("/api/health"),
+  // A sleeping Render service holds the request open while it wakes, so give up after 10 s and ask again.
+  health: () => call<HealthResponse>("/api/health", { signal: AbortSignal.timeout(10_000) }),
   openings: (q: string) => call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}`),
   doors: (mine: string[]) =>
     call<DoorsResponse>("/api/doors", {

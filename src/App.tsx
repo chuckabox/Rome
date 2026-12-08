@@ -1,27 +1,66 @@
-// The thin page (PLAN.md piece 5): the sample player's side roads as two move lists, straight from the API, with
-// the Cypher that found them. Plain on purpose; the board, lanes and look come in pieces 9 to 11.
+// The page: the sample player's side roads as two move lists, straight from the API, with the Cypher that found
+// them. Until they arrive, the waking screen (PLAN.md piece 7). Plain on purpose; the board, lanes and look come in
+// pieces 10 to 14.
 import { useEffect, useState } from "react";
-import { api, type DoorsResponse } from "./api.ts";
+import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import sample from "./sample.json";
+import { Waking, type WakeStatus } from "./Waking.tsx";
 
 const numbered = (moves: string[]) => moves.map((m, i) => (i % 2 ? m : `${i / 2 + 1}.${m}`)).join(" ");
+const GIVE_UP_AFTER = 180; // seconds: a wake takes about 60
 
 export function App() {
   const [doors, setDoors] = useState<DoorsResponse | null>(null);
-  const [error, setError] = useState("");
+  const [status, setStatus] = useState<WakeStatus>("waking");
+  const [seconds, setSeconds] = useState(0);
+  const [attempt, setAttempt] = useState(0);
 
+  // Poll /api/health until the server answers, then ask for the side roads.
   useEffect(() => {
-    api.doors(sample.mine).then(setDoors, (e: Error) => setError(e.message));
-  }, []);
+    let live = true;
+    const start = Date.now();
+    const elapsed = () => Math.round((Date.now() - start) / 1000);
+    const tick = setInterval(() => live && setSeconds(elapsed()), 1000);
+    (async () => {
+      while (live) {
+        try {
+          await api.health();
+          break;
+        } catch {
+          if (elapsed() > GIVE_UP_AFTER) return live && setStatus("stuck");
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+      }
+      if (!live) return;
+      setStatus("asking");
+      try {
+        const d = await api.doors(sample.mine);
+        if (live) setDoors(d);
+      } catch {
+        if (live) setStatus("stuck");
+      }
+    })().finally(() => clearInterval(tick));
+    return () => {
+      live = false;
+      clearInterval(tick);
+    };
+  }, [attempt]);
+
+  const retry = () => {
+    setStatus("waking");
+    setSeconds(0);
+    setAttempt((a) => a + 1);
+  };
 
   return (
     <main>
       <h1>Rome</h1>
       <p>You studied one way into these positions. Real players take another.</p>
       <p className="status">
-        {sample.label}, {sample.mine.length} named lines.{" "}
-        {error ? `Server not answering: ${error}` : doors ? `${doors.sideRoads.length} side roads.` : "Asking the graph..."}
+        {sample.label}, {sample.mine.length} named lines.{doors && ` ${doors.sideRoads.length} side roads.`}
       </p>
+
+      {!doors && <Waking example={sample.preview as SideRoad} status={status} seconds={seconds} onRetry={retry} />}
 
       {doors && (
         <>
