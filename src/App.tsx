@@ -69,50 +69,77 @@ export function App() {
 
   const isSample = mine.length === sample.mine.length && mine.every((id, i) => id === sample.mine[i]);
   const flip = side === "black";
+  const hasRoads = !!doors && mine.length > 0 && doors.sideRoads.length > 0;
+  // With side roads on screen the picker sits under the first one, so the first screen is the road and its board.
+  const picker = (
+    <details className="panel" open={!mine.length}>
+      <summary>Change openings</summary>
+      <Picker mine={mine} setMine={setMine} side={side} setSide={setSide} />
+    </details>
+  );
 
   return (
     <main>
-      <h1>Rome</h1>
-      <p>You studied one way into these positions. Real players take another.</p>
-      <p className="status">
-        {isSample ? sample.label : "Your repertoire"}, {mine.length} named {mine.length === 1 ? "line" : "lines"}.
-        {doors && mine.length > 0 && ` ${doors.sideRoads.length} side roads.`}
-        {asking && doors && " Asking the graph..."}
-      </p>
+      <header className="masthead">
+        <h1 className="sign"><span>Rome</span></h1>
+        <p className="saying">All roads lead to Rome. We show you the ones you didn't take.</p>
+      </header>
+      <p className="lede">You studied one way into these positions. Real players take another.</p>
+
+      <div className="repertoire">
+        <p className="status" aria-live="polite">
+          {isSample ? sample.label : "Your repertoire"}: {mine.length} named {mine.length === 1 ? "line" : "lines"}
+          {doors && mine.length > 0 && `, ${doors.sideRoads.length} side ${doors.sideRoads.length === 1 ? "road" : "roads"}`}.
+          {asking && doors && " Asking the graph..."}
+        </p>
+        {awake && !hasRoads && picker}
+      </div>
 
       {(!awake || (!doors && mine.length > 0)) && (
         <Waking example={sample.preview as SideRoad} status={status} seconds={seconds} onRetry={retry} />
       )}
 
-      {awake && <Picker mine={mine} setMine={setMine} side={side} setSide={setSide} />}
-
-      {awake && !mine.length && <p>Tick an opening above to see the side roads into it.</p>}
+      {awake && !mine.length && <p className="empty">Tick an opening above to see the side roads into it.</p>}
 
       {doors && mine.length > 0 && (
         <div className={asking ? "results stale" : "results"} aria-busy={asking}>
-          <details>
-            <summary>How the graph found these</summary>
-            <pre className="cypher">{doors.cypher.sideRoads}</pre>
-          </details>
-
           {doors.sideRoads.length === 0 ? (
-            <p>No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
+            <p className="empty">No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
           ) : (
             <>
-              <h2>Every side road into your lines</h2>
-              <p className="status">Your lines are the roads; each side road comes in from below, thicker for more games.</p>
-              <RoadMap roads={doors.sideRoads} />
-
-              <ol className="roads">
+              <ol className="road-list">
                 {doors.sideRoads.map((r, i) => (
-                  <li key={r.position.key + r.theirs.moves.join(" ")} id={`road-${i}`}>
-                    <p>
-                      <strong>{r.theirs.games} games</strong> took another road into a position you know.
+                  <li key={i === 0 ? "first" : r.position.key + r.theirs.moves.join(" ")} id={`road-${i}`} className={i === 0 ? "road-row first" : "road-row"}>
+                    <p className="road-count">
+                      <span className="big-count">{r.theirs.games.toLocaleString("en-AU")}</span> games took another road into a
+                      position you know.
                     </p>
-                    <Lanes road={r} draw={i === 0} />
-                    <p className="status">Yours: {r.yours.opening.name}. Theirs: {r.theirs.label}.</p>
-                    <Board fen={r.position.fen} size={200} flip={flip} />
-                    <p className="status">{r.position.fen}</p>
+                    <div className="road-body">
+                      <div className="road-graph">
+                        <Lanes road={r} draw={i === 0} />
+                        <p className="status">
+                          Yours: {r.yours.opening.name}. Theirs: {r.theirs.label}.
+                        </p>
+                      </div>
+                      <figure className="dest-sign">
+                        <figcaption>Same board</figcaption>
+                        <Board fen={r.position.fen} size={i === 0 ? 248 : 184} flip={flip} />
+                      </figure>
+                    </div>
+                    {i === 0 && (
+                      <details className="panel">
+                        <summary>How the graph found these</summary>
+                        <pre className="cypher">{doors.cypher.sideRoads}</pre>
+                      </details>
+                    )}
+                    {i === 0 && picker}
+                    {i === 0 && doors.sideRoads.length > 1 && (
+                      <section className="map" aria-labelledby="map-title">
+                        <h2 id="map-title">Every side road into your lines</h2>
+                        <p className="status">Your lines are the roads. Each side road comes in from below, thicker for more games. Pick one to see it.</p>
+                        <RoadMap roads={doors.sideRoads} />
+                      </section>
+                    )}
                   </li>
                 ))}
               </ol>

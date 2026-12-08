@@ -21,15 +21,18 @@ export function Extras({ extras, cypher, mine, add }: {
         <ol>
           {extras.map((e) => (
             <li key={e.opening.id}>
-              <strong>{e.opening.name}</strong> <span className="status">{e.opening.eco} {e.opening.pgn}</span>
-              <br />
-              {e.shared} positions you already know,{" "}
-              {e.toLearn === 0 ? "nothing new to learn" : `${e.toLearn} new`}{" "}
-              {has.has(e.opening.id) ? (
-                <span className="status">(in your openings)</span>
-              ) : (
-                <button onClick={() => add(e.opening.id)}>Add to my openings</button>
-              )}
+              <strong>{e.opening.name}</strong>
+              <span className="pgn">{e.opening.eco} {e.opening.pgn}</span>
+              <div className="row">
+                <span>
+                  {e.shared} positions you already know, {e.toLearn === 0 ? "nothing new to learn" : `${e.toLearn} new`}
+                </span>
+                {has.has(e.opening.id) ? (
+                  <span className="status">In your openings</span>
+                ) : (
+                  <button onClick={() => add(e.opening.id)}>Add to my openings</button>
+                )}
+              </div>
             </li>
           ))}
         </ol>

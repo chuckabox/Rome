@@ -38,8 +38,7 @@ export function Picker({ mine, setMine, side, setSide }: {
   ).sort((a, b) => b[1] - a[1]);
 
   return (
-    <section className="picker" aria-labelledby="picker-title">
-      <h2 id="picker-title">Your openings</h2>
+    <section className="picker" aria-label="Your openings">
 
       <fieldset className="side">
         <legend>You play them as</legend>

@@ -10,28 +10,34 @@ export type WakeStatus = "waking" | "asking" | "stuck";
 export function Waking({ example, status, seconds, onRetry }: { example: SideRoad; status: WakeStatus; seconds: number; onRetry: () => void }) {
   return (
     <section className="waking" aria-live="polite">
-      <p>
-        Here's one from the graph. <strong>{example.theirs.games} club games</strong> reached a Queen's Gambit position
-        by a road most players never study:
+      <div className="waking-state">
+        {status === "stuck" && (
+          <p className="waking-note">
+            The server still isn't answering. <button onClick={onRetry}>Try again</button>
+          </p>
+        )}
+        {status === "asking" && <p className="waking-note">Asking the graph for your side roads...</p>}
+        {status === "waking" && (
+          <>
+            <p className="waking-note">Waking the server, up to a minute. {seconds > 0 && `${seconds} s so far.`}</p>
+            <progress max={60} value={Math.min(seconds, 60)} aria-label="Waking the server" />
+          </>
+        )}
+      </div>
+      <p className="road-count">
+        <span className="big-count">{example.theirs.games.toLocaleString("en-AU")}</span> club games walked into this Queen's
+        Gambit position by a road most players never study. One from the graph while you wait.
       </p>
-      <Lanes road={example} />
-      <p className="status">Yours: {example.yours.opening.name}. Theirs: {example.theirs.label}.</p>
-      <p>Same board:</p>
-      <Board fen={example.position.fen} size={240} />
-      <p className="status">{example.position.fen}</p>
-
-      {status === "stuck" && (
-        <p className="waking-note">
-          The server still isn't answering. <button onClick={onRetry}>Try again</button>
-        </p>
-      )}
-      {status === "asking" && <p className="waking-note">Asking the graph for the rest...</p>}
-      {status === "waking" && (
-        <>
-          <p className="waking-note">Waking the server, about a minute. {seconds > 0 && `${seconds} s so far.`}</p>
-          <progress max={60} value={Math.min(seconds, 60)} aria-label="Waking the server" />
-        </>
-      )}
+      <div className="road-body">
+        <div className="road-graph">
+          <Lanes road={example} />
+          <p className="status">Yours: {example.yours.opening.name}. Theirs: {example.theirs.label}.</p>
+        </div>
+        <figure className="dest-sign">
+          <figcaption>Same board</figcaption>
+          <Board fen={example.position.fen} size={248} />
+        </figure>
+      </div>
     </section>
   );
 }

@@ -3,6 +3,7 @@
 // Moves both roads share at the start are one road (the same moves from the start reach the same positions).
 // ponytail: a transposition between the two roads before the end isn't drawn as a merge; the query returns only the
 // two move lists, add each step's position key to it if that ever matters.
+import type { CSSProperties } from "react";
 import type { SideRoad } from "./api.ts";
 
 const STEP = 64; // road length per move
@@ -32,28 +33,44 @@ export function layout(yours: string[], theirs: string[]) {
   return { edges, nodes, end, width: endX + PAD + 8 };
 }
 
+// The side-road warning sign (in the style of Australia's W2-4): a yellow diamond with a black road and a side road
+// branching off it. Drawn here, not copied from a file.
+export function SideRoadSign({ x, y, size }: { x: number; y: number; size: number }) {
+  const h = size / 2, s = size * 0.28;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect className="diamond" x={-h} y={-h} width={size} height={size} rx={size * 0.1} transform="rotate(45)" />
+      <path className="diamond-mark" d={`M0 ${s * 1.25} V${-s * 1.25} M0 ${s * 0.1} H${s}`} strokeWidth={size * 0.11} />
+    </g>
+  );
+}
+
 export function Lanes({ road, draw = false }: { road: SideRoad; draw?: boolean }) {
   const { edges, nodes, end, width } = layout(road.yours.moves, road.theirs.moves);
   const side = edges.find((e) => e.lane === "theirs" && e.last)!;
   const mid = { x: (side.a.x + side.b.x) / 2, y: (side.a.y + side.b.y) / 2 };
   return (
     <div className="lanes-wrap">
+      {/* --w sets the drawn size (CSS scales it up on wide screens); a road wider than its box scrolls. */}
       <svg className={draw ? "lanes draw" : "lanes"} viewBox={`0 0 ${width} ${H}`} width={width} height={H} role="img"
+        style={{ "--w": width } as CSSProperties}
         aria-label={`Two roads to one board. Yours: ${road.yours.moves.map(moveLabel).join(" ")}. Theirs: ${road.theirs.moves.map(moveLabel).join(" ")}.`}>
-        {edges.map((e, i) => (
-          <g key={i} style={{ animationDelay: `${Math.round((e.a.x / width) * 300)}ms` }} className="edge">
-            <line className="road" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} pathLength={1} />
+        {/* The shared road carries on from the destination to the edge, into the board's sign. */}
+        {[...edges, { a: end, b: { x: width, y: MID } }].map((e, i) => (
+          <g key={`r${i}`}>
+            <line className="edge-line" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} />
+            <line className="road" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} />
             <line className="marking" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} />
-            <text className="san" x={(e.a.x + e.b.x) / 2} y={(e.a.y + e.b.y) / 2 + (e.lane === "theirs" ? 20 : -11)}>
-              {moveLabel(e.san, e.ply)}
-            </text>
           </g>
+        ))}
+        {edges.map((e, i) => (
+          <text key={`t${i}`} className="san" x={(e.a.x + e.b.x) / 2} y={(e.a.y + e.b.y) / 2 + (e.lane === "theirs" ? 22 : -13)}>
+            {moveLabel(e.san, e.ply)}
+          </text>
         ))}
         {nodes.map((p) => <circle key={`${p.x},${p.y}`} className="junction" cx={p.x} cy={p.y} r={4.5} />)}
         <rect className="destination" x={end.x - 9} y={end.y - 9} width={18} height={18} rx={3} />
-        <g transform={`translate(${mid.x} ${mid.y}) rotate(45)`}>
-          <rect className="diamond" x={-7} y={-7} width={14} height={14} rx={1.5} />
-        </g>
+        <SideRoadSign x={mid.x} y={mid.y} size={18} />
         <text className="lane-name" x={4} y={TOP - 8}>Yours</text>
         <text className="lane-name" x={4} y={LOW + 18}>Theirs</text>
       </svg>

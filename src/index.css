@@ -1,34 +1,179 @@
-:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+/* Rome's look: road signs (DESIGN.md). Every colour has one job; yellow means "side road here" and nothing else. */
+@font-face {
+  font-family: "Overpass"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/overpass-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Overpass"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/overpass-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Overpass Mono"; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url("/fonts/overpass-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Overpass Mono"; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url("/fonts/overpass-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --asphalt: #2E3133; --shoulder: #3A3E41; --road: #4A4F53;
+  --lane: #F4F4F2; --faded: #A7ADB1;
+  --sign: #00653B; --warning: #F7C600; --ink: #151515;
+  --sans: "Overpass", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, monospace;
+  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
+  color-scheme: dark;
+  background: var(--asphalt); color: var(--lane);
+  font: 400 16px/1.5 var(--sans);
+  scrollbar-color: var(--road) var(--asphalt);
+}
 body { margin: 0; }
-main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.status { font-size: 0.875rem; opacity: 0.7; }
-p { margin: 0.25rem 0; overflow-wrap: anywhere; } /* FEN strings have no spaces to break at */
-.roads li { margin-bottom: 1rem; }
-.waking { display: grid; gap: 0.25rem; }
-.waking-note { margin-top: 0.75rem; }
-.waking progress { width: 100%; }
-.results.stale { opacity: 0.5; transition: opacity 150ms; }
-.picker fieldset { border: 0; padding: 0; display: flex; gap: 1rem; }
-.picker ul { list-style: none; padding: 0; }
-.picker .found { max-height: 18rem; overflow-y: auto; }
-.board { display: block; max-width: 100%; height: auto; margin: 0.5rem 0; }
-/* The graph, drawn as roads (DESIGN.md): asphalt roads, white lane marks and junctions, the yellow diamond only on
-   the side road, a green sign at the destination. Wide roads scroll sideways on a phone instead of shrinking. */
-.lanes-wrap { overflow-x: auto; margin: 0.5rem 0; }
-.lanes { display: block; background: #2E3133; border-radius: 6px; }
-.lanes .road { stroke: #4A4F53; stroke-width: 12; stroke-linecap: round; }
-.lanes .marking { stroke: #F4F4F2; stroke-width: 1; stroke-dasharray: 4 5; opacity: 0.6; }
-.lanes .junction { fill: #F4F4F2; stroke: #2E3133; stroke-width: 2; }
-.lanes .destination { fill: #00653B; stroke: #F4F4F2; stroke-width: 2; }
-.lanes .diamond { fill: #F7C600; stroke: #151515; stroke-width: 1.5; }
-.lanes .san { fill: #F4F4F2; font: 600 12px "Overpass Mono", ui-monospace, monospace; text-anchor: middle; }
-.lanes .lane-name { fill: #A7ADB1; font: 700 11px "Overpass", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
-.roadmap .road { stroke-width: 7; stroke-linejoin: round; }
-.roadmap .side { stroke: #A7ADB1; stroke-linecap: round; }
-.roadmap a:hover .side, .roadmap a:focus .side { stroke: #F4F4F2; }
+::selection { background: var(--sign); color: var(--lane); }
+:focus-visible { outline: 2px solid var(--lane); outline-offset: 3px; border-radius: 2px; }
+a { color: var(--lane); text-underline-offset: 3px; }
+
+main {
+  max-width: 64rem; margin: 0 auto; padding: var(--s5) var(--s3) var(--s7);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4);
+}
+p { margin: 0; overflow-wrap: anywhere; }
+h2 { margin: 0; font: 800 28px/1.15 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
+.status { font-size: 14px; color: var(--faded); }
+.empty { font-size: 20px; max-width: 40ch; }
+
+/* The direction sign: green, white lettering, a thin white edge inside the corner radius. */
+.sign {
+  margin: 0; display: inline-block; justify-self: start;
+  background: var(--sign); border-radius: 6px; padding: 3px;
+}
+.sign span {
+  display: block; border: 2px solid var(--lane); border-radius: 4px; padding: 6px 22px 2px;
+  font: 800 64px/1 var(--sans); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.masthead { display: grid; gap: var(--s3); }
+.saying { font: 600 20px/1.3 var(--sans); }
+.lede { font-size: 20px; line-height: 1.4; color: var(--faded); max-width: 44ch; margin-top: calc(-1 * var(--s2)); }
+
+/* Toggles: a drawn chevron, a real pressed state. */
+details > summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--s2);
+  font: 700 14px var(--sans); text-transform: uppercase; letter-spacing: 0.06em;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: ""; width: 7px; height: 7px; border: solid var(--lane); border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); transition: transform 150ms ease-out;
+}
+details[open] > summary::before { transform: rotate(45deg); }
+.panel { background: var(--shoulder); border-radius: 6px; padding: var(--s3); }
+.panel[open] > summary { margin-bottom: var(--s3); }
+.cypher {
+  margin: 0; white-space: pre-wrap; overflow-x: auto;
+  font: 400 13px/1.55 var(--mono); color: var(--lane);
+}
+
+button {
+  font: 700 14px var(--sans); color: var(--lane); background: transparent;
+  border: 1.5px solid var(--lane); border-radius: 4px; padding: 6px 12px 4px; cursor: pointer;
+  transition: background 120ms ease-out;
+}
+button:hover { background: var(--road); }
+button:active { transform: translateY(1px); background: var(--shoulder); }
+input[type="search"] {
+  font: 400 16px var(--sans); color: var(--lane); background: var(--asphalt);
+  border: 1.5px solid var(--faded); border-radius: 4px; padding: 8px 10px 6px; width: min(100%, 24rem);
+}
+input[type="search"]::placeholder { color: var(--faded); }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--sign); width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; }
+
+.repertoire { display: grid; gap: var(--s2); }
+.picker { display: grid; gap: var(--s3); }
+.picker fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
+.picker legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
+.picker ul { list-style: none; padding: 0; margin: 0; }
+.families { display: grid; gap: var(--s2); }
+.families li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
+.families button { padding: 3px 8px 1px; font-size: 12px; }
+.search { display: grid; gap: var(--s2); font-weight: 700; }
+.found { max-height: 18rem; overflow-y: auto; display: grid; gap: var(--s1); }
+.found label { display: block; padding: var(--s1) 0; cursor: pointer; }
+
+/* A side road: the count is the proof, so it's the biggest number on the row. */
+.road-list { list-style: none; padding: 0; margin: 0; display: grid; }
+.road-row { display: grid; gap: var(--s3); padding: var(--s5) 0; border-top: 2px dashed var(--road); }
+.road-row.first { border-top: 0; padding-top: 0; gap: var(--s4); }
+.road-row.first .map { margin-top: var(--s4); }
+.road-count { font: 600 20px/1.3 var(--sans); max-width: 40ch; }
+.big-count { display: block; font: 800 40px/1 var(--sans); font-variant-numeric: tabular-nums; margin-bottom: var(--s1); }
+.road-row.first .big-count { font-size: 64px; }
+.road-body { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: var(--s3); align-items: center; }
+.road-graph { display: grid; gap: var(--s2); min-width: 0; }
+.map { display: grid; gap: var(--s2); }
+
+/* The destination sign round the board. */
+.dest-sign { margin: 0; background: var(--sign); border-radius: 6px; padding: 3px; justify-self: start; }
+.dest-sign figcaption {
+  font: 800 13px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; padding: 7px 10px 4px;
+}
+.board { display: block; max-width: 100%; height: auto; border: 2px solid var(--lane); border-radius: 0 0 4px 4px; }
+
+/* The graph, drawn as roads: asphalt roads, white lane marks and junctions, the yellow diamond only on the side road,
+   a green sign at the destination. Wide roads scroll sideways on a phone instead of shrinking. */
+.road-graph { flex: 0 1 auto; max-width: 100%; }
+.lanes-wrap { overflow-x: auto; max-width: 100%; }
+.lanes { display: block; background: var(--asphalt); width: calc(var(--w) * 1px); height: auto; }
+.roadmap { width: auto; }
+.lanes .edge-line { stroke: var(--faded); stroke-width: 15; stroke-linecap: round; }
+.lanes .road { stroke: var(--road); stroke-width: 12; stroke-linecap: round; }
+.lanes .marking { stroke: var(--lane); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.9; }
+.lanes .junction { fill: var(--lane); stroke: var(--asphalt); stroke-width: 2; }
+.lanes .destination { fill: var(--sign); stroke: var(--lane); stroke-width: 2; }
+.lanes .diamond { fill: var(--warning); stroke: var(--ink); stroke-width: 1.5; }
+.lanes .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.lanes .san { fill: var(--lane); font: 600 12px var(--mono); text-anchor: middle; }
+.lanes .lane-name { fill: var(--faded); font: 700 11px var(--sans); text-transform: uppercase; letter-spacing: 0.06em; }
+.roadmap { background: var(--shoulder); border-radius: 6px; }
+.roadmap .road { stroke: var(--road); stroke-width: 7; stroke-linejoin: round; }
+.roadmap .junction { stroke: var(--shoulder); }
+.roadmap .side { stroke: var(--faded); stroke-linecap: round; }
+.roadmap a:hover .side, .roadmap a:focus .side { stroke: var(--lane); }
 .roadmap .san.small { font-size: 10px; text-anchor: start; }
-.roadmap .count { fill: #F4F4F2; font: 700 11px "Overpass", system-ui, sans-serif; text-anchor: middle; }
-.lanes.draw .road { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lane-draw 600ms ease-out forwards; animation-delay: inherit; }
-@keyframes lane-draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .lanes.draw .road { animation: none; stroke-dashoffset: 0; } }
-.cypher { white-space: pre-wrap; font-size: 0.8rem; overflow-x: auto; }
+.roadmap .count { fill: var(--lane); font: 700 11px var(--sans); text-anchor: end; }
+/* The one motion moment: the top road reveals left to right, roads, moves and signs together. */
+.lanes.draw { animation: lane-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes lane-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .lanes.draw { animation: none; } }
+
+/* Extras: a list separated by lane markings, not boxes. */
+.extras { display: grid; gap: var(--s3); padding-top: var(--s5); border-top: 2px dashed var(--road); }
+.extras ol { list-style: none; padding: 0; margin: 0; counter-reset: extra; }
+.extras li { padding: var(--s3) 0; border-top: 1px dashed var(--road); display: grid; gap: var(--s1); }
+.extras li:first-child { border-top: 0; }
+.extras li strong { font-size: 18px; }
+.extras .pgn { font: 400 13px var(--mono); color: var(--faded); }
+.extras .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+
+.waking { display: grid; gap: var(--s4); }
+.waking-state { display: grid; gap: var(--s2); max-width: 30rem; }
+.waking-note { font-weight: 700; }
+.waking progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--shoulder); }
+.waking progress::-webkit-progress-bar { background: var(--shoulder); border-radius: 3px; }
+.waking progress::-webkit-progress-value { background: var(--lane); border-radius: 3px; transition: width 400ms ease-out; }
+.waking progress::-moz-progress-bar { background: var(--lane); border-radius: 3px; }
+.results { display: grid; gap: var(--s5); }
+.results.stale { opacity: 0.5; transition: opacity 150ms; }
+
+@media (max-width: 520px) {
+  .sign span { font-size: 48px; }
+  .road-row.first .big-count { font-size: 48px; }
+  .road-row.first .board { width: 200px; }
+  .big-count { font-size: 32px; }
+  h2 { font-size: 24px; }
+}
+@media (min-width: 760px) {
+  .lanes:not(.roadmap) { width: calc(var(--w) * 1.35px); }
+}
