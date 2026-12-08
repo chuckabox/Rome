@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Board } from "./Board.tsx";
+import { Extras } from "./Extras.tsx";
 import { Lanes } from "./Lanes.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { RoadMap } from "./RoadMap.tsx";
@@ -118,18 +119,7 @@ export function App() {
             </>
           )}
 
-          <h2>Free extra openings</h2>
-          <details>
-            <summary>How the graph found these</summary>
-            <pre className="cypher">{doors.cypher.extras}</pre>
-          </details>
-          <ol>
-            {doors.extras.map((e) => (
-              <li key={e.opening.id}>
-                {e.opening.name}: {e.shared} positions you already know, {e.toLearn} new
-              </li>
-            ))}
-          </ol>
+          <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setMine([...mine, id])} />
         </div>
       )}
     </main>
