@@ -12,6 +12,7 @@ import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
 const GIVE_UP_AFTER = 180; // seconds: a wake takes about 60
+const STILL = new URLSearchParams(location.search).has("still"); // ?still: no reveal, for screenshots
 
 export function App() {
   const [awake, setAwake] = useState(false);
@@ -116,7 +117,7 @@ export function App() {
                     </p>
                     <div className="road-body">
                       <div className="road-graph">
-                        <Lanes road={r} draw={i === 0} />
+                        <Lanes road={r} draw={i === 0 && !STILL} />
                         <p className="status">
                           Yours: {r.yours.opening.name}. Theirs: {r.theirs.label}.
                         </p>
