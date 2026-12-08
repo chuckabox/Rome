@@ -22,12 +22,12 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
 // The models load once per page; picking another opening rebuilds the scene from copies, so it doesn't blink.
-let models: Promise<[T.Object3D, T.Object3D]> | null = null;
+let models: Promise<[T.Object3D, T.Object3D, T.Object3D]> | null = null;
 const loadModels = async () => {
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const loader = new GLTFLoader();
-  const [c, col] = await Promise.all([loader.loadAsync("/models/chess.glb"), loader.loadAsync("/models/colosseum.glb")]);
-  return [c.scene, col.scene] as [T.Object3D, T.Object3D];
+  const [c, col, cy] = await Promise.all(["chess", "colosseum", "cypress"].map((n) => loader.loadAsync(`/models/${n}.glb`)));
+  return [c.scene, col.scene, cy.scene] as [T.Object3D, T.Object3D, T.Object3D];
 };
 
 export function World3D({ yours, theirs, flip = false }: { yours: string[]; theirs: string[]; flip?: boolean }) {
@@ -54,7 +54,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         if (color) t.colorSpace = THREE.SRGBColorSpace;
         return t;
       };
-      const [chessScene, colScene] = await (models ??= loadModels());
+      const [chessScene, colScene, cypressScene] = await (models ??= loadModels());
       const chess = { scene: chessScene.clone(true) }, colosseum = { scene: colScene.clone(true) };
       if (!live || !canvasRef.current) return;
       const canvas = canvasRef.current;
@@ -193,6 +193,46 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         });
       });
       scene.add(col);
+
+      // Cypresses (Poly by Google, CC-BY): lining the roads in from the edges and the side road, and in loose groups
+      // between them, the way they line the old roads out of Rome. One instanced mesh, so a hundred cost one draw.
+      let cyMesh: T.Mesh | null = null;
+      cypressScene.updateMatrixWorld(true);
+      cypressScene.traverse((o) => { if ((o as T.Mesh).isMesh && !cyMesh) cyMesh = o as T.Mesh; });
+      if (cyMesh) {
+        const src = cyMesh as T.Mesh, geo = src.geometry.clone().applyMatrix4(src.matrixWorld);
+        geo.computeBoundingBox();
+        const tall = geo.boundingBox!.max.y;
+        const spots: [number, number, number][] = [];
+        let seed = 7;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const clear = (x: number, z: number) => Math.hypot(x, z) > RING + 0.9 && !(z > 1 && Math.abs(x) < SIDE + 0.7);
+        spokes.forEach((c) => {
+          for (let u = 0.12; u < 0.8; u += 0.09) {
+            const p = c.getPointAt(u), t = c.getTangentAt(u);
+            for (const s of [1, -1]) {
+              const x = p.x - t.z * s * 0.62, z = p.z + t.x * s * 0.62;
+              if (clear(x, z)) spots.push([x, z, 0.85 + rnd() * 0.35]);
+            }
+          }
+        });
+        // Along the outside of the side road's two lanes, so the dive travels down an avenue.
+        for (let z = Z0 + 4; z > 1; z -= 0.75) for (const s of [1, -1]) if (Math.hypot(SIDE + 0.75, z) > RING + 0.9) spots.push([s * (SIDE + 0.75), z, 0.8 + rnd() * 0.3]);
+        // Groves between the spokes.
+        for (let i = 0; i < 70; i++) {
+          const a = rnd() * Math.PI * 2, r = 6 + rnd() * 10, x = Math.cos(a) * r, z = Math.sin(a) * r;
+          if (clear(x, z) && spokes.every((c) => c.getPoints(30).every((q) => Math.hypot(q.x - x, q.z - z) > 0.8))) spots.push([x, z, 0.7 + rnd() * 0.5]);
+        }
+        const trees = new THREE.InstancedMesh(geo, src.material, spots.length);
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+        spots.forEach(([x, z, h], i) => {
+          const sc = (1.1 * h) / tall;
+          m4.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, rnd() * 6.28), new THREE.Vector3(sc, sc, sc));
+          trees.setMatrixAt(i, m4);
+        });
+        trees.castShadow = trees.receiveShadow = true;
+        scene.add(trees);
+      }
 
       // The board in the arena, and its pieces from the FEN.
       const byName = (n: string) => chess.scene.getObjectByName(n)!;

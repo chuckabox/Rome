@@ -9,7 +9,7 @@ import queen from "./pieces/queen.svg?raw";
 import rook from "./pieces/rook.svg?raw";
 
 const path = (svg: string) => svg.match(/ d="([^"]+)"/)![1];
-const PIECES: Record<string, string> = {
+export const PIECES: Record<string, string> = {
   k: path(king), q: path(queen), r: path(rook), b: path(bishop), n: path(knight), p: path(pawn),
 };
 const NAMES: Record<string, string> = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };

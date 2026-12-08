@@ -6,9 +6,9 @@
 // ponytail: a side road's own positions in between aren't drawn (the query returns its moves, not its positions), so
 // the picked one is one curve from the fork to the merge. Add each step's position key to the query if that matters.
 import type { SideRoad } from "./api.ts";
-import { moveLabel, SideRoadSign } from "./Lanes.tsx";
+import { moveLabel } from "./Lanes.tsx";
 
-const COL = 54, ROW = 62, PAD = 40;
+const COL = 96, ROW = 74, PAD = 48;
 
 type Node = { san: string; ply: number; kids: Node[]; games: number; roads: number[]; x: number; y: number };
 
@@ -46,41 +46,43 @@ export function tree(roads: SideRoad[]) {
   return { all, ends, forks, width: Math.max(...all.map((n) => n.x)) + PAD + 24, height: y + ROW / 2 };
 }
 
+// Drawn like a metro map: your lines are stone lines with 45-degree turns and a station at every board; where a side
+// road comes in, that station is an interchange, a giallo ring sized by its games, with the count beside it. Click an
+// interchange to walk that road in the viewer above.
 export function RoadMap({ roads, selected, onSelect }: { roads: SideRoad[]; selected: number; onSelect: (i: number) => void }) {
-  const { all, ends, forks, width, height } = tree(roads);
+  const { all, width, height } = tree(roads);
   const max = Math.max(...roads.map((r) => r.theirs.games));
-  const street = (n: Node, k: Node) => `M${n.x} ${n.y} L${n.x + 12} ${n.y} L${n.x + 12} ${k.y} L${k.x} ${k.y}`;
-  const a = forks[selected], b = ends[selected], lo = Math.max(a.y, b.y) + 26;
-  const detour = `M${a.x} ${a.y} C${a.x + COL * 0.7} ${lo} ${b.x - COL * 0.7} ${lo} ${b.x} ${b.y}`;
+  const C = 14; // the 45-degree corner
+  const line = (n: Node, k: Node) => k.y === n.y
+    ? `M${n.x} ${n.y} H${k.x}`
+    : `M${n.x} ${n.y} H${n.x + 8} l${C} ${C} V${k.y - C} l${C} ${C} H${k.x}`;
+  const edges = all.flatMap((n) => n.kids.map((k) => ({ n, k })));
   return (
     <div className="lanes-wrap">
-      <svg className="lanes roadmap" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img"
+      <svg className="metro" viewBox={`0 0 ${width + 60} ${height}`} role="img"
         aria-label={`Map of your lines with ${roads.length} side roads joining them`}>
-        {all.flatMap((n) => n.kids.map((k) => <path key={`c${k.x},${k.y}`} className="edge-line" d={street(n, k)} fill="none" />))}
-        {all.flatMap((n) => n.kids.map((k) => <path key={`r${k.x},${k.y}`} className="road" d={street(n, k)} fill="none" />))}
-        <path className="detour-edge" d={detour} />
-        <path className="detour" d={detour} />
-        {all.flatMap((n) => n.kids.map((k) => (
-          <text key={`t${k.x},${k.y}`} className="san small" x={k.x - COL / 2 + 6} y={k.y - 8}>{moveLabel(k.san, k.ply)}</text>
-        )))}
-        {all.map((n) => <circle key={`j${n.x},${n.y}`} className="junction" cx={n.x} cy={n.y} r={3.5} />)}
-        {all.flatMap((n) => n.roads.map((i, j) => {
-          const r = roads[i], w = 3 + (7 * r.theirs.games) / max;
-          const sx = n.x - j * 18, sy = n.y + 22; // straight down into the junction; a second ramp sits to its left
+        {edges.map(({ n, k }) => <path key={`c${k.x},${k.y}`} className="m-casing" d={line(n, k)} />)}
+        {edges.map(({ n, k }) => <path key={`l${k.x},${k.y}`} className="m-line" d={line(n, k)} />)}
+        {edges.map(({ k }) => (
+          <text key={`t${k.x},${k.y}`} className="m-move" x={k.x - COL / 2} y={k.y - 14}>{moveLabel(k.san, k.ply)}</text>
+        ))}
+        {all.filter((n) => n.ply >= 0 && !n.roads.length).map((n) => (
+          <circle key={`s${n.x},${n.y}`} className="m-station" cx={n.x} cy={n.y} r={4} />
+        ))}
+        {all.filter((n) => n.roads.length).map((n) => {
+          const games = n.roads.map((i) => roads[i].theirs.games);
+          const r = 8 + 10 * Math.sqrt(Math.max(...games) / max);
+          const on = n.roads.includes(selected);
           return (
-            <g key={`s${i}`} className={i === selected ? "pin on" : "pin"} role="button" tabIndex={0}
-              aria-pressed={i === selected} aria-label={`${r.theirs.games} games came in by ${r.theirs.label}`}
-              onClick={() => onSelect(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(i))}>
-              <circle className="hit" cx={sx} cy={sy} r={14} />
-              <line className="side-edge" x1={sx} y1={sy} x2={n.x} y2={n.y} strokeWidth={w + 3} />
-              <line className="side" x1={sx} y1={sy} x2={n.x} y2={n.y} strokeWidth={w} />
-              <SideRoadSign x={sx} y={sy} size={14} />
-              <text className="count" x={sx - 11} y={sy + 5}>{r.theirs.games}</text>
-              <title>{`${r.theirs.games} games came in by ${r.theirs.label}`}</title>
+            <g key={`i${n.x},${n.y}`} className={on ? "m-stop on" : "m-stop"} role="button" tabIndex={0} aria-pressed={on}
+              aria-label={`${games.join(" and ")} games came in here`}
+              onClick={() => onSelect(on ? selected : n.roads[0])}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(n.roads[0]))}>
+              <circle className="m-ring" cx={n.x} cy={n.y} r={r} />
+              <text className="m-count" x={n.x + r + 6} y={n.y + 26}>{games.join(" + ")}</text>
             </g>
           );
-        }))}
-        {ends.map((n, i) => i === selected && <rect key="dest" className="destination" x={n.x - 6} y={n.y - 6} width={12} height={12} rx={2} />)}
+        })}
       </svg>
     </div>
   );

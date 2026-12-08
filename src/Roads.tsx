@@ -1,27 +1,16 @@
 // One side road drawn as real roads (references: the Ayla interactive map for the roads, Red Blob Games for poking a
 // graph; DESIGN.md). Your line and their road leave the start together, split, and both run into a roundabout: Rome,
-// the shared board in its middle. On first view two cars drive in and arrive together. Every junction is a move tag:
-// click one and that road's car drives there and the board shows the position after it.
+// the shared board in its middle. Every junction is a move tag: click one and the board shows the position after it.
 import { Chess } from "chess.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Board } from "./Board.tsx";
-import { moveLabel, SideRoadSign } from "./Lanes.tsx";
+import { moveLabel } from "./Lanes.tsx";
 
-const W = 1000, H = 460, CY = 230, START = 36;
+const W = 1000, H = 500, CY = 230, START = 36;
 const RX = 800, RR = 150; // roundabout centre x and the radius of its road
 const BOARD = 176;
 const TRUNK_STEP = 92;
 
-// The strong ease-in-out from the animate skill: cubic-bezier(0.77, 0, 0.175, 1), solved for x.
-function bezier(x1: number, y1: number, x2: number, y2: number) {
-  const f = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  return (x: number) => {
-    let lo = 0, hi = 1, t = x;
-    for (let i = 0; i < 24; i++) (f(x1, x2, t) < x ? (lo = t) : (hi = t)), (t = (lo + hi) / 2);
-    return f(y1, y2, t);
-  };
-}
-const easeInOut = bezier(0.77, 0, 0.175, 1);
 
 const fens = (moves: string[]) => {
   const c = new Chess();
@@ -30,8 +19,10 @@ const fens = (moves: string[]) => {
 
 type Lane = "yours" | "theirs";
 
-export function Roads({ yours, theirs, flip = false, drive = true }: {
-  yours: string[]; theirs: string[]; flip?: boolean; drive?: boolean;
+// `more` are other ways in, drawn as thinner roads into the same roundabout; click one to make it the main one.
+export function Roads({ yours, theirs, flip = false, more = [], onMore }: {
+  yours: string[]; theirs: string[]; flip?: boolean;
+  more?: { games: number; moves: string[] }[]; onMore?: (i: number) => void;
 }) {
   // Moves both roads share at the start are one road.
   let k = 0;
@@ -62,57 +53,17 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
     setStops({ yours: at("yours"), theirs: at("theirs") });
   }, [d.yours, d.theirs]);
 
-  // Where each car is (a distance along its road), and which road's step the board shows.
-  const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Which road's step the board shows.
   const [step, setStep] = useState<Record<Lane, number>>({ yours: yours.length, theirs: theirs.length });
   const [shown, setShown] = useState<Lane | null>(null);
-  const [dist, setDist] = useState<Record<Lane, number>>({ yours: 0, theirs: 0 });
-  const distRef = useRef(dist);
-  distRef.current = dist;
-  const raf = useRef(0);
-  const driveTo = (to: Record<Lane, number>, ms: number) => {
-    cancelAnimationFrame(raf.current);
-    const from = { ...distRef.current }, t0 = performance.now();
-    if (reduce || ms === 0) return setDist(to);
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / ms), e = easeInOut(p);
-      setDist({ yours: from.yours + (to.yours - from.yours) * e, theirs: from.theirs + (to.theirs - from.theirs) * e });
-      if (p < 1) raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-  };
-  // First view: both cars drive the whole way in and arrive together.
-  useEffect(() => {
-    if (!stops) return;
-    driveTo({ yours: stops.yours.at(-1)!, theirs: stops.theirs.at(-1)! }, drive ? 2400 : 0);
-    return () => cancelAnimationFrame(raf.current);
-  }, [stops]);
 
   const pick = (lane: Lane, i: number) => {
     if (!stops) return;
     const next = { ...step, [lane]: i };
-    // A tag on the shared trunk moves both cars.
+    // A tag on the shared start belongs to both roads.
     if (i <= k) next.yours = next.theirs = i;
     setStep(next);
     setShown(lane);
-    driveTo({ yours: stops.yours[next.yours], theirs: stops.theirs[next.theirs] }, 450);
-  };
-
-  const car = (lane: Lane) => {
-    const el = refs[lane].current;
-    if (!el) return null;
-    // It stops just short of a junction so its move tag stays readable, and faces the way it drives.
-    const at = Math.max(dist[lane] - 30, 0);
-    const q = el.getPointAtLength(at), p = el.getPointAtLength(Math.max(at - 2, 0));
-    if (at < 2) (p.x = q.x - 1), (p.y = q.y);
-    const deg = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
-    return (
-      <g className={`car ${lane}`} transform={`translate(${q.x} ${q.y}) rotate(${deg})`} aria-hidden="true">
-        <rect x={-13} y={-8} width={26} height={16} rx={5} />
-        <rect className="glass" x={2} y={-6} width={6} height={12} rx={2} />
-        <rect className="glass" x={-9} y={-6} width={5} height={12} rx={2} />
-      </g>
-    );
   };
 
   // On a narrow screen the whole drawing turns a quarter so the roads run down the page into the roundabout; words,
@@ -125,13 +76,21 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
   }, []);
   const up = (x: number, y: number) => (tall ? `rotate(-90 ${x} ${y})` : undefined);
 
+  // The other ways in: each enters the ring a little further round, from its own straight further down.
+  const extra = tall ? [] : more.map((m, j) => {
+    const a = ((30 + 15 * (j + 1)) * Math.PI) / 180, ex = RX - RR * Math.cos(a), ey = CY + RR * Math.sin(a);
+    const y = CY + 140 + 56 * (j + 1);
+    return { ...m, y, d: `M${START + 120} ${y} H${ex - 170} C${ex - 70} ${y} ${ex - 30} ${ey + 40} ${ex} ${ey}` };
+  });
+  const h = H + 56 * extra.length;
+
   const fen = shown ? positions[shown][step[shown]] : positions.yours.at(-1)!;
   const arrived = shown === null || step[shown] === lanes[shown].length;
   const caption = arrived ? "" : `After ${lanes[shown!].slice(0, step[shown!]).map(moveLabel).join(" ") || "nothing yet"}`;
 
   return (
     <figure className={tall ? "roads tall" : "roads"}>
-      <svg viewBox={tall ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`} role="img"
+      <svg viewBox={tall ? `0 0 ${H} ${W}` : `0 0 ${W} ${h}`} role="img"
         aria-label={`Two roads to one board. Your line: ${yours.map(moveLabel).join(" ")}. Their road: ${theirs.map(moveLabel).join(" ")}.`}>
         <g transform={tall ? `translate(${H} 0) rotate(90)` : undefined}>
         {/* The roundabout: a ring of road round the board. */}
@@ -139,6 +98,15 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
         <circle className="road-top" cx={RX} cy={CY} r={RR} />
         <circle className="centre-line" cx={RX} cy={CY} r={RR} />
         <circle className="island" cx={RX} cy={CY} r={RR - 22} />
+        {extra.map((x, j) => (
+          <g key={j} className="extra" role="button" tabIndex={0} aria-label={`Show the way in played in ${x.games} games`}
+            onClick={() => onMore?.(j)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onMore?.(j))}>
+            <path className="road-edge" d={x.d} />
+            <path className="road-top" d={x.d} />
+            <text className="extra-games" x={START + 104} y={x.y + 9}>{x.games.toLocaleString("en-AU")}</text>
+            <title>{x.moves.map(moveLabel).join(" ")}</title>
+          </g>
+        ))}
         {(["theirs", "yours"] as const).map((lane) => (
           <g key={lane} className={`way ${lane}`}>
             <path className="road-edge" d={d[lane]} />
@@ -152,12 +120,10 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
           </svg>
         </g>
         {/* Road names sit outside the roads; on a phone, inside the loop between them. */}
-        <text className="road-name" x={forkX + (tall ? 330 : 180)} y={tall ? CY - 70 : CY - 170} transform={up(forkX + 330, CY - 70)}>Your line</text>
-        <text className="road-name" x={forkX + (tall ? 330 : 180)} y={tall ? CY + 70 : CY + 184} transform={up(forkX + 330, CY + 70)}>
-          {tall ? "Their road" : "Their road, taken by real players"}
+        <text className="road-name" x={forkX + (tall ? 330 : 180)} y={tall ? CY - 95 : CY - 170} transform={up(forkX + 330, CY - 95)}>Your line</text>
+        <text className="road-name" x={forkX + (tall ? 330 : 180)} y={tall ? CY + 95 : CY + 108} transform={up(forkX + 330, CY + 95)}>
+          Their road
         </text>
-        {/* The side-road sign where their road turns off. */}
-        <g className="sign"><SideRoadSign x={forkX + 118} y={CY + 64} size={28} /></g>
         <text className="rome" x={tall ? RX : RX} y={tall ? CY : CY - RR - 26}
           transform={tall ? `rotate(-90 ${RX} ${CY}) translate(0 ${RR + 44})` : undefined}>{caption}</text>
         {stops && (["yours", "theirs"] as const).map((lane) => {
@@ -182,8 +148,6 @@ export function Roads({ yours, theirs, flip = false, drive = true }: {
             );
           });
         })}
-        {car("theirs")}
-        {car("yours")}
         </g>
       </svg>
       <figcaption className="visually-hidden" aria-live="polite">{caption || "Both roads reach the same board"}</figcaption>

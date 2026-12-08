@@ -1,4 +1,4 @@
-/* Rome's look: a street directory page (DESIGN.md). Every colour has one job; yellow means "side road here". */
+/* Rome's look: Roman roads at golden hour (DESIGN.md). Every colour has one job; giallo means "their road". */
 @font-face {
   font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap;
   src: url("/fonts/cinzel-latin.woff2") format("woff2");
@@ -45,10 +45,10 @@
 }
 body { margin: 0; }
 /* The scrollbar in the page's own stone and giallo, not the browser's grey. */
-::-webkit-scrollbar { width: 14px; }
-::-webkit-scrollbar-track { background: var(--paper); }
-::-webkit-scrollbar-thumb { background: var(--main); border: 3px solid var(--paper); border-radius: 7px; }
-::-webkit-scrollbar-thumb:hover { background: #D9A915; }
+html::-webkit-scrollbar { width: 14px; }
+html::-webkit-scrollbar-track { background: var(--paper); }
+html::-webkit-scrollbar-thumb { background: var(--main); border: 3px solid var(--paper); border-radius: 7px; }
+html::-webkit-scrollbar-thumb:hover { background: #D9A915; }
 @supports not selector(::-webkit-scrollbar) { :root { scrollbar-color: var(--main) var(--paper); } }
 ::selection { background: var(--main); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--route); outline-offset: 3px; border-radius: 2px; }
@@ -112,9 +112,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 }
 .pick-side, .pick-count { font: 700 15px/1.3 var(--sans); }
 .pick-side { color: var(--faded); }
-.pick { border: 1.5px solid var(--casing); box-shadow: 0 2px 0 var(--casing); transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
-@media (hover: hover) and (pointer: fine) { .pick:hover { background: #fff; box-shadow: 0 4px 0 var(--casing); transform: translateY(-2px); } }
-.pick[aria-pressed="true"] { background: var(--main); border-color: #B08A1A; box-shadow: 0 2px 0 #B08A1A; }
+.pick { border: 1.5px solid var(--casing); box-shadow: 0 2px 6px rgb(120 96 60 / 0.18); transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+@media (hover: hover) and (pointer: fine) { .pick:hover { background: #fff; box-shadow: 0 6px 14px rgb(120 96 60 / 0.22); transform: translateY(-2px); } }
+.pick[aria-pressed="true"] { background: var(--main); border-color: #B08A1A; box-shadow: 0 2px 6px rgb(176 138 26 / 0.3); }
 .pick[aria-pressed="true"] .pick-side { color: var(--ink); }
 .pick-count b { color: var(--route); }
 .pick:disabled { cursor: progress; border-style: dashed; }
@@ -145,14 +145,14 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .all-roads h2 { font-size: 32px; }
 @media (min-width: 1100px) {
   .results-grid { grid-template-columns: minmax(0, 1fr) 26rem; }
-  .all-roads { position: sticky; top: var(--s3); max-height: calc(100vh - 32px); overflow-y: auto; padding-right: var(--s1); }
 }
 .mini-map { display: grid; gap: var(--s2); }
 .key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s4); font: 600 15px/1.4 var(--sans); color: var(--faded); }
 .key li { display: flex; align-items: center; gap: var(--s2); }
 .key i { display: inline-block; width: 24px; height: 8px; border: 1.5px solid var(--casing); background: var(--street); }
-.key .k-side { background: var(--main); border-color: var(--ink); }
-.key .k-board { width: 10px; height: 10px; background: var(--route); border-color: var(--ink); }
+.key .k-street { background: #FFF4E2; height: 9px; }
+.key .k-side { width: 16px; height: 16px; border-radius: 50%; background: var(--main); border: 2px solid var(--ink); }
+.key .k-board { width: 16px; height: 16px; border-radius: 50%; background: var(--route); border: 2px solid var(--ink); }
 .road-graph { grid-template-columns: min-content; } /* the caption wraps to the drawing, never into the board */
 .road-picks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s1); }
 .road-pick {
@@ -193,8 +193,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .lanes .lane-note { fill: var(--ink); font: 700 13px var(--sans); text-anchor: middle; }
 .found-by { display: grid; gap: var(--s2); max-width: 48rem; }
 .found-by p { font-size: 16px; color: var(--faded); }
-.cypher.core { background: var(--street); border: 1.5px solid var(--casing); border-radius: 4px; padding: var(--s3); font-size: 14px; }
-.roadmap { background: var(--street); border: 1.5px solid var(--casing); border-radius: 4px; width: auto; }
+
+.roadmap { width: auto; }
 .roadmap .edge-line { stroke-width: 9; }
 .roadmap .road { stroke-width: 6; }
 .roadmap .junction { stroke: var(--ink); }
@@ -291,25 +291,172 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .hero-full .saying { font-size: clamp(22px, 2.9vw, 88px); font-weight: 600; line-height: 1.25; max-width: none; }
 .hero-full .saying span { display: block; }
 
-/* The dive: scroll room for the camera to travel up the side road. Its words sit on a haze wash fixed to the screen
-   (so it has no edge), fading in and out with the dive. */
-.dive { position: relative; z-index: 1; height: 420vh; pointer-events: none; }
-.dive-note { position: sticky; top: 0; min-height: 100vh; box-sizing: border-box; padding: 12vh var(--s5) var(--s5) clamp(16px, 4vw, 80px); }
-.dive-note::before {
+/* How it works: three steps over the dive, one per screen, each on a haze wash fixed to the screen (so it has no
+   edge) that fades in and out with its own step. */
+.dive { position: relative; z-index: 1; pointer-events: none; }
+.beat { height: 150vh; }
+.beat-note {
+  position: sticky; top: 0; min-height: 100vh; box-sizing: border-box; display: grid; align-content: center; gap: var(--s3);
+  padding: var(--s7) var(--s5) var(--s7) clamp(16px, 4vw, 80px); max-width: min(46vw, 60rem);
+}
+.beat-note::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, rgb(242 231 214 / 0.92) 0%, rgb(242 231 214 / 0.7) 30%, rgb(242 231 214 / 0) 55%);
+  background: linear-gradient(90deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%);
 }
-.dive-note .big-count { margin: 0; font-size: clamp(120px, 13vw, 380px); font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
-.dive-note .road-count { font: 600 clamp(24px, 2.1vw, 56px)/1.25 var(--sans); max-width: 24ch; }
+.beat-lead { font: 700 clamp(36px, 3.6vw, 100px)/1.08 var(--display); text-wrap: balance; }
+.beat-text { font: 600 clamp(22px, 1.9vw, 50px)/1.3 var(--sans); max-width: 26ch; }
+.beat-moves { font: 700 clamp(24px, 2.2vw, 58px)/1.2 var(--mono); justify-self: start; padding: 0.2em 0.5em 0.1em; border-radius: 6px; }
+.beat-moves.yours { background: #FFF4E2; box-shadow: inset 0 0 0 2px var(--casing); }
+.beat-moves.theirs { background: var(--main); box-shadow: inset 0 0 0 2px #B08A1A; }
+.beat-note .big-count { margin: 0; font-size: clamp(120px, 13vw, 380px); font-weight: 700; letter-spacing: 0.02em; line-height: 0.9; }
 @supports (animation-timeline: view()) {
-  /* Timed off the dive section, not the sticky note (a stuck element stops moving, so its own timeline would too). */
-  .dive { view-timeline: --dive block; }
-  .dive-note { animation: wash linear both; animation-timeline: --dive; animation-range: entry 55% exit 35%; }
-  @keyframes wash { 0% { opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+  .beat { view-timeline: --beat block; }
+  .beat-note { animation: wash linear both; animation-timeline: --beat; animation-range: entry 40% exit 40%; }
+  @keyframes wash { 0% { opacity: 0; } 18% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
 }
+@media (max-width: 700px) { .beat-note { max-width: none; } .beat-note::before { background: rgb(242 231 214 / 0.82); } }
+
+/* Header and footer: the name and the way round the page; who made it, from what. */
+.site-head {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s4); padding: var(--s3) clamp(16px, 4vw, 80px);
+}
+.wordmark { font: 700 clamp(22px, 1.6vw, 40px)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
+.site-head nav { display: flex; flex-wrap: wrap; gap: clamp(12px, 2vw, 40px); }
+.site-head nav a { font: 600 clamp(16px, 1.1vw, 26px) var(--sans); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .site-head nav a:hover { text-decoration: underline; text-decoration-color: var(--main); text-decoration-thickness: 3px; } }
+.hero-full { padding-top: calc(6vh + 48px); }
+.site-foot {
+  position: relative; z-index: 2; min-height: 95vh; box-sizing: border-box; display: grid; align-content: space-between;
+  gap: var(--s6); padding: 18vh clamp(16px, 4vw, 80px) var(--s6);
+  background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 16vh, rgb(242 231 214 / 0) 45%, rgb(242 231 214 / 0.9) 75%, var(--paper) 100%);
+}
+.foot-saying { font: 700 clamp(40px, 5.5vw, 160px)/1 var(--display); text-align: center; }
+.colophon { display: grid; gap: var(--s5); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); border-top: 1.5px solid var(--ink); padding-top: var(--s4); }
+.colophon h2 { font: 700 clamp(18px, 1.2vw, 28px)/1.2 var(--display); margin-bottom: var(--s2); }
+.colophon p { font: 500 clamp(16px, 1vw, 22px)/1.55 var(--sans); max-width: 38ch; }
+.site-foot a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
 
 /* The product fades up out of the world, full width, on warm paper. */
 .after {
   position: relative; z-index: 2; max-width: none; padding-inline: clamp(16px, 4vw, 80px); padding-top: 22vh;
   background: linear-gradient(rgb(242 231 214 / 0) 0, var(--paper) 22vh);
 }
+
+/* Try it: the question, then the answer for the opening you picked. */
+.try-title { font-size: clamp(44px, 4vw, 110px); }
+.after .lede { margin-top: calc(-1 * var(--s2)); }
+.result-head { margin: 0; font: 700 clamp(30px, 2.4vw, 64px)/1.1 var(--display); }
+.viewer .road-count { font: 600 clamp(19px, 1.3vw, 30px)/1.45 var(--sans); max-width: 60ch; }
+.viewer .road-count b { color: var(--route); font-family: var(--display); font-size: 1.3em; }
+.hint { color: var(--faded); }
+.road-pick { grid-template-columns: 4.5rem 1fr; align-items: center; }
+.road-pick span { font: 600 15px/1.35 var(--mono); }
+.road-pick b { grid-row: auto; }
+
+/* The pieces walking the 2D roads, and the move you picked: filled giallo, no black box. */
+.roads .walker path { fill: var(--ink); stroke: var(--street); stroke-width: 40; paint-order: stroke; stroke-linejoin: round; }
+.roads .tag:focus { outline: none; }
+.roads .tag.on rect { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
+.roads .tag.on text { fill: var(--ink); }
+
+/* The graph: what it is in one paragraph, the query that ran, and the map of every road in. */
+.graph {
+  display: grid; gap: var(--s6); align-items: start; padding-top: var(--s6); border-top: 1.5px solid var(--casing);
+}
+@media (min-width: 1100px) { .graph { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.graph-words { display: grid; gap: var(--s4); }
+.graph h2, .extras h2 { font-size: clamp(36px, 3vw, 80px); }
+.graph-words p, .extras-words p { font: 600 clamp(19px, 1.3vw, 30px)/1.5 var(--sans); max-width: 60ch; }
+/* The query as a printed listing: numbered lines straight on the paper, the numbers in the margin. No box. */
+pre.cypher {
+  background: none; border: 0; padding: 0; overflow: visible; counter-reset: cy; font-size: clamp(15px, 1.05vw, 22px); line-height: 1.75;
+  white-space: pre-wrap;
+}
+.cy-line { display: block; position: relative; padding-left: 3.2em; counter-increment: cy; }
+.cy-line::before { content: counter(cy); position: absolute; left: 0; width: 2em; text-align: right; color: var(--casing); }
+.cy-key { color: var(--route); font-weight: 700; }
+.cy-note { color: var(--faded); font-style: italic; }
+.cy-param { font-weight: 700; }
+.mini-map { margin: 0; }
+.mini-map .roadmap { width: 100%; height: auto; }
+.roadmap .pin-dot { fill: var(--main); stroke: var(--ink); stroke-width: 2; }
+.roadmap .pin.on .pin-dot { fill: var(--route); }
+.key { display: flex; flex-wrap: wrap; gap: var(--s4); margin-top: var(--s2); }
+.key span { display: flex; align-items: center; gap: var(--s2); }
+
+/* Openings you nearly know: a row each, the bar showing known boards against new ones. */
+.extras { gap: var(--s5); padding-top: var(--s6); }
+.extras-words { display: grid; gap: var(--s3); }
+.extra-list { display: grid; gap: 0; }
+.extra-list li {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(8rem, 1.2fr) auto auto; gap: var(--s4); align-items: center;
+  padding: var(--s3) 0; border-top: 1px solid var(--casing);
+}
+.extra-name { display: grid; gap: 2px; min-width: 0; }
+.extra-name strong { font: 700 clamp(18px, 1.2vw, 28px)/1.2 var(--display); }
+.extra-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; box-shadow: inset 0 0 0 1.5px var(--casing); }
+.extra-bar .known { background: #FFF4E2; }
+.extra-bar .new { background: var(--main); }
+.extra-count { font: 600 16px var(--sans); white-space: nowrap; }
+@media (max-width: 760px) { .extra-list li { grid-template-columns: 1fr auto; } .extra-bar { grid-column: 1 / -1; } }
+
+/* Sizes that scale with the screen for the lists (checked at 1568 and 2560 px). */
+.road-pick span { font-size: clamp(15px, 1vw, 24px); }
+.road-pick b { font-size: clamp(26px, 1.7vw, 44px); }
+.all-roads .status { font-size: clamp(15px, 1vw, 22px); }
+.extra-name strong { font: 700 clamp(18px, 1.25vw, 30px)/1.25 var(--sans); }
+.extras .pgn { font-size: clamp(14px, 0.9vw, 20px); }
+.extra-count { font-size: clamp(15px, 1vw, 22px); }
+.extra-bar { height: clamp(12px, 0.8vw, 20px); }
+.extra-bar .known { background: var(--basalt); }
+.extra-list button { font-size: clamp(15px, 1vw, 22px); }
+.key { font-size: clamp(14px, 0.95vw, 22px); }
+
+/* Every road in: a ruled list, not a stack of boxes. The picked row is tinted giallo across. */
+.road-picks { gap: 0; }
+.road-pick { border: 0; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 10px 8px 8px; }
+.road-picks li:last-child .road-pick { border-bottom: 1px solid var(--casing); }
+@media (hover: hover) and (pointer: fine) { .road-pick:hover { background: var(--street); } }
+.road-pick[aria-pressed="true"] { background: var(--main); border-color: var(--casing); }
+
+/* The metro map of every road in. */
+.metro { display: block; width: 100%; height: auto; max-width: 1100px; }
+.metro .m-casing, .metro .m-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.metro .m-casing { stroke: var(--casing); stroke-width: 13; }
+.metro .m-line { stroke: #FFF4E2; stroke-width: 9; }
+.metro .m-move { font: 600 15px var(--mono); fill: var(--ink); text-anchor: middle; }
+.metro .m-station { fill: var(--street); stroke: var(--ink); stroke-width: 2.5; }
+.metro .m-stop { cursor: pointer; }
+.metro .m-ring { fill: var(--main); stroke: var(--ink); stroke-width: 3; transition: fill 150ms ease; }
+.metro .m-stop.on .m-ring { fill: var(--route); }
+@media (hover: hover) and (pointer: fine) { .metro .m-stop:hover .m-ring { fill: #FFD75A; } .metro .m-stop.on:hover .m-ring { fill: var(--route); } }
+.metro .m-stop:focus { outline: none; }
+.metro .m-stop:focus-visible .m-ring { stroke: var(--route); stroke-width: 4; }
+.metro .m-count { font: 700 22px var(--display); fill: var(--route); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+
+.graph .mini-map { grid-column: 1 / -1; }
+.metro { max-width: none; }
+.site-foot {
+  align-content: end; padding-top: 30vh;
+  background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 14vh, rgb(242 231 214 / 0) 38%, rgb(242 231 214 / 0.94) 60%, var(--paper) 100%);
+}
+
+/* The last step sits on the right, so the Colosseum and its board stay in view on the left. */
+.beat-note.right { margin-left: auto; max-width: min(36vw, 50rem); padding-left: var(--s5); padding-right: clamp(16px, 4vw, 80px); }
+.beat-note.right::before { background: linear-gradient(270deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%); }
+@media (max-width: 700px) { .beat-note.right::before { background: rgb(242 231 214 / 0.82); } }
+
+/* More ways in at once: thinner giallo roads into the same roundabout, each with its count; and the 1 / 3 / 5 control. */
+.roads .extra { cursor: pointer; }
+.roads .extra .road-edge { stroke-width: 24; }
+.roads .extra .road-top { stroke: var(--main); stroke-width: 16; opacity: 0.7; transition: opacity 150ms ease; }
+@media (hover: hover) and (pointer: fine) { .roads .extra:hover .road-top { opacity: 1; } }
+.roads .extra:focus { outline: none; }
+.roads .extra:focus-visible .road-edge { stroke: var(--route); }
+.roads .extra-games { font: 700 24px var(--display); fill: var(--route); text-anchor: end; }
+.how-many { display: flex; align-items: center; gap: var(--s2); font: 600 clamp(16px, 1.1vw, 24px) var(--sans); }
+.how-many button { min-width: 2.6em; font-size: inherit; border-color: var(--casing); background: var(--street); }
+.how-many button[aria-pressed="true"] { background: var(--main); border-color: #B08A1A; }
+@media (max-width: 700px) { .beat-note.right { max-width: none; margin-left: 0; } }
+.roads.tall .road-name { font-size: 22px; }

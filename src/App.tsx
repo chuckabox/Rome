@@ -7,13 +7,13 @@ import { Extras } from "./Extras.tsx";
 import { moveLabel } from "./Lanes.tsx";
 import { Roads } from "./Roads.tsx";
 import { World3D } from "./World3D.tsx";
+import { Cypher } from "./Cypher.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { RoadMap } from "./RoadMap.tsx";
 import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
 const GIVE_UP_AFTER = 180; // seconds: a wake takes about 60
-const STILL = new URLSearchParams(location.search).has("still"); // ?still: no reveal, for screenshots
 
 // The first screen's choices: openings a judge has heard of, not the data's top picks. Each is every named line
 // whose name contains `match`, played as `side`; the Queen's Gambit is the sample player.
@@ -39,6 +39,7 @@ export function App() {
   const [own, setOwn] = useState(false);
   const [sel, setSel] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const [howMany, setHowMany] = useState(3); // ways in drawn on the roads at once
 
   // Poll /api/health until the server answers.
   useEffect(() => {
@@ -115,13 +116,14 @@ export function App() {
     document.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
+  const story = road ?? preview;
+  // The other ways drawn beside the picked one: the next most played, by their index in the list.
+  const moreIdx = doors ? [...doors.sideRoads.keys()].filter((i) => i !== sel).slice(0, howMany - 1) : [];
+  const line = (moves: string[]) => moves.map(moveLabel).join(" ");
   // Where a road comes from, in plain words: the opening family its last outside position belongs to.
   const fam = (name: string) => name.split(":")[0];
   const yourFam = preset ?? (road ? fam(road.yours.opening.name) : "");
-  const from = (r: SideRoad) => {
-    const f = fam(r.theirs.label);
-    return f.startsWith(yourFam) || yourFam.startsWith(f) ? "by another move order" : `from the ${f}`;
-  };
+  const storyFam = road ? yourFam : "Queen's Gambit";
   // The map draws the top 8 (and the picked one, if it's further down): enough to read, few enough to label.
   const mapIdx = doors ? [...doors.sideRoads.keys()].filter((i) => i < 8 || i === sel) : [];
   const count = (
@@ -137,18 +139,39 @@ export function App() {
       {/* The story: Rome at golden hour behind the whole page, the name on its sky, then a scroll dive up one side road
           to the board in the arena (World3D.tsx). Nothing in it is clicked; the product below is. */}
       <World3D yours={(road ?? preview).yours.moves} theirs={(road ?? preview).theirs.moves} flip={flip} />
-      <section className="hero-full">
+      <header className="site-head">
+        <a className="wordmark" href="#top">Rome</a>
+        <nav aria-label="Sections">
+          <a href="#story">How it works</a>
+          <a href="#try">Try it</a>
+          <a href="#graph">The graph</a>
+        </nav>
+      </header>
+      <section className="hero-full" id="top">
         <h1 className="sign"><span>Rome</span></h1>
         <p className="saying"><span>All roads lead to Rome.</span> <span>We show you the ones you didn't take.</span></p>
       </section>
-      <section className="dive" aria-label="One side road">
-        <div className="dive-note">
-          <p className="big-count">{(road ?? preview).theirs.games.toLocaleString("en-AU")}</p>
-          <p className="road-count">games walked into your {road ? yourFam : "Queen's Gambit"} by a road you never studied.</p>
-        </div>
+      {/* How it works, told in three steps while the camera follows the two pieces in. Every move and count is the
+          sample road the graph found (src/sample.json), or the top road of the opening you pick. */}
+      <section className="dive" id="story" aria-label="How it works">
+        <div className="beat"><div className="beat-note">
+          <p className="beat-lead">Chess players learn an opening as moves in one order.</p>
+          <p className="beat-moves yours">{line(story.yours.moves)}</p>
+          <p className="beat-text">This is a {storyFam} line. If you play it, you know what to do on every board along the way.</p>
+        </div></div>
+        <div className="beat"><div className="beat-note">
+          <p className="big-count">{story.theirs.games.toLocaleString("en-AU")}</p>
+          <p className="beat-text">club games on Lichess got to the exact same board with the moves in another order:</p>
+          <p className="beat-moves theirs">{line(story.theirs.moves)}</p>
+        </div></div>
+        <div className="beat"><div className="beat-note right">
+          <p className="beat-lead">So you can be in your own opening and not know it.</p>
+          <p className="beat-text">We find every other order real players use into your openings, so you can learn them first.</p>
+        </div></div>
       </section>
-    <main className="after">
-      <p className="lede">Pick an opening you play. Real players reach its positions by roads you never studied.</p>
+    <main className="after" id="try">
+      <h2 className="try-title">Pick the opening you play</h2>
+      <p className="lede">We'll show every other move order real players used to reach it.</p>
 
       <div className="repertoire" role="group" aria-label="Openings">
         {PRESETS.map((p) => (
@@ -178,46 +201,34 @@ export function App() {
             <div className="results-grid">
               <div className="results-main">
                 <section className="viewer" aria-live="polite">
+                  <h3 className="result-head">{roads} other {roads === 1 ? "way" : "ways"} into your {yourFam}</h3>
                   <p className="road-count">
-                    <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games walked into your
-                    {" "}{yourFam} by a road you never studied.
+                    The most played: <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games went {line(road!.theirs.moves)}.
+                    {" "}<span className="hint">Click a move on either road to see the board at that point.</span>
                   </p>
-                  <Roads key={`${mine.join()}:${sel}`} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} drive={!STILL} />
-                  <div className="found-by">
-                    <p>Found by one Cypher query on the Relate store: a move with 20+ club games from a position off your
-                      lines into one on them.</p>
-                    <pre className="cypher core">
-                      {doors.cypher.sideRoads.split("\n").filter((l) => /MATCH \(prev|WHERE NOT prev/.test(l)).join("\n")}
-                    </pre>
-                    <details>
-                      <summary>The whole query</summary>
-                      <pre className="cypher">{doors.cypher.sideRoads}</pre>
-                    </details>
+                  <div className="how-many" role="group" aria-label="How many ways in to draw">
+                    <span>Draw</span>
+                    {[1, 3, 5].filter((n) => n <= doors.sideRoads.length).map((n) => (
+                      <button key={n} aria-pressed={howMany === n} onClick={() => setHowMany(n)}>{n}</button>
+                    ))}
+                    <span>{howMany === 1 ? "way in" : "ways in"}</span>
                   </div>
+                  <Roads key={`${mine.join()}:${sel}`} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip}
+                    more={moreIdx.map((i) => ({ games: doors.sideRoads[i].theirs.games, moves: doors.sideRoads[i].theirs.moves }))}
+                    onMore={(j) => setSel(moreIdx[j])} />
                 </section>
-
-                {doors.sideRoads.length > 1 && (
-                  <section className="mini-map" aria-label="Map of the top side roads">
-                    <RoadMap roads={mapIdx.map((i) => doors.sideRoads[i])} selected={mapIdx.indexOf(sel)} onSelect={(j) => show(mapIdx[j])} />
-                    <ul className="key" aria-hidden="true">
-                      <li><i className="k-street" /> your lines</li>
-                      <li><i className="k-side" /> a side road real players take</li>
-                      <li><i className="k-board" /> the shared board</li>
-                    </ul>
-                  </section>
-                )}
               </div>
 
               {doors.sideRoads.length > 1 && (
                 <aside className="all-roads" aria-labelledby="list-title">
-                  <h2 id="list-title">All {doors.sideRoads.length} side roads</h2>
+                  <h2 id="list-title">Every way in</h2>
+                  <p className="status">Most played first. Click one to see it above.</p>
                   <ol className="road-picks">
                     {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
                       <li key={r.position.key + r.theirs.moves.join(" ")}>
                         <button className="road-pick" aria-pressed={i === sel} onClick={() => show(i)}>
                           <b>{r.theirs.games.toLocaleString("en-AU")}</b>
-                          <span>{from(r)}</span>
-                          <small>{r.theirs.moves.map(moveLabel).join(" ")}</small>
+                          <span>{line(r.theirs.moves)}</span>
                         </button>
                       </li>
                     ))}
@@ -232,10 +243,45 @@ export function App() {
             </div>
           )}
 
+          {doors.sideRoads.length > 0 && (
+            <section className="graph" id="graph" aria-labelledby="graph-title">
+              <div className="graph-words">
+                <h2 id="graph-title">How the graph found them</h2>
+                <p>We store every board as a node in a Relate graph, and every move as a link between two boards with the number
+                  of games that played it. Another way in is a move, played in 20 or more games, from a board outside your
+                  opening to a board inside it. This is the Cypher query that finds them.</p>
+              </div>
+              <pre className="cypher"><Cypher text={doors.cypher.sideRoads} /></pre>
+              {doors.sideRoads.length > 1 && (
+                <figure className="mini-map">
+                  <RoadMap roads={mapIdx.map((i) => doors.sideRoads[i])} selected={mapIdx.indexOf(sel)} onSelect={(j) => show(mapIdx[j])} />
+                  <figcaption className="key">
+                    <span><i className="k-street" /> the moves of your opening</span>
+                    <span><i className="k-side" /> another way in joins here (bigger means more games)</span>
+                    <span><i className="k-board" /> the one shown above</span>
+                  </figcaption>
+                </figure>
+              )}
+            </section>
+          )}
+
           <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setOwnMine([...mine, id])} />
         </div>
       )}
     </main>
+      {/* The page ends back in Rome: the world shows through again, the colophon set on its haze. */}
+      <footer className="site-foot">
+        <p className="foot-saying">All roads lead to Rome.</p>
+        <div className="colophon">
+          <div><h2>Built on</h2><p><a href="https://relate.devpost.com/">Relate by Neo4j</a>. Every answer on this page comes
+            from a Cypher query on one graph file in the repo.</p></div>
+          <div><h2>Data</h2><p>Opening names and 100 MB of club games from October 2026, from the{" "}
+            <a href="https://database.lichess.org/">Lichess open database</a>, CC0.</p></div>
+          <div><h2>Art</h2><p>Chess set and textures from Poly Haven, the Colosseum by CreativeTrio on Poly Pizza (CC0),
+            cypresses by Poly by Google (CC-BY). Cinzel, Mona Sans and Overpass Mono (OFL).</p></div>
+          <div><h2>Code</h2><p>MIT licence. No keys or accounts needed: npm install, then npm start.</p></div>
+        </div>
+      </footer>
     </>
   );
 }

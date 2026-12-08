@@ -12,4 +12,5 @@ Every third-party file and dataset in Rome, where it came from and its licence.
 | Mona Sans typeface (body) | `public/fonts/` | [Google Fonts](https://fonts.google.com/specimen/Mona+Sans) (GitHub) | [SIL OFL 1.1](https://openfontlicense.org/) | Not required |
 | Chess Set 3D model (the walking pieces) | `public/models/chess.glb` | [Poly Haven](https://polyhaven.com/a/chess_set), by Riley Queen | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Not required |
 | Colosseum 3D model | `public/models/colosseum.glb` | [Poly Pizza](https://poly.pizza/m/83ftBPyiSf), by CreativeTrio | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Not required |
+| Cypress Tree 3D model (the trees along the roads) | `public/models/cypress.glb` | [Poly Pizza](https://poly.pizza/m/eUQDPAFMQfv), by Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Cypress Tree by Poly by Google, CC BY 3.0 |
 | Textures: cobblestone_floor_08, aerial_grass_rock, large_sandstone_blocks | `public/textures/` | [Poly Haven](https://polyhaven.com/textures) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Not required |
