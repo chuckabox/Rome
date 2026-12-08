@@ -1,13 +1,23 @@
 /* Rome's look: a street directory page (DESIGN.md). Every colour has one job; yellow means "side road here". */
 @font-face {
-  font-family: "Overpass"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("/fonts/overpass-latin.woff2") format("woff2");
+  font-family: "Big Shoulders Display"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/big-shoulders-display-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Overpass"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("/fonts/overpass-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  font-family: "Big Shoulders Display"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/big-shoulders-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-next-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: "Overpass Mono"; font-style: normal; font-weight: 300 700; font-display: swap;
@@ -26,11 +36,11 @@
   --paper: #E1E3E2; --street: #FFFFFF; --casing: #868D8D;
   --ink: #1D1F1F; --faded: #52595A;
   --main: #EFE02C; --route: #B3121E;
-  --sans: "Overpass", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, monospace;
+  --display: "Big Shoulders Display", Impact, sans-serif; --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, monospace;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
   color-scheme: light;
   background: var(--paper); color: var(--ink);
-  font: 400 16px/1.5 var(--sans);
+  font: 400 18px/1.5 var(--sans);
   scrollbar-color: var(--casing) var(--paper);
 }
 body { margin: 0; }
@@ -43,21 +53,21 @@ main {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4);
 }
 p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
-h2 { margin: 0; font: 800 28px/1.15 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
+h2 { margin: 0; font: 800 44px/1 var(--display); text-wrap: balance; }
 .status { font-size: 14px; color: var(--faded); }
 .empty { font-size: 20px; max-width: 40ch; }
 
 /* The name, set like a suburb on a directory page: heavy black capitals. */
 .sign { margin: 0; justify-self: start; }
-.sign span { display: block; font: 900 64px/1 var(--sans); letter-spacing: 0.02em; text-transform: uppercase; }
+.sign span { display: block; font: 900 clamp(104px, 12vw, 184px)/0.82 var(--display); letter-spacing: -0.01em; text-transform: uppercase; }
 .masthead { display: grid; gap: var(--s3); }
-.saying { font: 600 20px/1.3 var(--sans); }
-.lede { font-size: 20px; line-height: 1.4; color: var(--faded); max-width: 44ch; margin-top: calc(-1 * var(--s2)); }
+.saying { font: 800 clamp(30px, 3vw, 42px)/1.04 var(--display); max-width: 22ch; }
+.lede { font-size: 22px; line-height: 1.45; color: var(--faded); max-width: 44ch; }
 
 /* Toggles: a drawn chevron, a real pressed state. */
 details > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--s2);
-  font: 700 16px var(--sans);
+  font: 700 18px var(--sans);
 }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before {
@@ -69,18 +79,18 @@ details[open] > summary::before { transform: rotate(45deg); }
 .panel[open] > summary { margin-bottom: var(--s3); }
 .cypher {
   margin: 0; white-space: pre-wrap; overflow-x: auto;
-  font: 400 13px/1.55 var(--mono); color: var(--ink);
+  font: 400 15px/1.55 var(--mono); color: var(--ink);
 }
 
 button {
-  font: 700 14px var(--sans); color: var(--ink); background: var(--street);
+  font: 700 17px var(--sans); color: var(--ink); background: var(--street);
   border: 1.5px solid var(--ink); border-radius: 4px; padding: 6px 12px 4px; cursor: pointer;
   transition: background 120ms ease-out;
 }
 button:hover { background: var(--paper); }
 button:active { transform: translateY(1px); background: var(--paper); }
 input[type="search"] {
-  font: 400 16px var(--sans); color: var(--ink); background: var(--street);
+  font: 400 18px var(--sans); color: var(--ink); background: var(--street);
   border: 1.5px solid var(--faded); border-radius: 4px; padding: 8px 10px 6px; width: min(100%, 24rem);
 }
 input[type="search"]::placeholder { color: var(--faded); }
@@ -92,9 +102,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .repertoire { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
 .pick {
   display: grid; justify-items: start; gap: 2px; text-align: left; min-height: 64px;
-  font: 800 20px/1.1 var(--sans); padding: 12px 16px 10px; border-width: 2px;
+  font: 800 28px/1 var(--display); padding: 14px 18px 12px; border-width: 2px; border-radius: 6px;
 }
-.pick-side, .pick-count { font: 600 14px/1.2 var(--sans); }
+.pick-side, .pick-count { font: 700 15px/1.3 var(--sans); }
 .pick-side { color: var(--faded); }
 .pick[aria-pressed="true"] { background: var(--ink); color: var(--street); }
 .pick[aria-pressed="true"] .pick-side { color: var(--paper); }
@@ -117,14 +127,14 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 
 /* The viewer: one side road at a time. The count is the proof, so it's the biggest number on the page. */
 .viewer { display: grid; gap: var(--s4); }
-.road-count { font: 600 20px/1.3 var(--sans); max-width: 40ch; }
-.big-count { display: block; color: var(--route); font: 800 64px/1 var(--sans); font-variant-numeric: tabular-nums; margin-bottom: var(--s1); }
+.road-count { font: 700 24px/1.3 var(--sans); max-width: 32ch; }
+.big-count { display: block; color: var(--route); font: 900 clamp(104px, 10vw, 148px)/0.85 var(--display); font-variant-numeric: tabular-nums; margin-bottom: var(--s1); }
 
 /* The results: the viewer and its mini map on the left, every side road listed on the right (stacked on a phone). */
 .results-grid { display: grid; gap: var(--s5); align-items: start; }
 .results-main { display: grid; gap: var(--s5); min-width: 0; }
 .all-roads { display: grid; gap: var(--s3); }
-.all-roads h2 { font-size: 20px; }
+.all-roads h2 { font-size: 32px; }
 @media (min-width: 1100px) {
   main { max-width: 84rem; }
   .results-grid { grid-template-columns: minmax(0, 1fr) 22rem; }
@@ -142,8 +152,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   width: 100%; display: grid; grid-template-columns: 4rem 1fr; column-gap: var(--s3); text-align: left;
   border-width: 1.5px; border-color: var(--casing); padding: 8px 12px 6px; font-weight: 600;
 }
-.road-pick b { grid-row: span 2; color: var(--route); font: 800 20px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
-.road-pick span { font: 700 16px/1.3 var(--sans); }
+.road-pick b { grid-row: span 2; color: var(--route); font: 900 32px/1 var(--display); font-variant-numeric: tabular-nums; }
+.road-pick span { font: 700 17px/1.3 var(--sans); }
 .road-pick small { font: 400 14px/1.3 var(--mono); color: var(--faded); }
 .road-pick[aria-pressed="true"] { border-color: var(--ink); border-width: 2px; background: var(--main); }
 .road-pick[aria-pressed="true"] small { color: var(--ink); }
@@ -192,7 +202,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .roadmap .pin:hover .side-edge, .roadmap .pin:focus-visible .side-edge, .roadmap .pin.on .side-edge { stroke: var(--route); }
 
 .roadmap .san.small { font-size: 14px; paint-order: stroke; stroke: var(--street); stroke-width: 4px; }
-.roadmap .count { fill: var(--route); font: 800 14px var(--sans); text-anchor: end; paint-order: stroke; stroke: var(--street); stroke-width: 4px; }
+.roadmap .count { fill: var(--route); font: 900 18px var(--display); text-anchor: end; paint-order: stroke; stroke: var(--street); stroke-width: 4px; }
 /* The one motion moment: the top road reveals left to right, roads, moves and signs together. */
 .lanes.draw { animation: lane-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes lane-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -218,11 +228,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .results.stale { opacity: 0.5; transition: opacity 150ms; }
 
 @media (max-width: 520px) {
-  .pick { min-height: 0; font-size: 17px; padding: 8px 12px 6px; }
-  .sign span { font-size: 48px; }
+  .pick { min-height: 0; font-size: 22px; padding: 10px 14px 8px; }
+  .sign span { font-size: 96px; }
     .viewer .board { width: 200px; }
-  .big-count { font-size: 48px; }
-  h2 { font-size: 24px; }
+  .big-count { font-size: 96px; }
+  h2 { font-size: 34px; }
 }
 @media (min-width: 760px) {
   .lanes:not(.roadmap) { width: calc(var(--w) * 1.35px); }
@@ -240,11 +250,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .roads .island { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
 .roads .sign .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
 .roads .sign .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; }
-.roads .rome { font: 800 22px var(--sans); text-anchor: middle; fill: var(--ink); }
-.roads .road-name { font: 800 20px var(--sans); fill: var(--ink); }
+.roads .rome { font: 800 32px var(--display); text-anchor: middle; fill: var(--ink); }
+.roads .road-name { font: 800 28px var(--display); fill: var(--ink); }
 .roads .tag { cursor: pointer; }
 .roads .tag rect { fill: var(--street); stroke: var(--ink); stroke-width: 2; transition: fill 150ms ease; }
-.roads .tag text { font: 700 15px var(--mono); text-anchor: middle; fill: var(--ink); }
+.roads .tag text { font: 700 16px var(--mono); text-anchor: middle; fill: var(--ink); }
 .roads .tag.on rect { fill: var(--ink); }
 .roads .tag.on text { fill: var(--street); }
 @media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: var(--main); } }
@@ -257,3 +267,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .roads figcaption { font: 700 16px var(--sans); }
 .roads.tall .tag text { font-size: 18px; }
 .roads.tall .road-name, .roads.tall .rome { font-size: 26px; text-anchor: middle; }
+
+/* The 3D pawn (Pawn3D.tsx) flies over the page, never in the way of a click. */
+.roads .park { fill: none; }
+.pawn3d { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; transition: opacity 200ms ease; }
+.hero { display: grid; gap: var(--s3); align-items: center; }
+.hero-text { display: grid; gap: var(--s3); }
+.hero-stage { min-height: 240px; }
+@media (min-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 34%); } .hero-stage { min-height: 380px; } }
