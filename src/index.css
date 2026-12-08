@@ -42,7 +42,7 @@ main {
   max-width: 64rem; margin: 0 auto; padding: var(--s5) var(--s3) var(--s7);
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4);
 }
-p { margin: 0; overflow-wrap: anywhere; }
+p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 h2 { margin: 0; font: 800 28px/1.15 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
 .status { font-size: 14px; color: var(--faded); }
 .empty { font-size: 20px; max-width: 40ch; }
