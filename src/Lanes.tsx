@@ -56,8 +56,8 @@ export function Lanes({ road, draw = false }: { road: SideRoad; draw?: boolean }
         style={{ "--w": width } as CSSProperties}
         aria-label={`Two roads to one board. Yours: ${road.yours.moves.map(moveLabel).join(" ")}. Theirs: ${road.theirs.moves.map(moveLabel).join(" ")}.`}>
         {/* The shared road carries on from the destination to the edge, into the board's sign. */}
-        {[...edges, { a: end, b: { x: width, y: MID } }].map((e, i) => (
-          <g key={`r${i}`}>
+        {[...edges, { a: end, b: { x: width, y: MID }, lane: "end" }].map((e, i) => (
+          <g key={`r${i}`} className={e.lane}>
             <line className="edge-line" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} />
             <line className="road" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} />
             <line className="marking" x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} />
