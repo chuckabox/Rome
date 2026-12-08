@@ -1,0 +1,50 @@
+// A chess board drawn from a FEN in plain SVG (no chessboard library: CLAUDE.md decisions). Pieces are Skoll's
+// game-icons.net silhouettes (CC BY 3.0, CREDITS.md), one path each, coloured here: white pieces get a black outline
+// so they read on the light squares too. Colours are DESIGN.md's.
+import bishop from "./pieces/bishop.svg?raw";
+import king from "./pieces/king.svg?raw";
+import knight from "./pieces/knight.svg?raw";
+import pawn from "./pieces/pawn.svg?raw";
+import queen from "./pieces/queen.svg?raw";
+import rook from "./pieces/rook.svg?raw";
+
+const path = (svg: string) => svg.match(/ d="([^"]+)"/)![1];
+const PIECES: Record<string, string> = {
+  k: path(king), q: path(queen), r: path(rook), b: path(bishop), n: path(knight), p: path(pawn),
+};
+const NAMES: Record<string, string> = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+
+// The first FEN field as 8 ranks (8 down to 1) of 8 squares, each a piece letter or "".
+export function squares(fen: string): string[][] {
+  return fen.split(" ")[0].split("/").map((rank) =>
+    [...rank].flatMap((c) => (/\d/.test(c) ? Array<string>(Number(c)).fill("") : [c])),
+  );
+}
+
+export function Board({ fen, flip = false, size = 320 }: { fen: string; flip?: boolean; size?: number }) {
+  const ranks = squares(fen);
+  const cells = ranks.flatMap((rank, r) => rank.map((piece, f) => ({ piece, r, f })));
+  const count = cells.filter((c) => c.piece).length;
+  return (
+    <svg className="board" viewBox="0 0 8 8" width={size} height={size} role="img"
+      aria-label={`Chess board, ${count} pieces, ${fen.split(" ")[1] === "b" ? "Black" : "White"} to move`}>
+      {cells.map(({ piece, r, f }) => {
+        const x = flip ? 7 - f : f;
+        const y = flip ? 7 - r : r;
+        const white = piece !== "" && piece === piece.toUpperCase();
+        return (
+          <g key={`${r}${f}`} transform={`translate(${x} ${y})`}>
+            <rect width="1" height="1" fill={(r + f) % 2 ? "#8C9397" : "#E9E6DF"} />
+            {piece && (
+              <path d={PIECES[piece.toLowerCase()]} transform="translate(0.08 0.08) scale(0.0016)"
+                fill={white ? "#F4F4F2" : "#151515"} stroke="#151515" strokeWidth={white ? 22 : 0}
+                strokeLinejoin="round" paintOrder="stroke">
+                <title>{`${white ? "White" : "Black"} ${NAMES[piece.toLowerCase()]}`}</title>
+              </path>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

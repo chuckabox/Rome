@@ -3,6 +3,7 @@
 // pieces 10 to 14.
 import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
+import { Board } from "./Board.tsx";
 import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
@@ -77,6 +78,7 @@ export function App() {
                 </p>
                 <p>Yours: {numbered(r.yours.moves)} <span className="status">({r.yours.opening.name})</span></p>
                 <p>Theirs: {numbered(r.theirs.moves)} <span className="status">({r.theirs.label})</span></p>
+                <Board fen={r.position.fen} size={200} />
                 <p className="status">{r.position.fen}</p>
               </li>
             ))}

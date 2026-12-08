@@ -1,6 +1,7 @@
 // Shown until the side roads arrive (PLAN.md piece 7): a free Render service sleeps and takes about a minute to
 // wake. The example is real, from src/sample.json, written by `npm run graph`, so this needs no server.
 import type { SideRoad } from "./api.ts";
+import { Board } from "./Board.tsx";
 
 export type WakeStatus = "waking" | "asking" | "stuck";
 
@@ -15,7 +16,9 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
       </p>
       <p>Yours: {numbered(example.yours.moves)} <span className="status">({example.yours.opening.name})</span></p>
       <p>Theirs: {numbered(example.theirs.moves)} <span className="status">({example.theirs.label})</span></p>
-      <p className="status">Same board: {example.position.fen}</p>
+      <p>Same board:</p>
+      <Board fen={example.position.fen} size={240} />
+      <p className="status">{example.position.fen}</p>
 
       {status === "stuck" && (
         <p className="waking-note">

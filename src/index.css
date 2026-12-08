@@ -7,4 +7,5 @@ p { margin: 0.25rem 0; overflow-wrap: anywhere; } /* FEN strings have no spaces 
 .waking { display: grid; gap: 0.25rem; }
 .waking-note { margin-top: 0.75rem; }
 .waking progress { width: 100%; }
+.board { display: block; max-width: 100%; height: auto; margin: 0.5rem 0; }
 .cypher { white-space: pre-wrap; font-size: 0.8rem; overflow-x: auto; }
