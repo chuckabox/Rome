@@ -4,7 +4,7 @@
 //   npm run graph      (deletes and rebuilds openings.rl, then prints the counts)
 // The only thing that writes the store. Same board = pieces, side to move and castling rights (FEN fields 1 to 3);
 // en passant and move counters are ignored, as players count transpositions.
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -184,9 +184,33 @@ console.log("moves    ", one("MATCH ()-[m:MOVE]->() RETURN count(m)"));
 const SIDE_ROADS = readFileSync(join(ROOT, "queries", "side-roads.cypher"), "utf8");
 for (const want of ["London System", "Queen's Gambit Declined", "Italian Game", "French Defense", "Caro-Kann Defense", "Sicilian Defense: Najdorf Variation"]) {
   const mine = openings.filter((o) => o.name.includes(want)).map((o) => o.id);
-  const rows = run(SIDE_ROADS, { mine }).rows as { games: number; theirs: string; label: string }[];
+  const rows = run(SIDE_ROADS, { mine }).rows as { games: number; theirsMoves: string[]; theirsLabel: string }[];
   const games = rows.reduce((s, r) => s + r.games, 0);
   console.log(`${want} (${mine.length} lines): ${rows.length} side roads, ${games} games took them`);
-  for (const r of rows.slice(0, 2)) console.log(`   ${r.games} games: ${r.theirs}  (${r.label})`);
+  for (const r of rows.slice(0, 2)) console.log(`   ${r.games} games: ${r.theirsMoves.join(" ")}  (${r.theirsLabel})`);
 }
+
+// 6. The sample player the page opens on (PLAN.md piece 3), and its top side road for the waking screen, which
+// shows before the API answers. Generated here so it always matches the store.
+const SAMPLE = { label: "A Queen's Gambit player", names: ["Queen's Gambit"] };
+const sampleMine = openings.filter((o) => SAMPLE.names.some((n) => o.name.includes(n)));
+const top = run(SIDE_ROADS, { mine: sampleMine.map((o) => o.id) }).rows[0];
+const yours = openings.find((o) => o.id === top.yoursId)!;
+writeFileSync(
+  join(ROOT, "src", "sample.json"),
+  JSON.stringify(
+    {
+      label: SAMPLE.label,
+      mine: sampleMine.map((o) => o.id),
+      preview: {
+        position: { key: top.key, fen: top.fen },
+        yours: { opening: { id: yours.id, eco: yours.eco, name: yours.name, pgn: yours.pgn }, moves: top.yoursMoves },
+        theirs: { label: top.theirsLabel, moves: top.theirsMoves, games: top.games },
+      },
+    },
+    null,
+    2,
+  ) + "\n",
+);
+console.log(`sample: ${SAMPLE.label}, ${sampleMine.length} lines; preview: ${top.games} games, ${top.theirsMoves.join(" ")}`);
 db.close?.();
