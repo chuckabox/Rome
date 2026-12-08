@@ -1,41 +1,18 @@
-// Placeholder UI: one prompt, one reply. Replace it with the real app during the event.
-import { useEffect, useState, type FormEvent } from "react";
-import { offlineReply } from "./offline.ts";
+// Placeholder until piece 5: shows the API is up. The real page replaces this.
+import { useEffect, useState } from "react";
+import { api } from "./api.ts";
 
 export function App() {
-  const [online, setOnline] = useState<boolean | null>(null);
-  const [prompt, setPrompt] = useState("");
-  const [reply, setReply] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Waking the server...");
 
   useEffect(() => {
-    fetch("/api/ai").then((r) => r.json()).then((s) => setOnline(!!s.online)).catch(() => setOnline(false));
+    api.health().then((h) => setStatus(`${h.openings} openings loaded`)).catch(() => setStatus("Server not answering"));
   }, []);
-
-  async function ask(e: FormEvent) {
-    e.preventDefault();
-    if (!prompt.trim()) return;
-    setBusy(true);
-    try {
-      const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }) });
-      const data = await r.json();
-      setReply(r.ok ? data.reply : r.status === 503 ? offlineReply(prompt) : data.error);
-    } catch {
-      setReply(offlineReply(prompt));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <main>
       <h1>Byway</h1>
-      <p className="status">{online === null ? "Checking the AI..." : online ? "AI online" : "Offline mode"}</p>
-      <form onSubmit={ask} style={{ display: "grid", gap: "0.5rem" }}>
-        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ask something" aria-label="Prompt" />
-        <button disabled={busy}>{busy ? "Thinking..." : "Ask"}</button>
-      </form>
-      {reply && <p className="reply" aria-live="polite">{reply}</p>}
+      <p className="status">{status}</p>
     </main>
   );
 }

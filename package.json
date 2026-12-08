@@ -13,7 +13,6 @@
     "graph": "node scripts/build-graph.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@relate/relate": "^1.5.0",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",

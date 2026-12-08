@@ -37,7 +37,6 @@ The real product, never a mock-up or stock art. Alt text says what's on screen. 
 
 ```
 npm install
-copy .env.example .env    # add ANTHROPIC_API_KEY, or leave it empty for offline mode
 npm run dev
 ```
 

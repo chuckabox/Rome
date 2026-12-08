@@ -1,0 +1,66 @@
+// The API: a web-standard (Request) => Response handler over openings.rl, opened once, read-only.
+// server.js runs it on Render and for `npm start`; vite.config.ts runs it for `npm run dev`.
+// Routes and shapes: src/api.ts. Every answer comes from a Cypher query on the store (CLAUDE.md rule 2).
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+
+const ROOT = join(import.meta.dirname, "..");
+const { Database } = createRequire(import.meta.url)("@relate/relate");
+const conn = Database.open(join(ROOT, "openings.rl"), { readOnly: true }).connect();
+const CYPHER = {
+  sideRoads: readFileSync(join(ROOT, "queries", "side-roads.cypher"), "utf8"),
+  extras: readFileSync(join(ROOT, "queries", "extras.cypher"), "utf8"),
+};
+const rows = (cypher, params) => conn.query(cypher, params).rows;
+const OPENINGS = rows("MATCH (o:Opening) RETURN count(o) AS n")[0].n;
+
+// A public, read-only API with no cookies or keys, so any origin may call it.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type",
+};
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...CORS } });
+
+export async function handle(request) {
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  try {
+    if (url.pathname === "/api/health") return json({ ok: true, openings: OPENINGS });
+
+    if (url.pathname === "/api/openings" && request.method === "GET") {
+      const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+      if (!q) return json({ openings: [] });
+      const openings = rows(
+        `MATCH (o:Opening) WHERE toLower(o.name) CONTAINS $q OR toLower(o.eco) = $q
+         RETURN o.id AS id, o.eco AS eco, o.name AS name, o.pgn AS pgn ORDER BY size(o.name), o.plies LIMIT 30`,
+        { q },
+      );
+      return json({ openings });
+    }
+
+    if (url.pathname === "/api/doors" && request.method === "POST") {
+      const { mine } = await request.json().catch(() => ({}));
+      if (!Array.isArray(mine) || mine.length > 2000 || !mine.every((m) => typeof m === "string"))
+        return json({ error: "mine must be a list of opening ids" }, 400);
+      const sideRoads = rows(CYPHER.sideRoads, { mine }).map((r) => ({
+        position: { key: r.key, fen: r.fen },
+        yours: { opening: { id: r.yoursId, eco: r.yoursEco, name: r.yoursName, pgn: r.yoursPgn }, moves: r.yoursMoves },
+        theirs: { label: r.theirsLabel, moves: r.theirsMoves, games: r.games },
+      }));
+      const extras = rows(CYPHER.extras, { mine }).map((r) => ({
+        opening: { id: r.id, eco: r.eco, name: r.name, pgn: r.pgn },
+        shared: r.shared,
+        toLearn: r.toLearn,
+      }));
+      return json({ sideRoads, extras, cypher: CYPHER });
+    }
+
+    return json({ error: "not found" }, 404);
+  } catch (e) {
+    console.error(e);
+    return json({ error: "the graph query failed" }, 500);
+  }
+}
