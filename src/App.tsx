@@ -203,7 +203,7 @@ export function App() {
                   </>)}
                   <p className="flow-how">The black band is your own line. Each yellow band is another move order real players used,
                     as thick as the number of games that played it. Click a band to see its board, then click its moves to step through it.</p>
-                  <Flow key={mine.join()} roads={doors.sideRoads.slice(0, showAll ? undefined : 8)} selected={sel}
+                  <Flow key={`${mine.join()}:${asking}`} roads={doors.sideRoads.slice(0, showAll ? undefined : 8)} selected={sel}
                     onSelect={setSel} flip={flip} loading={asking} />
                   {doors.sideRoads.length > 8 && (
                     <button onClick={() => (showAll && sel >= 8 && setSel(0), setShowAll(!showAll))}>
