@@ -10,13 +10,13 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Mona Sans"; font-style: normal; font-weight: 200 900; font-display: swap;
-  src: url("/fonts/mona-sans-latin.woff2") format("woff2");
+  font-family: "Marcellus"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/marcellus-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Mona Sans"; font-style: normal; font-weight: 200 900; font-display: swap;
-  src: url("/fonts/mona-sans-latin-ext.woff2") format("woff2");
+  font-family: "Marcellus"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/marcellus-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -37,11 +37,12 @@
   --ink: #231E18; --faded: #5E5548;
   --main: #F2C230; --route: #B3121E;
   --basalt: #6F6963;
-  --display: "Cinzel", Georgia, serif; --sans: "Mona Sans", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, monospace;
+  --display: "Cinzel", Georgia, serif; --sans: "Marcellus", Georgia, serif; --mono: "Overpass Mono", ui-monospace, monospace;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
   color-scheme: light;
   background: var(--paper); color: var(--ink);
-  font: 500 19px/1.5 var(--sans);
+  font: 400 19px/1.5 var(--sans);
+  font-synthesis-weight: none; /* Marcellus has one weight: never fake a bold */
 }
 body { margin: 0; }
 /* The scrollbar in the page's own stone and giallo, not the browser's grey. */
@@ -61,19 +62,19 @@ main {
 }
 p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 h2 { margin: 0; font: 800 44px/1 var(--display); text-wrap: balance; }
-.status { font: 600 15px/1.4 var(--sans); color: var(--faded); }
+.status { font: 400 15px/1.4 var(--sans); color: var(--ink); }
 .empty { font-size: 20px; max-width: 40ch; }
 
 /* The name, set like a suburb on a directory page: heavy black capitals. */
 .sign { margin: 0; justify-self: start; }
 .sign span { display: block; font: 900 clamp(104px, 12vw, 184px)/0.82 var(--display); letter-spacing: -0.01em; text-transform: uppercase; }
 .saying { font: 800 clamp(30px, 3vw, 42px)/1.04 var(--display); max-width: 22ch; }
-.lede { font: 600 clamp(22px, 1.7vw, 28px)/1.4 var(--sans); color: var(--ink); max-width: 40ch; }
+.lede { font: 400 clamp(22px, 1.7vw, 28px)/1.4 var(--sans); color: var(--ink); max-width: 40ch; }
 
 /* Toggles: a drawn chevron, a real pressed state. */
 details > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--s2);
-  font: 700 18px var(--sans);
+  font: 400 clamp(18px, 1.15vw, 28px) var(--sans);
 }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before {
@@ -89,14 +90,14 @@ details[open] > summary::before { transform: rotate(45deg); }
 }
 
 button {
-  font: 700 17px var(--sans); color: var(--ink); background: var(--street);
+  font: 400 17px var(--sans); color: var(--ink); background: var(--street);
   border: 1.5px solid var(--ink); border-radius: 4px; padding: 6px 12px 4px; cursor: pointer;
   transition: background 120ms ease-out;
 }
 button:hover { background: var(--paper); }
 button:active { transform: translateY(1px); background: var(--paper); }
 input[type="search"] {
-  font: 500 18px var(--sans); color: var(--ink); background: var(--street);
+  font: 400 18px var(--sans); color: var(--ink); background: var(--street);
   border: 1.5px solid var(--faded); border-radius: 4px; padding: 8px 10px 6px; width: min(100%, 24rem);
 }
 input[type="search"]::placeholder { color: var(--faded); }
@@ -110,13 +111,13 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   display: grid; justify-items: start; gap: 2px; text-align: left; min-height: 64px;
   font: 700 clamp(20px, 1.4vw, 34px)/1 var(--display); padding: 14px 18px 12px; border-width: 2px; border-radius: 6px;
 }
-.pick-side, .pick-count { font: 700 15px/1.3 var(--sans); }
-.pick-side { color: var(--faded); }
+.pick-side, .pick-count { font: 400 clamp(16px, 0.95vw, 22px)/1.3 var(--sans); }
+.pick-side { color: var(--ink); }
 .pick { border: 1.5px solid var(--casing); box-shadow: 0 2px 6px rgb(120 96 60 / 0.18); transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
 @media (hover: hover) and (pointer: fine) { .pick:hover { background: #fff; box-shadow: 0 6px 14px rgb(120 96 60 / 0.22); transform: translateY(-2px); } }
 .pick[aria-pressed="true"] { background: var(--main); border-color: #B08A1A; box-shadow: 0 2px 6px rgb(176 138 26 / 0.3); }
 .pick[aria-pressed="true"] .pick-side { color: var(--ink); }
-.pick-count b { color: var(--route); }
+.pick-count b { color: var(--route); font: 700 1.1em var(--display); }
 .pick:disabled { cursor: progress; border-style: dashed; }
 @media (min-width: 760px) { .pick { min-width: 12rem; } }
 .picker {
@@ -124,18 +125,18 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   padding: var(--s3);
 }
 .picker fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
-.picker legend { font-weight: 700; margin-bottom: var(--s2); padding: 0; }
+.picker legend { font-weight: 400; margin-bottom: var(--s2); padding: 0; }
 .picker ul { list-style: none; padding: 0; margin: 0; }
 .families { display: grid; gap: var(--s2); }
 .families li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
 .families button { padding: 3px 8px 1px; font-size: 12px; }
-.search { display: grid; gap: var(--s2); font-weight: 700; }
+.search { display: grid; gap: var(--s2); font-weight: 400; }
 .found { max-height: 18rem; overflow-y: auto; display: grid; gap: var(--s1); }
 .found label { display: block; padding: var(--s1) 0; cursor: pointer; }
 
 /* The viewer: one side road at a time. The count is the proof, so it's the biggest number on the page. */
 .viewer { display: grid; gap: var(--s4); }
-.road-count { font: 700 24px/1.3 var(--sans); max-width: 32ch; }
+.road-count { font: 400 24px/1.3 var(--sans); max-width: 32ch; }
 .big-count { display: block; color: var(--route); font: 900 clamp(104px, 10vw, 148px)/0.85 var(--display); font-variant-numeric: tabular-nums; margin-bottom: var(--s1); }
 
 /* The results: the viewer and its mini map on the left, every side road listed on the right (stacked on a phone). */
@@ -147,7 +148,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   .results-grid { grid-template-columns: minmax(0, 1fr) 26rem; }
 }
 .mini-map { display: grid; gap: var(--s2); }
-.key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s4); font: 600 15px/1.4 var(--sans); color: var(--faded); }
+.key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s4); font: 400 15px/1.4 var(--sans); color: var(--ink); }
 .key li { display: flex; align-items: center; gap: var(--s2); }
 .key i { display: inline-block; width: 24px; height: 8px; border: 1.5px solid var(--casing); background: var(--street); }
 .key .k-street { background: #FFF4E2; height: 9px; }
@@ -157,10 +158,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .road-picks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s1); }
 .road-pick {
   width: 100%; display: grid; grid-template-columns: 4rem 1fr; column-gap: var(--s3); text-align: left;
-  border-width: 1.5px; border-color: var(--casing); padding: 8px 12px 6px; font-weight: 600;
+  border-width: 1.5px; border-color: var(--casing); padding: 8px 12px 6px; font-weight: 400;
 }
 .road-pick b { grid-row: span 2; color: var(--route); font: 900 32px/1 var(--display); font-variant-numeric: tabular-nums; }
-.road-pick span { font: 700 17px/1.3 var(--sans); }
+.road-pick span { font: 400 17px/1.3 var(--sans); }
 .road-pick small { font: 500 14px/1.3 var(--mono); color: var(--faded); }
 .road-pick[aria-pressed="true"] { border-color: #B08A1A; border-width: 1.5px; background: var(--main); }
 .road-pick[aria-pressed="true"] small { color: var(--ink); }
@@ -170,7 +171,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 /* The destination: the board framed like a directory map page, its name in a black tab. */
 .dest-sign { margin: 0; background: var(--ink); color: var(--street); padding: 2px; justify-self: start; }
 .dest-sign figcaption {
-  font: 800 13px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; padding: 7px 10px 4px;
+  font: 400 13px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; padding: 7px 10px 4px;
 }
 .board { display: block; max-width: 100%; height: auto; border: 0; }
 
@@ -189,8 +190,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .lanes .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 1.5; }
 .lanes .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .lanes .san { fill: var(--ink); font: 600 12px var(--mono); text-anchor: middle; }
-.lanes .lane-name { fill: var(--faded); font: 700 14px var(--sans); }
-.lanes .lane-note { fill: var(--ink); font: 700 13px var(--sans); text-anchor: middle; }
+.lanes .lane-name { fill: var(--faded); font: 400 14px var(--sans); }
+.lanes .lane-note { fill: var(--ink); font: 400 13px var(--sans); text-anchor: middle; }
 .found-by { display: grid; gap: var(--s2); max-width: 48rem; }
 .found-by p { font-size: 16px; color: var(--faded); }
 
@@ -220,13 +221,13 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .extras ol { list-style: none; padding: 0; margin: 0; counter-reset: extra; }
 .extras li { padding: var(--s3) 0; border-top: 1px solid var(--casing); display: grid; gap: var(--s1); }
 .extras li:first-child { border-top: 0; }
-.extras li strong { font-size: 18px; }
+.extras li strong { font-size: clamp(19px, 1.25vw, 30px); }
 .extras .pgn { font: 500 14px var(--mono); color: var(--faded); }
 .extras .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
 .waking { display: grid; gap: var(--s4); }
 .waking-state { display: grid; gap: var(--s2); max-width: 30rem; }
-.waking-note { font-weight: 700; }
+.waking-note { font-weight: 400; }
 .waking progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--street); }
 .waking progress::-webkit-progress-bar { background: var(--street); border-radius: 3px; }
 .waking progress::-webkit-progress-value { background: var(--ink); border-radius: 3px; transition: width 400ms ease-out; }
@@ -272,11 +273,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .roads .car.yours rect:first-child { fill: var(--street); }
 .roads .car.theirs rect:first-child { fill: var(--route); }
 .roads .car .glass { fill: var(--ink); opacity: 0.75; }
-.roads figcaption { font: 700 16px var(--sans); }
+.roads figcaption { font: 400 16px var(--sans); }
 .roads.tall .tag text { font-size: 18px; }
 .roads.tall .road-name, .roads.tall .rome { font-size: 26px; text-anchor: middle; }
 
-.roads .tag text { font: 700 17px var(--sans); }
+.roads .tag text { font: 400 17px var(--sans); }
 
 /* The world (World3D.tsx): one fixed canvas behind the whole page, faded in once three.js has loaded. */
 .world canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; opacity: 0; transition: opacity 600ms ease; }
@@ -304,7 +305,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   background: linear-gradient(90deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%);
 }
 .beat-lead { font: 700 clamp(36px, 3.6vw, 100px)/1.08 var(--display); text-wrap: balance; }
-.beat-text { font: 600 clamp(22px, 1.9vw, 50px)/1.3 var(--sans); max-width: 26ch; }
+.beat-text { font: 400 clamp(22px, 1.9vw, 50px)/1.3 var(--sans); max-width: 26ch; }
 .beat-moves { font: 700 clamp(24px, 2.2vw, 58px)/1.2 var(--mono); justify-self: start; padding: 0.2em 0.5em 0.1em; border-radius: 6px; }
 .beat-moves.yours { background: #FFF4E2; box-shadow: inset 0 0 0 2px var(--casing); }
 .beat-moves.theirs { background: var(--main); box-shadow: inset 0 0 0 2px #B08A1A; }
@@ -331,10 +332,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   gap: var(--s6); padding: 18vh clamp(16px, 4vw, 80px) var(--s6);
   background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 16vh, rgb(242 231 214 / 0) 45%, rgb(242 231 214 / 0.9) 75%, var(--paper) 100%);
 }
-.foot-saying { font: 700 clamp(40px, 5.5vw, 160px)/1 var(--display); text-align: center; }
-.colophon { display: grid; gap: var(--s5); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); border-top: 1.5px solid var(--ink); padding-top: var(--s4); }
-.colophon h2 { font: 700 clamp(18px, 1.2vw, 28px)/1.2 var(--display); margin-bottom: var(--s2); }
-.colophon p { font: 500 clamp(16px, 1vw, 22px)/1.55 var(--sans); max-width: 38ch; }
 .site-foot a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
 
 /* The product fades up out of the world, full width, on warm paper. */
@@ -347,9 +344,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .try-title { font-size: clamp(44px, 4vw, 110px); }
 .after .lede { margin-top: calc(-1 * var(--s2)); }
 .result-head { margin: 0; font: 700 clamp(30px, 2.4vw, 64px)/1.1 var(--display); }
-.viewer .road-count { font: 600 clamp(19px, 1.3vw, 30px)/1.45 var(--sans); max-width: 60ch; }
+.viewer .road-count { font: 400 clamp(19px, 1.3vw, 30px)/1.45 var(--sans); max-width: 60ch; }
 .viewer .road-count b { color: var(--route); font-family: var(--display); font-size: 1.3em; }
-.hint { color: var(--faded); }
+.hint { color: var(--ink); }
 .road-pick { grid-template-columns: 4.5rem 1fr; align-items: center; }
 .road-pick span { font: 600 15px/1.35 var(--mono); }
 .road-pick b { grid-row: auto; }
@@ -367,7 +364,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 @media (min-width: 1100px) { .graph { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .graph-words { display: grid; gap: var(--s4); }
 .graph h2, .extras h2 { font-size: clamp(36px, 3vw, 80px); }
-.graph-words p, .extras-words p { font: 600 clamp(19px, 1.3vw, 30px)/1.5 var(--sans); max-width: 60ch; }
+.graph-words p, .extras-words p { font: 400 clamp(19px, 1.3vw, 30px)/1.5 var(--sans); max-width: 60ch; }
 /* The query as a printed listing: numbered lines straight on the paper, the numbers in the margin. No box. */
 pre.cypher {
   background: none; border: 0; padding: 0; overflow: visible; counter-reset: cy; font-size: clamp(15px, 1.05vw, 22px); line-height: 1.75;
@@ -398,14 +395,14 @@ pre.cypher {
 .extra-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; box-shadow: inset 0 0 0 1.5px var(--casing); }
 .extra-bar .known { background: #FFF4E2; }
 .extra-bar .new { background: var(--main); }
-.extra-count { font: 600 16px var(--sans); white-space: nowrap; }
-@media (max-width: 760px) { .extra-list li { grid-template-columns: 1fr auto; } .extra-bar { grid-column: 1 / -1; } }
+.extra-count { font: 400 16px var(--sans); white-space: nowrap; }
+@media (max-width: 760px) { .extra-list li { grid-template-columns: 1fr auto; } .extra-name, .extra-bar { grid-column: 1 / -1; } }
 
 /* Sizes that scale with the screen for the lists (checked at 1568 and 2560 px). */
 .road-pick span { font-size: clamp(15px, 1vw, 24px); }
 .road-pick b { font-size: clamp(26px, 1.7vw, 44px); }
 .all-roads .status { font-size: clamp(15px, 1vw, 22px); }
-.extra-name strong { font: 700 clamp(18px, 1.25vw, 30px)/1.25 var(--sans); }
+.extra-name strong { font: 400 clamp(18px, 1.25vw, 30px)/1.25 var(--sans); }
 .extras .pgn { font-size: clamp(14px, 0.9vw, 20px); }
 .extra-count { font-size: clamp(15px, 1vw, 22px); }
 .extra-bar { height: clamp(12px, 0.8vw, 20px); }
@@ -455,19 +452,47 @@ pre.cypher {
 .roads .extra:focus { outline: none; }
 .roads .extra:focus-visible .road-edge { stroke: var(--route); }
 .roads .extra-games { font: 700 24px var(--display); fill: var(--route); text-anchor: end; }
-.how-many { display: flex; align-items: center; gap: var(--s2); font: 600 clamp(16px, 1.1vw, 24px) var(--sans); }
+.how-many { display: flex; align-items: center; gap: var(--s2); font: 400 clamp(16px, 1.1vw, 24px) var(--sans); }
 .how-many button { min-width: 2.6em; font-size: inherit; border-color: var(--casing); background: var(--street); }
 .how-many button[aria-pressed="true"] { background: var(--main); border-color: #B08A1A; }
 @media (max-width: 700px) { .beat-note.right { max-width: none; margin-left: 0; } }
 .roads.tall .road-name { font-size: 22px; }
 
 /* Who it's for, under the saying: the one plain line that says what Rome is. */
-.hero-full .for-who { font: 600 clamp(18px, 1.5vw, 40px)/1.35 var(--sans); max-width: 40ch; margin-top: var(--s2); }
+.hero-full .for-who { font: 400 clamp(18px, 1.5vw, 40px)/1.35 var(--sans); max-width: 40ch; margin-top: var(--s2); text-wrap: balance; }
 .beat-lead { font-size: clamp(30px, 2.9vw, 80px); }
 .beat-note .big-count { font-size: clamp(96px, 10vw, 300px); }
 
 /* The line that says Relate answered: under every result, with the time it took and the store's size. */
-.answered { font: 500 clamp(16px, 1.05vw, 24px)/1.5 var(--sans); color: var(--ink); max-width: 70ch; }
-.answered b { font-weight: 700; }
+.answered { font: 400 clamp(16px, 1.05vw, 24px)/1.5 var(--sans); color: var(--ink); max-width: 70ch; }
+.answered b { font: 700 1em var(--display); }
 .answered code { font: 600 0.92em var(--mono); }
-.answered a { font-weight: 600; text-decoration-color: var(--main); text-decoration-thickness: 2px; }
+.answered a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
+.board .coord { font: 700 0.26px var(--mono); pointer-events: none; }
+
+/* Footer: the credits as stops on one last line, ending at a big Rome stop (same casing as the metro map). */
+.foot-a { align-content: end; }
+.foot-a { justify-items: stretch; }
+.fa-mile { font: 700 clamp(44px, 5vw, 140px)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }
+.fa-note { font: 400 clamp(18px, 1.25vw, 30px)/1.45 var(--sans); max-width: 50ch; margin: 0 auto var(--s5); text-align: center; }
+.fa-line { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: var(--s4); position: relative; padding-top: 44px; }
+.fa-line::before { content: ""; position: absolute; left: 10px; right: 10px; top: 1px; height: 14px; background: #FFF4E2; border: 3px solid var(--casing); border-radius: 10px; }
+.fa-line li { position: relative; flex: 1; min-width: 0; }
+.fa-line li::before { content: ""; position: absolute; left: 0; top: -45px; width: 22px; height: 22px; border-radius: 50%; background: var(--street); border: 3px solid var(--ink); box-sizing: border-box; }
+.fa-line li.fa-end { flex: 0 0 auto; text-align: right; }
+.fa-line li.fa-end::before { left: auto; right: -12px; top: -56px; width: 46px; height: 46px; background: var(--main); }
+.fa-line a, .fa-line b { display: block; font: 700 clamp(17px, 1.15vw, 28px)/1.2 var(--display); margin-bottom: var(--s1); }
+.fa-line .fa-end a { font-size: clamp(28px, 2vw, 48px); }
+.fa-line span { display: block; font: 400 clamp(15px, 0.95vw, 22px)/1.45 var(--sans); max-width: 26ch; }
+.fa-line .fa-end span { margin-left: auto; }
+
+
+@media (max-width: 700px) {
+  .fa-line { flex-direction: column; padding-top: 0; padding-left: 44px; gap: var(--s4); }
+  .fa-line::before { left: 1px; right: auto; top: 0; bottom: 0; width: 14px; height: auto; }
+  .fa-line li::before { left: -44px; top: 2px; }
+  .fa-line li.fa-end { text-align: left; }
+  .fa-line li.fa-end::before { left: -56px; right: auto; top: -8px; }
+  .fa-line .fa-end span { margin-left: 0; }
+  .foot-a { background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 10vh, rgb(242 231 214 / 0) 18%, rgb(242 231 214 / 0.95) 34%, var(--paper) 100%); }
+}

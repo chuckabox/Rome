@@ -277,19 +277,20 @@ export function App() {
         </div>
       )}
     </main>
-      {/* The page ends back in Rome: the world shows through again, the colophon set on its haze. */}
-      <footer className="site-foot">
-        <p className="foot-saying">All roads lead to Rome.</p>
-        <div className="colophon">
-          <div><h2>Built on</h2><p><a href="https://relate.devpost.com/">Relate by Neo4j</a>. Every answer on this page comes
-            from a Cypher query on one graph file in the repo.</p></div>
-          <div><h2>Data</h2><p>Opening names and 100 MB of club games from October 2026, from the{" "}
-            <a href="https://database.lichess.org/">Lichess open database</a>, CC0.</p></div>
-          <div><h2>Art</h2><p>Chess set and textures from Poly Haven, the Colosseum by CreativeTrio on Poly Pizza (CC0),
-            cypresses by Poly by Google (CC-BY). Cinzel, Mona Sans and Overpass Mono (OFL).</p></div>
-          <div><h2>Code</h2><p>MIT licence. No keys or accounts needed: npm install, then npm start.</p></div>
-        </div>
-      </footer>
+      {/* The page ends back in Rome: the credits are stops on one last line, ending at Rome. */}
+        <footer className="site-foot foot-a">
+          <p className="fa-mile">Milliarium aureum</p>
+          <p className="fa-note">The golden milestone was a gilded column in the Forum of Rome. Every road in the empire
+            measured its miles from it, the same way every road on this page ends at one board.</p>
+          <ol className="fa-line">
+            <li><a href="https://relate.devpost.com/">Relate by Neo4j</a><span>The graph database. Every answer is a Cypher query on one file, openings.rl.</span></li>
+            <li><a href="https://database.lichess.org/">Lichess open database</a><span>Opening names and 216,857 club games from October 2026, CC0.</span></li>
+            <li><a href="https://polyhaven.com/">Poly Haven and Poly Pizza</a><span>The chess set, the Colosseum (CC0) and the cypresses (CC BY).</span></li>
+            <li><b>Cinzel, Marcellus, Overpass Mono</b><span>Open fonts (OFL).</span></li>
+            <li><b>MIT licence</b><span>No keys or accounts. npm install, then npm start.</span></li>
+            <li className="fa-end"><a href="#top">Rome</a><span>Back to the top</span></li>
+          </ol>
+        </footer>
     </>
   );
 }
