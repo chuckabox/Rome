@@ -124,8 +124,8 @@ export function App() {
   const count = (
     <span className="pick-count">
       {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
-        : asking || (awake && !doors) ? "Asking the graph..."
-        : <>{mine.length} {mine.length === 1 ? "line" : "lines"}{roads !== null && <>, <b>{roads}</b> side {roads === 1 ? "road" : "roads"}</>}</>}
+        : asking || (awake && !doors) ? "Relate is searching..."
+        : <>{mine.length} {mine.length === 1 ? "line" : "lines"}{roads !== null && <>, <b>{roads}</b> other {roads === 1 ? "order" : "orders"}</>}</>}
     </span>
   );
 
@@ -145,7 +145,7 @@ export function App() {
       <section className="hero-full" id="top">
         <h1 className="sign"><span>Rome</span></h1>
         <p className="saying"><span>All roads lead to Rome.</span> <span>We show you the ones you didn't take.</span></p>
-        <p className="for-who">For chess players learning their openings: see every other way into the ones you play.</p>
+        <p className="for-who">For chess players learning their openings: see every other move order that reaches the ones you play.</p>
       </section>
       {/* How it works, told in three steps while the camera follows the two pieces in. Every move and count is the
           sample road the graph found (src/sample.json), or the top road of the opening you pick. */}
@@ -180,19 +180,19 @@ export function App() {
           + Your own {!preset && count}
         </button>
       </div>
-      <p className="visually-hidden" aria-live="polite">{asking ? "Asking the graph." : roads !== null ? `${roads} side roads.` : ""}</p>
+      <p className="visually-hidden" aria-live="polite">{asking ? "Relate is searching." : roads !== null ? `${roads} other move orders.` : ""}</p>
       {awake && (own || !mine.length) && <Picker mine={mine} setMine={setOwnMine} side={side} setSide={setSide} />}
 
       {(!awake || (!doors && mine.length > 0)) && (
         <Waking example={sample.preview as SideRoad} status={status} seconds={seconds} onRetry={retry} />
       )}
 
-      {awake && !mine.length && <p className="empty">Tick an opening to see the side roads into it.</p>}
+      {awake && !mine.length && <p className="empty">Tick an opening to see the other move orders that reach it.</p>}
 
       {doors && mine.length > 0 && (
         <div className="results" aria-busy={asking}>
           {doors.sideRoads.length === 0 ? (
-            <p className="empty">No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
+            <p className="empty">No other move orders found: no order played in 20 or more club games reaches these lines from outside them.</p>
           ) : (
             <div className="results-grid">
               <div className="results-main">
@@ -243,8 +243,8 @@ export function App() {
                 <h2 id="graph-title">How Relate found them</h2>
                 <p>Relate by Neo4j is a graph database that runs inside our server and keeps the whole graph in one file. We
                   store every board as a node, and every move as a link between two boards with the number
-                  of games that played it. Another way in is a move, played in 20 or more games, from a board outside your
-                  opening to a board inside it. This is the Cypher query that finds them.</p>
+                  of games that played it. Another move order counts when 20 or more games played a move from a board outside your
+                  opening onto a board inside it. This is the Cypher query that finds them.</p>
               </div>
               <pre className="cypher"><Cypher text={doors.cypher.sideRoads} /></pre>
             </section>

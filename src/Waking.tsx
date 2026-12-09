@@ -16,7 +16,7 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
             The server still isn't answering. <button onClick={onRetry}>Try again</button>
           </p>
         )}
-        {status === "asking" && <p className="waking-note">Asking the graph for your side roads...</p>}
+        {status === "asking" && <p className="waking-note">Relate is searching for the other move orders...</p>}
         {status === "waking" && (
           <>
             <p className="waking-note">Waking the server, up to a minute. {seconds > 0 && `${seconds} s so far.`}</p>
@@ -25,8 +25,8 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
         )}
       </div>
       <p className="road-count">
-        <span className="big-count">{example.theirs.games.toLocaleString("en-AU")}</span> club games walked into this Queen's
-        Gambit position by a road most players never study. One from the graph while you wait.
+        <span className="big-count">{example.theirs.games.toLocaleString("en-AU")}</span> club games reached this Queen's Gambit board
+        by a move order most players never study. Here is one from the graph while the server wakes.
       </p>
       <div className="road-body">
         <div className="road-graph">

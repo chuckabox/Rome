@@ -16,13 +16,13 @@ export function Extras({ extras, cypher, mine, add, roads }: {
     <section className="extras" aria-labelledby="extras-title">
       <div className="extras-words">
         <h2 id="extras-title">Openings you nearly know</h2>
-        <p>These are named openings that you already half play: most of their moves lead to positions that come up in
-          your own opening. Each row says how many of its moves would be new to you (the first three moves aren't counted,
-          because most openings start the same way). In the bar, grey is moves you already play and yellow is new moves.
-          Add one and Rome also finds the other move orders into it.</p>
+        <p>Most of the moves in these named openings reach boards that also come up in your own opening, so you only need
+          a few new moves to play them. Each row says how many (the first three moves aren't counted, because most
+          openings start the same way). In the bar, grey is moves you already play and yellow is new ones. Add one and
+          Rome also finds the other move orders that reach it.</p>
         {added && (
           <p className="added" aria-live="polite">Added {added.name} to your openings.{" "}
-            {roads < 0 ? <>Relate is looking for its ways in... </> : more > 0 ? <>That found {more} more {more === 1 ? "way" : "ways"} in, {roads} now. </> : <>No new ways in came with it. </>}
+            {roads < 0 ? <>Relate is searching for the move orders that reach it... </> : more > 0 ? <>That added {more} more move {more === 1 ? "order" : "orders"}, {roads} in total. </> : <>It didn't add any new move orders. </>}
             <a href="#try">See them</a></p>
         )}
         <details>
@@ -31,7 +31,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
         </details>
       </div>
       {extras.length === 0 ? (
-        <p>None: no other named opening shares positions with these lines.</p>
+        <p>None: no other named opening shares boards with these lines.</p>
       ) : (
         <ol className="extra-list">
           {extras.map((e) => {
