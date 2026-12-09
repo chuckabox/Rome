@@ -64,7 +64,7 @@ export async function handle(request) {
       const sideRoads = rows(CYPHER.sideRoads, { mine }).map((r) => ({
         position: { key: r.key, fen: r.fen },
         yours: { opening: { id: r.yoursId, eco: r.yoursEco, name: r.yoursName, pgn: r.yoursPgn }, moves: r.yoursMoves },
-        theirs: { moves: r.theirsMoves, games: r.games, by: r.by },
+        theirs: { moves: r.theirsMoves, games: r.games, by: r.by, name: r.theirsName },
       }));
       // The time on the page is the move-order search ("found them in"), so it stops before the extras query.
       const ms = Math.round(performance.now() - t0);

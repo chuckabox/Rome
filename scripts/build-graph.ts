@@ -159,6 +159,12 @@ batched(
   "UNWIND $rows AS r MATCH (o:Opening {id: r.id}), (p:Position {key: r.key}) CREATE (o)-[:PASSES {ply: r.ply}]->(p)",
   passes,
 );
+// Each named board keeps its opening's name (the shortest, when several lines end there), so a road can be named the
+// way Lichess names a game: by the last named board on it.
+run(`MATCH (o:Opening)-[e:PASSES]->(p:Position) WHERE e.ply = o.plies
+WITH p, o ORDER BY size(o.name)
+WITH p, collect(o.name)[0] AS name
+SET p.opening = name`);
 
 // 5. The proof: are there side roads for every kind of opening?
 const one = (cypher: string) => Object.values(run(cypher).rows[0] ?? {})[0];

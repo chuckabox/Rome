@@ -25,7 +25,7 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
       </div>
       <p className="road-count">
         <span className="big-count">{example.theirs.games.toLocaleString("en-AU")}</span> club games reached this Queen's Gambit board
-        by a move order most players never study. Here is one from the graph while the server wakes.
+        by a different move order. Here is one from the graph while the server wakes.
       </p>
       <Roads yours={example.yours.moves} theirs={example.theirs.moves} />
     </section>

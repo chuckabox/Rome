@@ -183,6 +183,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   position: relative; z-index: 1; min-height: 100svh; display: grid; place-content: start center; justify-items: center;
   text-align: center; gap: var(--s3); padding: 6vh var(--s3) var(--s5); pointer-events: none;
 }
+.hero-full .sign { justify-self: center; }
 .hero-full .sign span { font-size: clamp(96px, 21vw, 640px); font-weight: 700; letter-spacing: 0.02em; }
 .hero-full .saying { font-size: clamp(22px, calc(2.32rem + 1.45vw), 88px); font-weight: 600; line-height: 1.25; max-width: none; }
 .hero-full .saying span { display: block; }
@@ -406,7 +407,7 @@ dialog.window::backdrop { background: rgb(35 30 24 / 0.45); }
 .orders-plan { font: 400 clamp(19px, calc(1rem + 0.6vw), 30px)/1.4 var(--sans); max-width: 46ch; margin: 0; }
 .orders-plan b { font-family: var(--display); color: var(--route); }
 .orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
-.order { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
+.order { display: grid; grid-template-columns: auto auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
   text-align: left; border: 2px solid transparent; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 12px 10px; }
 .orders li:last-child .order { border-bottom: 1px solid var(--casing); }
 .order-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
@@ -415,6 +416,11 @@ dialog.window::backdrop { background: rgb(35 30 24 / 0.45); }
 .order .who { font: 700 clamp(15px, calc(0.76rem + 0.475vw), 22px) var(--display); }
 .order .moves { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.5 var(--sans); word-spacing: 0.1em; display: flex; flex-wrap: wrap; gap: 0 0.55em; }
 .order .moved { color: var(--on-main); background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }
+/* Each road's opening name, in a column after its moves; under the moves on a narrow window. */
+.order-name { font: 400 clamp(15px, calc(0.8rem + 0.45vw), 22px)/1.4 var(--sans); color: var(--faded); padding-left: var(--s2); }
+@media (max-width: 760px) { .order { grid-template-columns: auto 1fr; } .order-name { grid-column: 2; padding-left: 0; margin-top: -4px; } }
+.orders-find { width: 100%; font-size: clamp(17px, calc(0.84rem + 0.5vw), 24px); }
+.orders-none { margin: 0; font: 400 clamp(17px, calc(0.84rem + 0.5vw), 24px) var(--sans); }
 .order[aria-pressed="true"] { background: var(--street); border: 2px solid var(--ink); }
 @media (hover: hover) and (pointer: fine) { .order:hover { background: var(--street); } }
 

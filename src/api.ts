@@ -14,7 +14,7 @@ export type SideRoad = {
   position: { key: string; fen: string };
   yours: { opening: Opening; moves: string[] }; // my named line, up to the shared position
   // the real road in (the most played shortest one), its games, and who plays its last move, the one into my line
-  theirs: { moves: string[]; games: number; by: "white" | "black" };
+  theirs: { moves: string[]; games: number; by: "white" | "black"; name: string | null }; // name: the last named opening on their road
 };
 // shared and toLearn: positions shared with mine, and new ones. games: club games that reached the family's first board.
 export type Extra = { opening: Opening; shared: number; toLearn: number; family: string; games: number };

@@ -19,6 +19,8 @@ RETURN p.key AS key, p.fen AS fen,
        yours.m.id AS yoursId, yours.m.eco AS yoursEco, yours.m.name AS yoursName, yours.m.pgn AS yoursPgn,
        [t IN split(yours.m.pgn, " ") WHERE NOT t ENDS WITH "."][0..yours.ply] AS yoursMoves,
        [r IN relationships(road) | r.san] + mv.san AS theirsMoves, mv.games AS games,
+       // their order's name: the last named board on their road, the way Lichess names a game
+       [x IN reverse(nodes(road)) WHERE x.opening IS NOT NULL][0].opening AS theirsName,
        // who plays the move into my line: the side to move on the outside board
        CASE split(prev.key, " ")[1] WHEN "w" THEN "white" ELSE "black" END AS by
 ORDER BY games DESC
