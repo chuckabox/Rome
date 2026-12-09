@@ -76,6 +76,7 @@ export function App() {
 
   const [sel, setSel] = useState(0);
   const [fullQuery, setFullQuery] = useState(false);
+  const [find, setFind] = useState(""); // the search in the "All move orders" window
   const listRef = useRef<HTMLDialogElement>(null);
   const ownRef = useRef<HTMLDialogElement>(null);
   const practiceRef = useRef<HTMLDialogElement>(null);
@@ -205,11 +206,11 @@ export function App() {
           <p className="beat-lead">If you've only learned one order, you might not recognise your own opening when it turns up.</p>
           <div className="aside proof">
             <a href="https://www.chess.com/article/view/bamboozle-with-chess-transpositions">
-              <img src="/proof/chesscom-article.png" width="722" height="540" loading="lazy"
+              <img src="/proof/chesscom-article.webp" width="722" height="540" loading="lazy"
                 alt="A chess.com article titled How To Bamboozle Your Opponent With Transpositions!" />
               <span>Chess.com teaches it as a trick</span></a>
             <a href="https://lichess.org/forum/team-l1chess-tools-users-team/suggestion-a-feature-to-play-moves-that-transpose-into-a-line-already-within-your-study">
-              <img src="/proof/lichess-post.png" width="1000" height="427" loading="lazy"
+              <img src="/proof/lichess-post.webp" width="1000" height="427" loading="lazy"
                 alt="A Lichess forum post asking for a feature that shows moves leading into a line already in your study" />
               <span>A Lichess player asks for help with it</span></a>
           </div>
@@ -263,7 +264,7 @@ export function App() {
                 </div>
                 {doors.relate && (
                   <div className="stats" aria-label="What Relate searched">
-                    <p className="stats-title">Relate by Neo4j searched</p>
+                    <p className="stats-title">Relate by Neo4j searched a graph of</p>
                     <div className="stats-lines">
                       <p><b>{doors.relate.boards.toLocaleString("en-AU")}</b> <span>boards</span></p>
                       <p><b>{doors.relate.moves.toLocaleString("en-AU")}</b> <span>moves</span></p>
@@ -306,18 +307,32 @@ export function App() {
                 return <p className="orders-plan">Learn the top three first: they cover <b>{top.toLocaleString("en-AU")}</b> of
                   these {all.toLocaleString("en-AU")} games.</p>;
               })()}
-              <ol>
-                {doors.sideRoads.map((r, i) => (
-                  <li key={r.position.key + r.theirs.moves.join(" ")}>
-                    <button className="order" aria-pressed={i === sel} onClick={() => (setSel(i), listRef.current?.close())}>
-                      <span className="order-top"><b>{r.theirs.games.toLocaleString("en-AU")} games</b>
-                        <span className="by">{r.theirs.by === answered.side ? "You can choose it" : "They can steer you here"}</span></span>
-                      <span className="who">You</span><Moves moves={r.yours.moves} other={r.theirs.moves} />
-                      <span className="who">Them</span><Moves moves={r.theirs.moves} other={r.yours.moves} />
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <input type="search" className="orders-find" value={find} onChange={(e) => setFind(e.target.value)}
+                placeholder="Search by opening or move, like Slav or Nf3" aria-label="Search the move orders" />
+              {(() => {
+                // Matches an opening name on either road, or the moves as written (1.d4 c6 2.c4 d5).
+                const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+                const text = (r: SideRoad) => [r.yours.opening.name, r.theirs.name ?? "", r.yours.moves.map(moveLabel).join(" "),
+                  r.theirs.moves.map(moveLabel).join(" ")].join(" ").toLowerCase();
+                const shown = doors.sideRoads.map((r, i) => ({ r, i })).filter(({ r }) => words.every((w) => text(r).includes(w)));
+                if (!shown.length) return <p className="orders-none">No move order matches "{find}".</p>;
+                return (
+                  <ol>
+                    {shown.map(({ r, i }) => (
+                      <li key={r.position.key + r.theirs.moves.join(" ")}>
+                        <button className="order" aria-pressed={i === sel} onClick={() => (setSel(i), listRef.current?.close())}>
+                          <span className="order-top"><b>{r.theirs.games.toLocaleString("en-AU")} games</b>
+                            <span className="by">{r.theirs.by === answered.side ? "You can choose it" : "They can steer you here"}</span></span>
+                          <span className="who">You</span><Moves moves={r.yours.moves} other={r.theirs.moves} />
+                          <span className="order-name">{r.yours.opening.name}</span>
+                          <span className="who">Them</span><Moves moves={r.theirs.moves} other={r.yours.moves} />
+                          <span className="order-name">{r.theirs.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                );
+              })()}
             </dialog>
           )}
           {n > 0 && (
@@ -345,8 +360,8 @@ export function App() {
             <section className="graph" id="graph" aria-labelledby="graph-title">
               <div className="graph-words">
                 <h2 id="graph-title">How Relate found them</h2>
-                <p>Relate by Neo4j is a graph database that runs inside our server and keeps the whole graph in one file. We
-                  store every board as a node, and every move as a link between two boards with the number
+                <p>Relate by Neo4j is a graph database that runs inside the server and keeps the whole graph in one file. Rome
+                  stores every board as a node, and every move as a link between two boards with the number
                   of games that played it. Another move order counts when 20 or more games played a move from a board outside your
                   opening onto a board inside it. This is the Cypher query that finds them.</p>
               </div>

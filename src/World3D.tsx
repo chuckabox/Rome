@@ -47,7 +47,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // Poly Haven textures (CC0), at full strength: stone setts on the roads, sandstone on the Colosseum, dry grass.
       const texLoader = new THREE.TextureLoader();
       const tex = (name: string, repeat: number, color = false) => {
-        const t = texLoader.load(`/textures/${name}_1k.jpg`);
+        const t = texLoader.load(`/textures/${name}_1k.webp`);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.repeat.set(repeat, repeat);
         t.anisotropy = 8;

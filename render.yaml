@@ -14,6 +14,21 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://rome-api.onrender.com
+    # Vite's files carry a hash in their name, so they never change: cache them for a year. The 3D models, textures,
+    # fonts and pictures keep their names, so a day.
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /models/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /textures/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=86400
     routes:
       - type: rewrite
         source: /*
