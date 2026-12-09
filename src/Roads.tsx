@@ -12,6 +12,7 @@ const W = 1300, H = 540, CY = 270, START = 36, TRUNK_STEP = 92;
 const B = 380; // the board's size
 const HS = B / 2 + 38, RX = W - 24 - HS, RC = 56; // the ring road: half its size, its centre x, its corner radius
 const SPLIT = 140; // how far each road runs above or below the middle
+const LABEL_X = 330; // where the road names start: fixed, so stepping through move orders never moves the arrows
 
 const fens = (moves: string[]) => {
   const c = new Chess();
@@ -86,6 +87,7 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
 
   return (
     <figure className={`roads${tall ? " tall" : ""}${loading ? " loading" : ""}`}>
+      <div className="roads-draw">
       <svg viewBox={tall ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`} role="img"
         aria-label={`Two roads to one board. Your line: ${yours.map(moveLabel).join(" ")}. Their road: ${theirs.map(moveLabel).join(" ")}.`}>
         <g transform={tall ? `translate(${H} 0) rotate(90)` : undefined}>
@@ -129,11 +131,14 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
         </g>
       </svg>
       {!tall && <>
-        <div className="road-label" style={at(forkX + 150, CY - SPLIT - (yourName ? 112 : 78))}>
+        {/* Anchored by its bottom just above the road, and kept clear of the ring, so a long name wraps upward. */}
+        <div className="road-label" style={{ left: `${(LABEL_X / W) * 100}%`, bottom: `${((H - (CY - SPLIT - 34)) / H) * 100}%`,
+          maxWidth: `${((RX - HS - 40 - LABEL_X) / W) * 100}%` }}>
           <p>Your line</p>{yourName && <p className="road-note">{yourName}, drawn up to the board both roads reach</p>}
         </div>
-        <div className="road-label theirs" style={at(forkX + 150, CY + SPLIT + 36)}><p>Their road</p>{stepper}</div>
+        <div className="road-label theirs" style={at(LABEL_X, CY + SPLIT + 36)}><p>Their road</p>{stepper}</div>
       </>}
+      </div>
       <figcaption aria-live="polite">{caption}</figcaption>
       {tall && stepper && <div className="road-label theirs">{stepper}</div>}
     </figure>
