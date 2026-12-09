@@ -149,13 +149,12 @@ export function App() {
   const flip = side === "black";
   const road = doors?.sideRoads[sel];
   const n = doors?.sideRoads.length ?? 0;
-  const preview = sample.preview as SideRoad; // the Queen's Gambit's top side road, shown until the graph answers
+  const preview = sample.preview as SideRoad; // the Queen's Gambit's top side road, from the graph at build time
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
-  const story = road ?? preview;
+  const story = preview; // the story and the 3D world always tell the Queen's Gambit; picks only change Try it
   // Where a road comes from, in plain words: the opening family its last outside position belongs to.
   const fam = (name: string) => name.split(":")[0];
   const yourFam = answered.fam ?? (road ? fam(road.yours.opening.name) : "");
-  const storyFam = road ? yourFam : "Queen's Gambit";
   const count = (
     <span className="pick-count">
       {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
@@ -168,7 +167,7 @@ export function App() {
     <>
       {/* The story: Rome at golden hour behind the whole page, the name on its sky, then a scroll dive up one side road
           to the board in the arena (World3D.tsx). Nothing in it is clicked; the product below is. */}
-      <World3D yours={(road ?? preview).yours.moves} theirs={(road ?? preview).theirs.moves} flip={flip} />
+      <World3D yours={story.yours.moves} theirs={story.theirs.moves} flip={false} />
       <header className="site-head">
         <a className="wordmark" href="#top">Rome</a>
         <nav aria-label="Sections">
@@ -188,13 +187,11 @@ export function App() {
         <div className="beat"><div className="beat-note both">
           <p className="beat-lead">In chess, the first moves of a game are called the opening. Players memorise a few, move by move.</p>
           <Tablet moves={story.yours.moves} tone="yours" />
-          <p className="beat-text">This one is the {storyFam}{storyFam === "Queen's Gambit" && ", the opening the Netflix show is named after"}.</p>
-          {storyFam === "Queen's Gambit" && (
-            <figure className="aside">
-              <img src="/story/queens-gambit-poster.jpg" width="780" height="1170" alt="The poster for The Queen's Gambit, the Netflix series" />
-              <figcaption>The Queen's Gambit, Netflix, 2020</figcaption>
-            </figure>
-          )}
+          <p className="beat-text">This one is the Queen's Gambit, the opening the Netflix show is named after.</p>
+          <figure className="aside">
+            <img src="/story/queens-gambit-poster.jpg" width="780" height="1170" alt="The poster for The Queen's Gambit, the Netflix series" />
+            <figcaption>The Queen's Gambit, Netflix, 2020</figcaption>
+          </figure>
         </div></div>
         <div className="beat"><div className="beat-note centre">
           <p className="beat-lead">The same moves in a different order can end on exactly the same board.</p>
