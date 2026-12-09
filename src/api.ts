@@ -16,7 +16,8 @@ export type SideRoad = {
   // the real road in (the most played shortest one), its games, and who plays its last move, the one into my line
   theirs: { moves: string[]; games: number; by: "white" | "black" };
 };
-export type Extra = { opening: Opening; shared: number; toLearn: number }; // positions shared with mine, new ones
+// shared and toLearn: positions shared with mine, and new ones. games: club games that reached the family's first board.
+export type Extra = { opening: Opening; shared: number; toLearn: number; family: string; games: number };
 export type DoorsResponse = {
   sideRoads: SideRoad[]; // most games first
   extras: Extra[]; // top 10, one per family

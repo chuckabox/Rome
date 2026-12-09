@@ -70,6 +70,8 @@ export async function handle(request) {
         opening: { id: r.id, eco: r.eco, name: r.name, pgn: r.pgn },
         shared: r.shared,
         toLearn: r.toLearn,
+        family: r.family,
+        games: r.games,
       }));
       const ms = Math.round(performance.now() - t0);
       return json({ sideRoads, extras, cypher: CYPHER, relate: { ms, ...STORE } });

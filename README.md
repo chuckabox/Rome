@@ -36,14 +36,16 @@ order real players used to get into them, most played first, so you can learn th
 2. **Try this first:** under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
    <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
-3. The road drawing shows your line as a pale road and the other order as a yellow one, both running into one
-   board. Click any move to see the board at that point. The line under the heading says how long Relate took.
-4. "Other move orders" lists every one, most played first, with the moves played at a different point marked. Its
-   first line says which to learn first: the top three, and how many of the games they cover. Each one says whose
-   choice it is: "Their choice" when your opponent makes the last move into your opening, so you need to know it,
-   "Your choice" when you make it, so you can play it or avoid it. Click one to draw it.
-5. "Download as a PGN file" saves them as games. Import it into a Lichess study (each move order becomes a chapter)
-   or upload it to the chess.com Analysis board (each one is listed under Games) and practise them there.
+3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
+   round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the boards
+   and moves it searched and how long it took.
+4. Under "Their road", the arrows step through the other move orders, most played first. Each says whose choice it
+   is: "They can steer you here" when your opponent makes the last move into your opening, so you need to know it,
+   "You can choose it" when you make it. "See all move orders" lists them in a window, with the moves played at a
+   different point marked, and says which to learn first: the top three, and how many of the games they cover.
+5. "Practise them on Lichess or chess.com" opens three steps: download the move orders as a PGN file, import it into
+   a Lichess study (each move order becomes a chapter) or load it on the chess.com Analysis board (each one is
+   listed under Games), then play through them.
 6. "How Relate found them" shows the Cypher that ran.
 7. "Openings you nearly know" lists named openings that share most of their boards with yours, with how many new
    moves each needs. "Add it to my openings" adds one and Rome finds the move orders into it too.

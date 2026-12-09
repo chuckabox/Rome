@@ -54,10 +54,10 @@ export function Picker({ mine, setMine, side, setSide }: {
           {families.map(([f, n]) => (
             <li key={f}>
               {f} <span className="status">{n} {n === 1 ? "line" : "lines"}</span>{" "}
-              <button onClick={() => setMine(mine.filter((id) => family(id) !== f))} aria-label={`Remove ${f}`}>Remove</button>
+              <button className="act quiet" onClick={() => setMine(mine.filter((id) => family(id) !== f))} aria-label={`Remove ${f}`}>Remove</button>
             </li>
           ))}
-          <li><button onClick={() => setMine([])}>Clear all</button></li>
+          <li><button className="act quiet" onClick={() => setMine([])}>Clear all</button></li>
         </ul>
       ) : (
         <p className="status">No openings ticked yet.</p>
@@ -71,7 +71,7 @@ export function Picker({ mine, setMine, side, setSide }: {
       {found && (
         found.total === 0 ? <p className="status">No named opening matches "{q.trim()}".</p> : (
           <>
-            <button onClick={addAll}>Tick all {found.total} lines matching "{q.trim()}"</button>
+            <button className="act" onClick={addAll}>Tick all {found.total} lines matching "{q.trim()}"</button>
             <ul className="found">
               {found.openings.map((o) => (
                 <li key={o.id}>

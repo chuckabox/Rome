@@ -21,12 +21,13 @@ export function squares(fen: string): string[][] {
   );
 }
 
-export function Board({ fen, flip = false, size = 320 }: { fen: string; flip?: boolean; size?: number }) {
+// x and y place it inside another drawing (the road viewer's ring), sized in that drawing's units.
+export function Board({ fen, flip = false, size = 320, x, y }: { fen: string; flip?: boolean; size?: number; x?: number; y?: number }) {
   const ranks = squares(fen);
   const cells = ranks.flatMap((rank, r) => rank.map((piece, f) => ({ piece, r, f })));
   const count = cells.filter((c) => c.piece).length;
   return (
-    <svg className="board" data-flip={flip} viewBox="0 0 8 8" width={size} height={size} role="img"
+    <svg className="board" data-flip={flip} viewBox="0 0 8 8" x={x} y={y} width={size} height={size} role="img"
       aria-label={`Chess board, ${count} pieces, ${fen.split(" ")[1] === "b" ? "Black" : "White"} to move`}>
       {cells.map(({ piece, r, f }) => {
         const x = flip ? 7 - f : f;

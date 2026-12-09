@@ -17,7 +17,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
       <div className="extras-words">
         <h2 id="extras-title">Openings you nearly know</h2>
         <p>Named openings that run mostly through boards you already know, so each takes only a few new moves. In the
-          bar, grey is moves you already play and yellow is new. Add one and Rome finds the move orders into it too.</p>
+          bar, grey is moves you already play and red is new. Add one and Rome finds the move orders into it too.</p>
         {added && (
           <p className="added" aria-live="polite">Added {added.name} to your openings.{" "}
             {roads < 0 ? null : more > 0 ? <>That added {more} more move {more === 1 ? "order" : "orders"}, {roads} in total. </> : <>It didn't add any new move orders. </>}
@@ -39,6 +39,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
                 <div className="extra-name">
                   <strong>{e.opening.name}</strong>
                   <span className="pgn">{e.opening.pgn}</span>
+                  <span className="played">{e.games > 0 ? <><b>{e.games.toLocaleString("en-AU")}</b> club {e.games === 1 ? "game reached" : "games reached"} the {e.family}</> : <>None of our club games reached the {e.family}</>}</span>
                 </div>
                 <div className="extra-bar" role="img" aria-label={`${e.shared} moves you already play, ${e.toLearn} new`}>
                   <span className="known" title="moves you already play" style={{ flexGrow: e.shared }} />
@@ -50,7 +51,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
                 {has.has(e.opening.id) ? (
                   <span className="status">In your openings</span>
                 ) : (
-                  <button onClick={() => (setAdded({ name: e.opening.name, before: Math.max(roads, 0) }), add(e.opening.id))}>Add it to my openings</button>
+                  <button className="act" onClick={() => (setAdded({ name: e.opening.name, before: Math.max(roads, 0) }), add(e.opening.id))}>Add it to my openings</button>
                 )}
               </li>
             );

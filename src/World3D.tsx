@@ -1,7 +1,7 @@
 // The page's moving world (DESIGN.md "Motion"): Roman roads at golden hour coming in from every edge to the Colosseum
 // (CreativeTrio, Poly Pizza, CC0), with real chess pieces (Poly Haven's Chess Set by Riley Queen, CC0) walking along
 // them. Scrolling through the dive brings the camera down to one side road (your line in travertine, their road in
-// giallo antico) and travels up it with a piece on each road, ending on the board in the arena. It's the story only:
+// Pompeian red) and travels up it with a piece on each road, ending on the board in the arena. It's the story only:
 // nothing in it is clicked (the product below the dive is where you pick and step through moves). One fixed canvas
 // behind the page; three.js loads after the page so nothing waits for it.
 import { Chess } from "chess.js";
@@ -89,7 +89,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       scene.add(ground);
 
       // Road surfaces: stone setts. The city's roads are dark basalt (the Via Appia's stone); the side road's two are
-      // pale travertine (your line) and giallo antico, Rome's yellow marble (their road).
+      // pale travertine (your line) and the page's Pompeian red (their road).
       const BASALT = 0x8a8580;
       const setts = { map: tex("cobblestone_floor_08_diff", 1, true), normalMap: tex("cobblestone_floor_08_nor_gl", 1), roughnessMap: tex("cobblestone_floor_08_rough", 1) };
       const kerbStone = tex("large_sandstone_blocks_nor_gl", 1);
@@ -156,7 +156,9 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         return new THREE.CatmullRomCurve3(pts, false, "centripetal");
       };
       const paths: Record<Lane, T.CatmullRomCurve3> = { yours: sideRoad(-1), theirs: sideRoad(1) };
-      road(paths.theirs, 0xf2c230, ROAD, 0.008);
+      // Their road takes the page's own accent (--main in index.css), so the 3D and the 2D roads always match.
+      const accent = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--main").trim() || "#9E3B2C").getHex();
+      road(paths.theirs, accent, ROAD, 0.008);
       road(paths.yours, 0xfff4e2, ROAD, 0.01);
       // A trunk out to the near edge, so the side road starts off the map like the rest.
       road(new THREE.LineCurve3(V(0, 16), V(0, Z0)), 0xfff4e2, ROAD, 0.01);

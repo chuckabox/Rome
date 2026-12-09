@@ -1,4 +1,4 @@
-/* Rome's look: Roman roads at golden hour (DESIGN.md). Every colour has one job; giallo means "their road". */
+/* Rome's look: Roman roads at golden hour (DESIGN.md). Every colour has one job; Pompeian red means "their road". */
 @font-face {
   font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap;
   src: url("/fonts/cinzel-latin.woff2") format("woff2");
@@ -32,10 +32,10 @@
 
 :root {
   /* Rome at golden hour (World3D.tsx): warm paper like the evening haze, travertine for surfaces, warm stone for
-     edges, giallo antico (Rome's yellow marble) for their road and anything picked, Roman red for the counts. */
+     edges, Pompeian red (the red of Pompeii's painted walls) for their road, anything picked and the counts. */
   --paper: #F2E7D6; --street: #FBF5EA; --casing: #BFAA88;
   --ink: #231E18; --faded: #5E5548;
-  --main: #F2C230; --route: #B3121E;
+  --main: #9E3B2C; --main-edge: #7A2A1F; --on-main: #FBF5EA; --route: #9E3B2C;
   --basalt: #6F6963;
   --display: "Cinzel", Georgia, serif; --sans: "Marcellus", Georgia, serif; --mono: "Overpass Mono", ui-monospace, monospace;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
@@ -45,14 +45,14 @@
   font-synthesis-weight: none; /* Marcellus has one weight: never fake a bold */
 }
 body { margin: 0; }
-/* The scrollbar in the page's own stone and giallo, not the browser's grey. */
+/* The scrollbar in the page's own paper and red, not the browser's grey. */
 html { scrollbar-gutter: stable; } /* the page never shifts sideways when the scrollbar comes and goes */
 html::-webkit-scrollbar { width: 14px; }
 html::-webkit-scrollbar-track { background: var(--paper); }
 html::-webkit-scrollbar-thumb { background: var(--main); border: 3px solid var(--paper); border-radius: 7px; }
-html::-webkit-scrollbar-thumb:hover { background: #D9A915; }
+html::-webkit-scrollbar-thumb:hover { background: var(--main-edge); }
 @supports not selector(::-webkit-scrollbar) { :root { scrollbar-color: var(--main) var(--paper); } }
-::selection { background: var(--main); color: var(--ink); }
+::selection { background: var(--main); color: var(--on-main); }
 :focus-visible { outline: 2px solid var(--route); outline-offset: 3px; border-radius: 2px; }
 a { color: var(--ink); text-underline-offset: 3px; }
 
@@ -118,8 +118,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .pick-side { color: var(--ink); }
 .pick { border: 1.5px solid var(--casing); box-shadow: 0 2px 6px rgb(120 96 60 / 0.18); transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
 @media (hover: hover) and (pointer: fine) { .pick:hover { background: #fff; box-shadow: 0 6px 14px rgb(120 96 60 / 0.22); transform: translateY(-2px); } }
-.pick[aria-pressed="true"] { background: var(--main); border-color: #B08A1A; box-shadow: 0 2px 6px rgb(176 138 26 / 0.3); }
-.pick[aria-pressed="true"] .pick-side { color: var(--ink); }
+.pick[aria-pressed="true"] { background: var(--main); border-color: var(--main-edge); color: var(--on-main); box-shadow: 0 2px 6px rgb(35 30 24 / 0.25); }
+.pick[aria-pressed="true"] .pick-side, .pick[aria-pressed="true"] .pick-count b { color: var(--on-main); }
 .pick-count b { color: var(--route); font: 700 1.1em var(--display); }
 .pick:disabled { cursor: progress; border-style: dashed; }
 @media (min-width: 760px) { .pick { min-width: 12rem; } }
@@ -151,7 +151,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .extras li { padding: var(--s3) 0; border-top: 1px solid var(--casing); display: grid; gap: var(--s1); }
 .extras li:first-child { border-top: 0; }
 .extras li strong { font-size: clamp(19px, calc(1rem + 0.625vw), 30px); }
-.extras .pgn { font: 500 14px var(--mono); color: var(--faded); }
+.extras .pgn { font: 400 clamp(15px, calc(0.8rem + 0.4vw), 21px)/1.35 var(--sans); color: var(--faded); }
 .extras .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
 .waking { display: grid; gap: var(--s4); }
@@ -202,9 +202,18 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 }
 .beat-lead { font: 700 clamp(36px, 3.6vw, 100px)/1.08 var(--display); text-wrap: balance; }
 .beat-text { font: 400 clamp(22px, calc(1.52rem + 0.95vw), 50px)/1.3 var(--sans); max-width: 26ch; }
-.beat-moves { font: 700 clamp(24px, calc(1.76rem + 1.1vw), 58px)/1.2 var(--mono); justify-self: start; padding: 0.2em 0.5em 0.1em; border-radius: 6px; }
-.beat-moves.yours { background: #FFF4E2; box-shadow: inset 0 0 0 2px var(--casing); }
-.beat-moves.theirs { background: var(--main); box-shadow: inset 0 0 0 2px #B08A1A; }
+/* The moves as an inscription on a Roman tablet with dovetail handles (a tabula ansata): travertine for your line,
+   the accent stone for their road. */
+.beat-moves {
+  position: relative; justify-self: start; margin-inline: 0.85em; padding: 0.4em 0.75em 0.3em; border-radius: 2px;
+  font: 400 clamp(26px, calc(1.8rem + 1.2vw), 64px)/1.15 var(--sans); letter-spacing: 0.03em; word-spacing: 0.22em;
+  filter: drop-shadow(0 3px 6px rgb(35 30 24 / 0.25));
+}
+.beat-moves::before, .beat-moves::after { content: ""; position: absolute; top: 0; bottom: 0; width: 0.85em; background: inherit; }
+.beat-moves::before { right: 100%; clip-path: polygon(0 10%, 100% 30%, 100% 70%, 0 90%); }
+.beat-moves::after { left: 100%; clip-path: polygon(0 30%, 100% 10%, 100% 90%, 0 70%); }
+.beat-moves.yours { background: #FFF4E2; box-shadow: inset 0 0 0 6px #FFF4E2, inset 0 0 0 7.5px var(--casing); }
+.beat-moves.theirs { background: var(--main); color: var(--on-main); box-shadow: inset 0 0 0 6px var(--main), inset 0 0 0 7.5px rgb(255 244 226 / 0.55); }
 .beat-note .big-count { margin: 0; font-size: clamp(120px, 13vw, 380px); font-weight: 700; letter-spacing: 0.02em; line-height: 0.9; }
 @supports (animation-timeline: view()) {
   .beat { view-timeline: --beat block; }
@@ -279,13 +288,14 @@ pre.cypher {
 .extra-bar .new { background: var(--main); }
 .extra-count { font: 400 16px var(--sans); white-space: nowrap; }
 @media (max-width: 760px) {
-  .extra-list { grid-template-columns: 1fr auto; }
+  .extra-list { grid-template-columns: minmax(0, 1fr) auto; }
+  .extra-count { white-space: normal; }
   .extra-list li { column-gap: var(--s3); row-gap: var(--s2); }
   .extra-name, .extra-bar { grid-column: 1 / -1; }
 }
 
 .extra-name strong { font: 400 clamp(18px, calc(1rem + 0.625vw), 30px)/1.25 var(--sans); }
-.extras .pgn { font-size: clamp(14px, calc(0.72rem + 0.45vw), 20px); }
+.extras .pgn { font-size: clamp(15px, calc(0.8rem + 0.4vw), 21px); }
 .extra-count { font-size: clamp(15px, calc(0.8rem + 0.5vw), 22px); }
 .extra-bar { height: clamp(12px, calc(0.64rem + 0.4vw), 20px); }
 .extra-bar .known { background: var(--basalt); }
@@ -294,13 +304,6 @@ pre.cypher {
   align-content: end; padding-top: 30vh;
   background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 14vh, rgb(242 231 214 / 0) 38%, rgb(242 231 214 / 0.94) 60%, var(--paper) 100%);
 }
-
-/* The last step sits on the right, so the Colosseum and its board stay in view on the left. */
-.beat-note.right { margin-left: auto; max-width: min(44vw, 60rem); padding-left: var(--s5); padding-right: clamp(16px, 4vw, 80px); }
-.beat-note.right::before { background: linear-gradient(270deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%); }
-@media (max-width: 700px) { .beat-note.right::before { background: rgb(242 231 214 / 0.82); } }
-
-@media (max-width: 700px) { .beat-note.right { max-width: none; margin-left: 0; } }
 
 /* Who it's for, under the saying: the one plain line that says what Rome is. */
 .hero-full .for-who { font: 400 clamp(18px, calc(1.2rem + 0.75vw), 40px)/1.35 var(--sans); max-width: 40ch; margin-top: var(--s2); text-wrap: balance; }
@@ -343,19 +346,14 @@ pre.cypher {
   .foot-a { background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 10vh, rgb(242 231 214 / 0) 18%, rgb(242 231 214 / 0.95) 34%, var(--paper) 100%); }
 }
 
-/* Relate's answer line: how long the search took, on its own line under the heading. */
-.relate-time { font: 700 clamp(26px, calc(1.76rem + 1.1vw), 56px)/1.15 var(--display); }
-.relate-time b { color: var(--route); }
-.relate-detail, .flow-how { font: 400 clamp(18px, calc(0.96rem + 0.6vw), 28px)/1.45 var(--sans); max-width: 72ch; }
-.relate-detail a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
-.viewer > button { justify-self: start; }
+.flow-how { font: 400 clamp(18px, calc(0.96rem + 0.6vw), 28px)/1.45 var(--sans); max-width: 62ch; }
 .extras .added { font: 700 clamp(20px, calc(1.12rem + 0.7vw), 32px)/1.35 var(--display); }
 .extras .added a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
 .results, .viewer { min-width: 0; max-width: 100%; }
 
 /* The road viewer: your line and the picked order as two roads into a roundabout round the shared board. */
 .roads { margin: 0; display: grid; gap: var(--s2); }
-.roads svg { width: 100%; height: auto; display: block; overflow: visible; }
+.roads > svg { width: 100%; height: auto; display: block; overflow: visible; }
 .roads .road-edge, .roads .road-top, .roads .centre-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .roads .road-edge { stroke: #E9DEC8; stroke-width: 40; }
 .roads .road-top { stroke: var(--basalt); stroke-width: 32; }
@@ -363,52 +361,50 @@ pre.cypher {
 .roads .way.theirs .road-top { stroke: var(--main); }
 .roads .centre-line { display: none; }
 .roads .island { fill: var(--paper); stroke: #E9DEC8; stroke-width: 3; }
-.roads .rome { font: 800 32px var(--display); text-anchor: middle; fill: var(--ink); }
 .roads .road-name { font: 800 28px var(--display); fill: var(--ink); }
 .roads .tag { cursor: pointer; }
 .roads .tag rect { fill: var(--street); stroke: var(--ink); stroke-width: 2; transition: fill 150ms ease; }
 .roads .tag text { font: 700 16px var(--mono); text-anchor: middle; fill: var(--ink); }
 .roads .tag.on rect { fill: var(--ink); }
 .roads .tag.on text { fill: var(--street); }
-@media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: var(--main); } }
+@media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: var(--main); } .roads .tag:hover text { fill: var(--on-main); } }
 .roads .tag:focus-visible { outline: none; }
 .roads .tag:focus-visible rect { stroke: var(--route); stroke-width: 3; }
 .roads .car rect:first-child { stroke: var(--ink); stroke-width: 2; }
 .roads .car.yours rect:first-child { fill: var(--street); }
 .roads .car.theirs rect:first-child { fill: var(--route); }
 .roads .car .glass { fill: var(--ink); opacity: 0.75; }
-.roads figcaption { font: 400 16px var(--sans); }
 .roads.tall .tag text { font-size: 18px; }
-.roads.tall .road-name, .roads.tall .rome { font-size: 26px; text-anchor: middle; }
+.roads.tall .road-name { font-size: 26px; text-anchor: middle; }
 .roads .tag text { font: 400 17px var(--sans); }
 .roads .walker path { fill: var(--ink); stroke: var(--street); stroke-width: 40; paint-order: stroke; stroke-linejoin: round; }
 .roads .tag:focus { outline: none; }
 .roads .tag.on rect { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
-.roads .tag.on text { fill: var(--ink); }
+.roads .tag.on text { fill: var(--on-main); }
 .roads.tall .road-name { font-size: 22px; }
 /* While Relate searches, the old answer's roads march like traffic instead of the page just fading. */
 /* Only the two roads march, never the roundabout ring. */
 .roads.loading .way .road-top { stroke-dasharray: 26 18; animation: road-march 700ms linear infinite; }
-.roads.loading .tag, .roads.loading .road-name, .roads.loading .roads-board { opacity: 0.35; transition: opacity 150ms ease; }
+.roads.loading .tag, .roads.loading .road-label, .roads.loading .ring-board { opacity: 0.35; transition: opacity 150ms ease; }
 @keyframes road-march { to { stroke-dashoffset: -44; } }
 @media (prefers-reduced-motion: reduce) { .roads.loading .way .road-top { animation: none; } }
 
 /* Other move orders: each row is the two orders as moves, You over Them, the moves played at another point marked. */
 /* All move orders: a window over the page, in the page's own paper and ink. */
-dialog.orders {
+dialog.window {
   width: min(60rem, calc(100vw - 32px)); max-height: min(85vh, 64rem); padding: var(--s5); box-sizing: border-box;
   background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px;
   box-shadow: 0 24px 60px rgb(35 30 24 / 0.28); overscroll-behavior: contain;
 }
-dialog.orders[open] { display: grid; gap: var(--s3); align-content: start; }
-dialog.orders::backdrop { background: rgb(35 30 24 / 0.45); }
+dialog.window[open] { display: grid; gap: var(--s3); align-content: start; }
+dialog.window::backdrop { background: rgb(35 30 24 / 0.45); }
 @media (prefers-reduced-motion: no-preference) {
-  dialog.orders[open] { animation: window-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+  dialog.window[open] { animation: window-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
   @keyframes window-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 }
-.orders-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
-.orders h2 { margin: 0; font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
-.orders .close, .stepper .step { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.window-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.window h2 { margin: 0; font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
+.window .close, .stepper .step { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
 .orders-plan { font: 400 clamp(19px, calc(1rem + 0.6vw), 30px)/1.4 var(--sans); max-width: 46ch; margin: 0; }
 .orders-plan b { font-family: var(--display); color: var(--route); }
 .orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -419,30 +415,10 @@ dialog.orders::backdrop { background: rgb(35 30 24 / 0.45); }
 .order .by { font: 400 clamp(17px, calc(0.84rem + 0.5vw), 24px) var(--sans); }
 .order b { color: var(--route); font: 700 clamp(22px, calc(1.12rem + 0.7vw), 36px)/1.1 var(--display); }
 .order .who { font: 700 clamp(15px, calc(0.76rem + 0.475vw), 22px) var(--display); }
-.order .moves { font: 600 clamp(15px, calc(0.8rem + 0.5vw), 23px)/1.5 var(--mono); display: flex; flex-wrap: wrap; gap: 0 0.55em; }
-.order .moved { background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }
+.order .moves { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.5 var(--sans); word-spacing: 0.1em; display: flex; flex-wrap: wrap; gap: 0 0.55em; }
+.order .moved { color: var(--on-main); background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }
 .order[aria-pressed="true"] { background: var(--street); border: 2px solid var(--ink); }
 @media (hover: hover) and (pointer: fine) { .order:hover { background: var(--street); } }
-/* The board stands on its own beside the roads, big enough to read its letters and numbers. */
-.roads { grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 520px); gap: var(--s5); align-items: center; }
-.roads-board { display: grid; gap: var(--s3); }
-.roads-board .board { width: 100%; height: auto; }
-.roads-board figcaption { font: 400 clamp(18px, calc(0.92rem + 0.575vw), 28px)/1.45 var(--sans); }
-.roads.tall { grid-template-columns: 1fr; }
-.roads.tall .roads-board { max-width: 420px; }
-@media (max-width: 1100px) { .roads { grid-template-columns: 1fr; } .roads-board { max-width: 520px; } }
-
-/* Under the drawing: one move order at a time, the whole list a click away, and the download always in view. */
-.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.step-now { margin: 0; font: 400 clamp(19px, calc(1rem + 0.6vw), 30px)/1.3 var(--sans); min-width: 18ch; }
-.step-now b { font: 700 1.15em var(--display); color: var(--route); }
-.stepper .step:disabled { opacity: 0.35; cursor: default; }
-.stepper .all { font: 700 clamp(16px, calc(0.84rem + 0.5vw), 24px) var(--display); padding: 0.5em 0.9em 0.4em; }
-.stepper .pgn {
-  font: 700 clamp(17px, calc(0.9rem + 0.55vw), 26px) var(--display); background: var(--main);
-  border-color: #B08A1A; padding: 0.55em 1em 0.45em; box-shadow: 0 2px 6px rgb(176 138 26 / 0.3);
-}
-@media (hover: hover) and (pointer: fine) { .stepper .pgn:hover { background: #F6D35A; } }
 
 /* The query folds to its first lines; the fade says there is more. */
 .query { display: grid; gap: var(--s3); justify-items: start; min-width: 0; }
@@ -451,32 +427,97 @@ dialog.orders::backdrop { background: rgb(35 30 24 / 0.45); }
   mask-image: linear-gradient(to bottom, #000 60%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 .cy-line { overflow-wrap: anywhere; }
-dialog.orders { scrollbar-color: var(--main) var(--paper); }
+dialog.window { scrollbar-color: var(--main) var(--paper); }
 
-/* The proof on the story's last step: the real article and forum post, each a link to the original. */
-.proof { display: flex; gap: var(--s3); align-items: flex-start; pointer-events: auto; }
-.proof a { display: grid; gap: var(--s2); flex: 1 1 0; min-width: 0; color: inherit; text-decoration: none; }
-.proof img { width: 100%; height: auto; max-height: clamp(110px, 15vh, 220px); object-fit: cover; object-position: top;
-  border-radius: 4px; box-shadow: 0 6px 18px rgb(35 30 24 / 0.25); }
-.proof span { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px) var(--sans); text-decoration: underline;
-  text-decoration-color: var(--main); text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
-/* On a wide screen the proof stands to the left of the words, over the world, big enough to read. */
-@media (min-width: 1100px) {
-  .beat-note.right .proof {
-    position: absolute; top: 50%; transform: translateY(-50%); left: calc(clamp(16px, 4vw, 80px) - (100vw - 100%));
-    width: clamp(260px, 21vw, 540px); flex-direction: column; gap: var(--s4);
-  }
-  .beat-note.right .proof a { flex: none; }
-  .beat-note.right .proof img { max-height: none; }
-  .beat-note.right .proof span { color: var(--ink); background: rgb(242 231 214 / 0.9); justify-self: start; padding: 2px 8px; border-radius: 3px; }
-}
-@media (max-width: 760px) {
-  .stepper .step-now { order: -1; flex-basis: 100%; min-width: 0; }
-  .stepper .pgn { flex-basis: 100%; }
-}
 /* Step two sits in the middle: the count is the story's turn, so it gets the centre of the screen. */
 .beat-note.centre { margin-inline: auto; max-width: min(60vw, 70rem); justify-items: center; text-align: center; padding-inline: var(--s5); }
 .beat-note.centre .beat-moves { justify-self: center; }
 .beat-note.centre .beat-text { max-width: none; }
 .beat-note.centre::before { background: radial-gradient(ellipse 50% 70% at 50% 50%, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.78) 55%, rgb(242 231 214 / 0) 100%); }
 @media (max-width: 700px) { .beat-note.centre { max-width: none; } .beat-note.centre::before { background: rgb(242 231 214 / 0.82); } }
+
+/* The story's asides: a picture on the right of a step (the show's poster, the proof), with the haze on both sides so
+   the words on the left and the captions on the right both read, and the Colosseum stays clear in the middle. */
+.beat-note.both { max-width: none; }
+.beat-note.both > :not(.aside) { max-width: min(44vw, 60rem); }
+.beat-note.both::before {
+  background: linear-gradient(90deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 30%, rgb(242 231 214 / 0) 50%,
+    rgb(242 231 214 / 0) 64%, rgb(242 231 214 / 0.8) 80%, rgb(242 231 214 / 0.94) 100%);
+}
+.aside { margin: 0; display: grid; gap: var(--s4); pointer-events: auto; }
+.aside img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 8px 24px rgb(35 30 24 / 0.28); }
+.aside a { display: grid; gap: var(--s2); color: inherit; text-decoration: none; }
+.aside figcaption, .aside span { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 26px)/1.35 var(--sans); color: var(--ink); }
+.aside a span { text-decoration: underline; text-decoration-color: var(--main); text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+figure.aside { width: clamp(200px, 17vw, 360px); }
+.aside.proof { width: clamp(260px, 22vw, 560px); }
+@media (min-width: 1100px) {
+  .beat-note.both .aside { position: absolute; top: 50%; right: clamp(16px, 4vw, 80px); transform: translateY(-50%); }
+}
+@media (max-width: 1099px) {
+  .aside.proof { width: auto; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  figure.aside { width: clamp(140px, 30vw, 220px); }
+  .beat-note.both > :not(.aside) { max-width: none; }
+  .beat-note.both::before { background: rgb(242 231 214 / 0.86); }
+}
+
+/* Try it, the answer: the sentence on the left, what Relate did on the right. */
+.result-top { display: grid; gap: var(--s4) var(--s6); align-items: end; }
+.result-words { display: grid; gap: var(--s3); }
+@media (min-width: 1100px) { .result-top { grid-template-columns: minmax(0, 1fr) auto; } }
+.stats { display: grid; gap: var(--s2); justify-items: start; }
+.stats-title { font: 700 clamp(18px, calc(0.9rem + 0.55vw), 28px)/1.2 var(--display); }
+.stats dl { margin: 0; display: flex; flex-wrap: wrap; gap: var(--s2) clamp(24px, 3vw, 64px); }
+.stats dl div { display: grid; }
+.stats dd { order: -1; margin: 0; font: 700 clamp(34px, calc(1.6rem + 2vw), 84px)/1 var(--display); font-variant-numeric: tabular-nums; }
+.stats dd.time { color: var(--route); }
+.stats dt { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.3 var(--sans); }
+.stats-note { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.4 var(--sans); }
+.stats-note a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
+
+/* The road viewer: words over the drawing are placed and sized in the drawing's own units (cqw), so they keep their
+   spot at any width. The board sits inside the ring road, sized in the drawing's units too. */
+.roads { position: relative; container-type: inline-size; margin: 0; display: grid; gap: var(--s2); }
+.roads .ring-board .board { width: 380px; height: 380px; max-width: none; }
+.road-label { position: absolute; margin: 0; display: grid; justify-items: start; gap: 0.5cqw; }
+.road-label > p:first-child, p.road-label { font: 800 max(18px, 2.15cqw)/1 var(--display); }
+.roads.tall .road-label { position: static; }
+.roads > figcaption { font: 400 max(16px, 1.45cqw)/1.4 var(--sans); justify-self: end; width: 38%; text-align: center; }
+.roads.tall > figcaption { justify-self: center; width: auto; }
+.stepper { display: flex; align-items: center; gap: var(--s2); }
+.step-count { min-width: 6.5ch; text-align: center; font: 700 max(17px, 1.55cqw)/1 var(--display); font-variant-numeric: tabular-nums; }
+.stepper .step { width: max(36px, 2.9cqw); height: max(36px, 2.9cqw); }
+.stepper .step:disabled { opacity: 0.35; cursor: default; }
+.step-now { margin: 0; font: 400 max(17px, 1.55cqw)/1.3 var(--sans); }
+.step-now b { font: 700 1.1em var(--display); color: var(--route); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+
+/* Buttons: plaques like the picks. The one that does the most (the download, Show my move orders) takes the accent. */
+button.act {
+  font: 700 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.1 var(--display); padding: 0.6em 1.1em 0.5em; border-radius: 6px;
+  background: var(--street); border: 1.5px solid var(--casing); box-shadow: 0 2px 6px rgb(120 96 60 / 0.18);
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) { button.act:hover { background: #fff; box-shadow: 0 6px 14px rgb(120 96 60 / 0.22); transform: translateY(-2px); } }
+button.act:active { transform: translateY(1px); }
+button.act.main { background: var(--main); border-color: var(--main-edge); color: var(--on-main); }
+@media (hover: hover) and (pointer: fine) { button.act.main:hover { background: var(--main-edge); } }
+button.act.quiet { font-size: clamp(14px, calc(0.76rem + 0.4vw), 18px); padding: 0.4em 0.8em 0.3em; box-shadow: none; }
+.empty button.act { font-size: inherit; padding: 0.2em 0.6em 0.1em; vertical-align: baseline; }
+
+/* Windows: your own openings and the practice steps are smaller than the list, and only as tall as they need. */
+dialog.own { width: min(42rem, calc(100vw - 32px)); }
+dialog.practice { width: min(48rem, calc(100vw - 32px)); }
+dialog.own > .act.main { justify-self: start; }
+.window .picker { background: none; border: 0; padding: 0; }
+.window .families li { font: 400 clamp(18px, calc(0.9rem + 0.4vw), 24px) var(--sans); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: var(--s4); }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 2.2em 1fr; column-gap: var(--s3); row-gap: var(--s3); align-items: start;
+  font: 400 clamp(18px, calc(0.9rem + 0.5vw), 25px)/1.45 var(--sans); }
+.steps li::before { content: counter(step, upper-roman); grid-row: 1 / span 3; font: 700 1.4em/1 var(--display); color: var(--route); }
+.steps li > * { grid-column: 2; justify-self: start; }
+.steps a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
+.extra-name .played { font: 400 clamp(15px, calc(0.8rem + 0.45vw), 21px)/1.3 var(--sans); }
+.extra-name .played b { font: 700 1.05em var(--display); color: var(--route); }
+.window .picker, .window .picker label, .window .picker legend, .window .status, .window input[type="search"] { font-size: clamp(18px, calc(0.9rem + 0.4vw), 24px); }
+.window input[type="search"] { width: 100%; box-sizing: border-box; }
