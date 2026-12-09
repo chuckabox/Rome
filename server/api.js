@@ -19,6 +19,13 @@ const STORE = {
   boards: rows("MATCH (p:Position) RETURN count(p) AS n")[0].n,
   moves: rows("MATCH ()-[m:MOVE]->() RETURN count(m) AS n")[0].n,
 };
+// Run both queries once on the Queen's Gambit (the page's first pick) before answering anyone, so the first visitor
+// after a wake sees how long the search takes, not how long a cold store takes to warm up.
+{
+  const mine = rows("MATCH (o:Opening) WHERE o.name STARTS WITH \"Queen's Gambit\" RETURN o.id AS id").map((r) => r.id);
+  rows(CYPHER.sideRoads, { mine });
+  rows(CYPHER.extras, { mine });
+}
 
 // A public, read-only API with no cookies or keys, so any origin may call it.
 const CORS = {
