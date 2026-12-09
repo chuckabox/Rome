@@ -204,11 +204,11 @@ export function App() {
               <div className="results-main">
                 <section className="viewer" aria-live="polite">
                   <h3 className="result-head">{roads} other {roads === 1 ? "way" : "ways"} into your {yourFam}</h3>
-                  <p className="answered">
+                  {doors.relate && <p className="answered">
                     Answered by <b>Relate by Neo4j</b> in {doors.relate.ms} ms: one Cypher query over a graph of{" "}
                     {doors.relate.boards.toLocaleString("en-AU")} boards and {doors.relate.moves.toLocaleString("en-AU")} moves,
                     stored in one file, <code>openings.rl</code>. <a href="#graph">See the query</a>
-                  </p>
+                  </p>}
                   <p className="road-count">
                     The most played: <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games went {line(road!.theirs.moves)}.
                     {" "}<span className="hint">Click a move on either road to see the board at that point.</span>
