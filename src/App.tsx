@@ -9,7 +9,7 @@ import { World3D } from "./World3D.tsx";
 import { Cypher } from "./Cypher.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { FootMap } from "./FootMap.tsx";
-import { Flow } from "./Flow.tsx";
+import { Roads } from "./Roads.tsx";
 import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
@@ -25,6 +25,11 @@ const PRESETS: Preset[] = [
   { name: "Caro-Kann", side: "black", q: "caro-kann", match: "Caro-Kann" },
   { name: "Italian Game", side: "white", q: "italian game", match: "Italian Game" },
 ];
+
+// One move order as moves, the ones played at a different point from the other order marked: that is the transposition.
+function Moves({ moves, other }: { moves: string[]; other: string[] }) {
+  return <span className="moves">{moves.map((m, i) => <span key={i} className={m === other[i] ? undefined : "moved"}>{moveLabel(m, i)}</span>)}</span>;
+}
 
 export function App() {
   const [awake, setAwake] = useState(false);
@@ -189,7 +194,7 @@ export function App() {
           {doors.sideRoads.length === 0 ? (
             <p className="empty">No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
           ) : (
-            <div className="results-grid one">
+            <div className="results-grid">
               <div className="results-main">
                 <section className="viewer">
                   <h3 className="result-head">{asking ? <>Finding other move orders into your {yourFam}</> : <>{roads} other move {roads === 1 ? "order reaches" : "orders reach"} your {yourFam}</>}</h3>
@@ -201,18 +206,34 @@ export function App() {
                       {doors.relate.moves.toLocaleString("en-AU")} moves, all stored in one file, <code>openings.rl</code>.{" "}
                       <a href="#graph">See the query it ran</a></p>
                   </>)}
-                  <p className="flow-how">The black band is your own line. Each yellow band is another move order real players used,
-                    as thick as the number of games that played it. Click a band to see its board, then click its moves to step through it.</p>
-                  <Flow key={`${mine.join()}:${asking}`} roads={doors.sideRoads.slice(0, showAll ? undefined : 8)} selected={sel}
-                    onSelect={setSel} flip={flip} loading={asking} />
-                  {doors.sideRoads.length > 8 && (
-                    <button onClick={() => (showAll && sel >= 8 && setSel(0), setShowAll(!showAll))}>
-                      {showAll ? "Draw only the 8 most played" : `Draw all ${doors.sideRoads.length} move orders`}
-                    </button>
-                  )}
+                  <p className="flow-how">The pale road is your own line and the yellow road is another order real players used.
+                    Both end at the same board in the middle. Click a move on either road to see the board at that point.</p>
+                  <Roads key={mine.join()} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} loading={asking} />
                 </section>
               </div>
 
+              {doors.sideRoads.length > 1 && (
+                <aside className="orders" aria-labelledby="orders-title">
+                  <h2 id="orders-title">Other move orders</h2>
+                  <p className="orders-how">Most played first. Click one to draw it on the roads. Yellow marks the moves played in a different order from yours.</p>
+                  <ol>
+                    {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
+                      <li key={r.position.key + r.theirs.moves.join(" ")}>
+                        <button className="order" aria-pressed={i === sel} onClick={() => setSel(i)}>
+                          <b>{r.theirs.games.toLocaleString("en-AU")} games</b>
+                          <span className="who">You</span><Moves moves={r.yours.moves} other={r.theirs.moves} />
+                          <span className="who">Them</span><Moves moves={r.theirs.moves} other={r.yours.moves} />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  {doors.sideRoads.length > 8 && (
+                    <button onClick={() => (showAll && sel >= 8 && setSel(0), setShowAll(!showAll))}>
+                      {showAll ? "Show the 8 most played" : `Show all ${doors.sideRoads.length}`}
+                    </button>
+                  )}
+                </aside>
+              )}
             </div>
           )}
 

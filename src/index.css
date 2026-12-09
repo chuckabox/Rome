@@ -144,7 +144,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .results-main { display: grid; gap: var(--s5); min-width: 0; }
 
 @media (min-width: 1100px) {
-  .results-grid { grid-template-columns: minmax(0, 1fr) 26rem; }
+  .results-grid { grid-template-columns: minmax(0, 1fr) clamp(26rem, 30vw, 44rem); }
 }
 
 .road-graph { grid-template-columns: min-content; } 
@@ -399,49 +399,71 @@ pre.cypher {
   .foot-a { background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 10vh, rgb(242 231 214 / 0) 18%, rgb(242 231 214 / 0.95) 34%, var(--paper) 100%); }
 }
 
-/* The flow map (after Minard): every move order a band as thick as its games, merging into your ink line. */
+/* Relate's answer line: how long the search took, on its own line under the heading. */
 .relate-time { font: 700 clamp(26px, 2.2vw, 56px)/1.15 var(--display); }
 .relate-time b { color: var(--route); }
 .relate-detail, .flow-how { font: 400 clamp(18px, 1.2vw, 28px)/1.45 var(--sans); max-width: 72ch; }
 .relate-detail a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
-.flow { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 520px); gap: var(--s5); align-items: start; }
-.flow-scroll { overflow-x: auto; }
-.flow-map { width: 100%; height: auto; display: block; overflow: visible; }
-.f-band { fill: none; stroke: #F0D27E; cursor: pointer; transition: stroke 150ms ease; }
-.f-band.on { stroke: var(--main); }
-.f-yours { fill: none; stroke: var(--ink); stroke-width: 10; stroke-linecap: round; }
-.f-route { fill: none; stroke: var(--route); stroke-width: 3; stroke-linecap: round; pointer-events: none; }
 .f-end { fill: var(--street); stroke: var(--ink); stroke-width: 3; cursor: pointer; }
-.f-end.on { fill: var(--route); }
-.f-move { font: 600 19px var(--mono); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
-.f-move.theirs { cursor: pointer; }
-.f-move.on { font-weight: 800; }
-.f-move.now { fill: var(--route); }
-.f-move:focus { outline: none; }
-.f-move:focus-visible { fill: var(--route); text-decoration: underline; }
-.f-count { font: 700 30px var(--display); fill: var(--route); text-anchor: end; cursor: pointer; }
-.f-count.on { text-decoration: underline; text-decoration-color: var(--main); }
-.f-count.yours { fill: var(--ink); cursor: default; }
-@media (hover: hover) and (pointer: fine) { .f-band:hover { stroke: var(--main); } .f-count:hover, .f-move.theirs:hover { text-decoration: underline; } }
-.flow-board { display: grid; gap: var(--s3); position: sticky; top: 4vh; } /* the board stays beside whichever row you click */
-.flow-board .board { width: 100%; height: auto; }
-.flow-board p { font: 400 clamp(18px, 1.15vw, 28px)/1.45 var(--sans); }
-button.link { background: none; border: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--main); text-decoration-thickness: 2px; cursor: pointer; }
-/* Answer arrives: the bands draw themselves from the first move outwards. While Relate searches: they march. */
-.f-band, .f-yours { stroke-linecap: round; stroke-dasharray: 1; animation: f-draw 700ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-@keyframes f-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.flow.loading .f-band, .flow.loading .f-yours { stroke-dasharray: 0.012 0.012; animation: f-march 900ms linear infinite; animation-delay: 0ms !important; opacity: 0.55; }
-.flow.loading .f-route, .flow.loading .f-move, .flow.loading .f-count, .flow.loading .f-end { opacity: 0.3; }
-@keyframes f-march { to { stroke-dashoffset: -0.024; } }
-@media (prefers-reduced-motion: reduce) { .f-band, .f-yours, .flow.loading .f-band, .flow.loading .f-yours { animation: none; stroke-dasharray: none; } }
-@media (max-width: 900px) { .flow { grid-template-columns: 1fr; } .flow-board { max-width: 420px; } }
-.results-grid.one { grid-template-columns: minmax(0, 1fr); }
 .viewer > button { justify-self: start; }
-.f-move { font-size: 21px; }
-.f-count { font-size: 34px; }
 .extras .added { font: 700 clamp(20px, 1.4vw, 32px)/1.35 var(--display); }
 .extras .added a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
-.flow.loading .flow-board { opacity: 0.4; transition: opacity 150ms ease; }
 .foot-map .m-casing { display: none; }
 .foot-map .m-line { stroke: #F0D27E; stroke-width: 12; }
 .results, .results-grid, .results-main, .viewer { min-width: 0; max-width: 100%; }
+
+/* The road viewer: your line and the picked order as two roads into a roundabout round the shared board. */
+.roads { margin: 0; display: grid; gap: var(--s2); }
+.roads svg { width: 100%; height: auto; display: block; overflow: visible; }
+.roads .road-edge, .roads .road-top, .roads .centre-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.roads .road-edge { stroke: #E9DEC8; stroke-width: 40; }
+.roads .road-top { stroke: var(--basalt); stroke-width: 32; }
+.roads .way.yours .road-top { stroke: #E8DCC4; }
+.roads .way.theirs .road-top { stroke: var(--main); }
+.roads .centre-line { display: none; }
+.roads .island { fill: var(--paper); stroke: #E9DEC8; stroke-width: 3; }
+.roads .sign .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
+.roads .sign .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; }
+.roads .rome { font: 800 32px var(--display); text-anchor: middle; fill: var(--ink); }
+.roads .road-name { font: 800 28px var(--display); fill: var(--ink); }
+.roads .tag { cursor: pointer; }
+.roads .tag rect { fill: var(--street); stroke: var(--ink); stroke-width: 2; transition: fill 150ms ease; }
+.roads .tag text { font: 700 16px var(--mono); text-anchor: middle; fill: var(--ink); }
+.roads .tag.on rect { fill: var(--ink); }
+.roads .tag.on text { fill: var(--street); }
+@media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: var(--main); } }
+.roads .tag:focus-visible { outline: none; }
+.roads .tag:focus-visible rect { stroke: var(--route); stroke-width: 3; }
+.roads .car rect:first-child { stroke: var(--ink); stroke-width: 2; }
+.roads .car.yours rect:first-child { fill: var(--street); }
+.roads .car.theirs rect:first-child { fill: var(--route); }
+.roads .car .glass { fill: var(--ink); opacity: 0.75; }
+.roads figcaption { font: 400 16px var(--sans); }
+.roads.tall .tag text { font-size: 18px; }
+.roads.tall .road-name, .roads.tall .rome { font-size: 26px; text-anchor: middle; }
+.roads .tag text { font: 400 17px var(--sans); }
+.roads .walker path { fill: var(--ink); stroke: var(--street); stroke-width: 40; paint-order: stroke; stroke-linejoin: round; }
+.roads .tag:focus { outline: none; }
+.roads .tag.on rect { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
+.roads .tag.on text { fill: var(--ink); }
+.roads.tall .road-name { font-size: 22px; }
+/* While Relate searches, the old answer's roads march like traffic instead of the page just fading. */
+.roads.loading .road-top { stroke-dasharray: 26 18; animation: road-march 700ms linear infinite; }
+.roads.loading .tag, .roads.loading .road-name, .roads.loading svg svg { opacity: 0.35; transition: opacity 150ms ease; }
+@keyframes road-march { to { stroke-dashoffset: -44; } }
+@media (prefers-reduced-motion: reduce) { .roads.loading .road-top { animation: none; } }
+
+/* Other move orders: each row is the two orders as moves, You over Them, the moves played at another point marked. */
+.orders { display: grid; gap: var(--s3); align-content: start; }
+.orders h2 { font-size: clamp(28px, 2vw, 52px); }
+.orders-how { font: 400 clamp(17px, 1.1vw, 26px)/1.45 var(--sans); max-width: 46ch; }
+.orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.order { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
+  text-align: left; border: 2px solid transparent; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 12px 10px; }
+.orders li:last-child .order { border-bottom: 1px solid var(--casing); }
+.order b { grid-column: 1 / -1; color: var(--route); font: 700 clamp(22px, 1.4vw, 36px)/1.1 var(--display); }
+.order .who { font: 700 clamp(15px, 0.95vw, 22px) var(--display); }
+.order .moves { font: 600 clamp(15px, 1vw, 23px)/1.5 var(--mono); display: flex; flex-wrap: wrap; gap: 0 0.55em; }
+.order .moved { background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }
+.order[aria-pressed="true"] { background: var(--street); border: 2px solid var(--ink); }
+@media (hover: hover) and (pointer: fine) { .order:hover { background: var(--street); } }
