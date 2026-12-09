@@ -107,7 +107,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The openings to pick from, set like street names on a directory page: the picked one is the black name tab. */
-.repertoire { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
+/* An even grid, every pick with room for its count line, so a pick or an answer never reflows the page. */
+.repertoire { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+.pick-count { white-space: nowrap; }
 .pick {
   display: grid; justify-items: start; gap: 2px; text-align: left; min-height: 64px;
   font: 700 clamp(20px, calc(1.12rem + 0.7vw), 34px)/1 var(--display); padding: 14px 18px 12px; border-width: 2px; border-radius: 6px;

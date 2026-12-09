@@ -210,11 +210,11 @@ export function App() {
         {PRESETS.map((p) => (
           <button key={p.name} className="pick" aria-pressed={preset === p.name} onClick={() => pick(p)}>
             {p.name} <span className="pick-side">as {p.side === "white" ? "White" : "Black"}</span>
-            {preset === p.name && count}
+            {preset === p.name ? count : <span className="pick-count" aria-hidden="true">{" "}</span>}
           </button>
         ))}
         <button className="pick" aria-pressed={!preset} disabled={!awake} onClick={() => setOwn(!own)} aria-expanded={own}>
-          + Your own {!preset && count}
+          + Your own {!preset ? count : <span className="pick-count" aria-hidden="true">{" "}</span>}
         </button>
       </div>
       <p className="visually-hidden" aria-live="polite">{asking ? "Relate is searching." : roads !== null ? `${roads} other move orders.` : ""}</p>
