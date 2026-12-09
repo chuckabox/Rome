@@ -472,3 +472,9 @@ dialog.orders { scrollbar-color: var(--main) var(--paper); }
   .stepper .step-now { order: -1; flex-basis: 100%; min-width: 0; }
   .stepper .pgn { flex-basis: 100%; }
 }
+/* Step two sits in the middle: the count is the story's turn, so it gets the centre of the screen. */
+.beat-note.centre { margin-inline: auto; max-width: min(60vw, 70rem); justify-items: center; text-align: center; padding-inline: var(--s5); }
+.beat-note.centre .beat-moves { justify-self: center; }
+.beat-note.centre .beat-text { max-width: none; }
+.beat-note.centre::before { background: radial-gradient(ellipse 50% 70% at 50% 50%, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.78) 55%, rgb(242 231 214 / 0) 100%); }
+@media (max-width: 700px) { .beat-note.centre { max-width: none; } .beat-note.centre::before { background: rgb(242 231 214 / 0.82); } }

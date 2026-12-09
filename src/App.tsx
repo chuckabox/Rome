@@ -182,7 +182,7 @@ export function App() {
           <p className="beat-moves yours">{line(story.yours.moves)}</p>
           <p className="beat-text">This one is the {storyFam}.</p>
         </div></div>
-        <div className="beat"><div className="beat-note">
+        <div className="beat"><div className="beat-note centre">
           <p className="beat-lead">The same moves in a different order can end on exactly the same board.</p>
           <p className="big-count">{story.theirs.games.toLocaleString("en-AU")}</p>
           <p className="beat-text">club games on Lichess did that:</p>

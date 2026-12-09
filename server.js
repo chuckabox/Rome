@@ -25,3 +25,10 @@ createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 }).listen(Number(process.env.PORT) || 3000, () => console.log(`http://localhost:${process.env.PORT || 3000}`));
+
+// Render sleeps a free web service after 15 minutes with no inbound traffic, and judges would then wait about a
+// minute. So on Render (which sets RENDER_EXTERNAL_URL) the API asks itself for /api/health every 10 minutes through
+// its public address, until judging ends. GitHub's scheduled keep-awake workflow is only a backup: it skips most runs.
+const SELF = process.env.RENDER_EXTERNAL_URL;
+const UNTIL = Date.parse("2026-12-18T08:00:00Z"); // the end of 17 Dec in California, when winners are out
+if (SELF) setInterval(() => Date.now() < UNTIL && fetch(`${SELF}/api/health`).catch(() => {}), 10 * 60 * 1000);
