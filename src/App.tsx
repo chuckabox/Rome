@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
 import { moveLabel } from "./Lanes.tsx";
-import { Roads } from "./Roads.tsx";
 import { World3D } from "./World3D.tsx";
 import { Cypher } from "./Cypher.tsx";
 import { Picker, type Side } from "./Picker.tsx";
-import { RoadMap } from "./RoadMap.tsx";
+import { FootMap } from "./FootMap.tsx";
+import { Flow } from "./Flow.tsx";
 import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
@@ -39,7 +39,6 @@ export function App() {
   const [own, setOwn] = useState(false);
   const [sel, setSel] = useState(0);
   const [showAll, setShowAll] = useState(false);
-  const [howMany, setHowMany] = useState(3); // ways in drawn on the roads at once
 
   // Poll /api/health until the server answers.
   useEffect(() => {
@@ -110,22 +109,13 @@ export function App() {
   const flip = side === "black";
   const road = doors?.sideRoads[sel];
   const preview = sample.preview as SideRoad; // the Queen's Gambit's top side road, shown until the graph answers
-  // Picking a road far down the map brings the viewer back into sight.
-  const show = (i: number) => {
-    setSel(i);
-    document.querySelector(".viewer")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
   const story = road ?? preview;
-  // The other ways drawn beside the picked one: the next most played, by their index in the list.
-  const moreIdx = doors ? [...doors.sideRoads.keys()].filter((i) => i !== sel).slice(0, howMany - 1) : [];
   const line = (moves: string[]) => moves.map(moveLabel).join(" ");
   // Where a road comes from, in plain words: the opening family its last outside position belongs to.
   const fam = (name: string) => name.split(":")[0];
   const yourFam = preset ?? (road ? fam(road.yours.opening.name) : "");
   const storyFam = road ? yourFam : "Queen's Gambit";
-  // The map draws the top 8 (and the picked one, if it's further down): enough to read, few enough to label.
-  const mapIdx = doors ? [...doors.sideRoads.keys()].filter((i) => i < 8 || i === sel) : [];
   const count = (
     <span className="pick-count">
       {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
@@ -173,7 +163,6 @@ export function App() {
       </section>
     <main className="after" id="try">
       <h2 className="try-title">Pick the opening you play</h2>
-      <p className="lede">We'll show every other move order real players used to reach it.</p>
 
       <div className="repertoire" role="group" aria-label="Openings">
         {PRESETS.map((p) => (
@@ -196,57 +185,34 @@ export function App() {
       {awake && !mine.length && <p className="empty">Tick an opening to see the side roads into it.</p>}
 
       {doors && mine.length > 0 && (
-        <div className={asking ? "results stale" : "results"} aria-busy={asking}>
+        <div className="results" aria-busy={asking}>
           {doors.sideRoads.length === 0 ? (
             <p className="empty">No side roads: no move order with 20+ club games walks into these lines from outside them.</p>
           ) : (
-            <div className="results-grid">
+            <div className="results-grid one">
               <div className="results-main">
-                <section className="viewer" aria-live="polite">
-                  <h3 className="result-head">{roads} other {roads === 1 ? "way" : "ways"} into your {yourFam}</h3>
-                  {doors.relate && <p className="answered">
-                    Answered by <b>Relate by Neo4j</b> in {doors.relate.ms} ms: one Cypher query over a graph of{" "}
-                    {doors.relate.boards.toLocaleString("en-AU")} boards and {doors.relate.moves.toLocaleString("en-AU")} moves,
-                    stored in one file, <code>openings.rl</code>. <a href="#graph">See the query</a>
-                  </p>}
-                  <p className="road-count">
-                    The most played: <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games went {line(road!.theirs.moves)}.
-                    {" "}<span className="hint">Click a move on either road to see the board at that point.</span>
-                  </p>
-                  <div className="how-many" role="group" aria-label="How many ways in to draw">
-                    <span>Draw</span>
-                    {[1, 3, 5].filter((n) => n <= doors.sideRoads.length).map((n) => (
-                      <button key={n} aria-pressed={howMany === n} onClick={() => setHowMany(n)}>{n}</button>
-                    ))}
-                    <span>{howMany === 1 ? "way in" : "ways in"}</span>
-                  </div>
-                  <Roads key={`${mine.join()}:${sel}`} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip}
-                    more={moreIdx.map((i) => ({ games: doors.sideRoads[i].theirs.games, moves: doors.sideRoads[i].theirs.moves }))}
-                    onMore={(j) => setSel(moreIdx[j])} />
+                <section className="viewer">
+                  <h3 className="result-head">{asking ? <>Finding other move orders into your {yourFam}</> : <>{roads} other move {roads === 1 ? "order reaches" : "orders reach"} your {yourFam}</>}</h3>
+                  {asking ? (
+                    <p className="relate-time">Relate by Neo4j is searching {doors.relate ? `${doors.relate.moves.toLocaleString("en-AU")} moves` : "the graph"}...</p>
+                  ) : doors.relate && (<>
+                    <p className="relate-time">Relate by Neo4j found them in <b>{doors.relate.ms} ms</b>.</p>
+                    <p className="relate-detail">It searched {doors.relate.boards.toLocaleString("en-AU")} boards and{" "}
+                      {doors.relate.moves.toLocaleString("en-AU")} moves, all stored in one file, <code>openings.rl</code>.{" "}
+                      <a href="#graph">See the query it ran</a></p>
+                  </>)}
+                  <p className="flow-how">The black band is your own line. Each yellow band is another move order real players used,
+                    as thick as the number of games that played it. Click a band to see its board, then click its moves to step through it.</p>
+                  <Flow key={mine.join()} roads={doors.sideRoads.slice(0, showAll ? undefined : 8)} selected={sel}
+                    onSelect={setSel} flip={flip} loading={asking} />
+                  {doors.sideRoads.length > 8 && (
+                    <button onClick={() => (showAll && sel >= 8 && setSel(0), setShowAll(!showAll))}>
+                      {showAll ? "Draw only the 8 most played" : `Draw all ${doors.sideRoads.length} move orders`}
+                    </button>
+                  )}
                 </section>
               </div>
 
-              {doors.sideRoads.length > 1 && (
-                <aside className="all-roads" aria-labelledby="list-title">
-                  <h2 id="list-title">Every way in</h2>
-                  <p className="status">Most played first. Click one to see it above.</p>
-                  <ol className="road-picks">
-                    {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
-                      <li key={r.position.key + r.theirs.moves.join(" ")}>
-                        <button className="road-pick" aria-pressed={i === sel} onClick={() => show(i)}>
-                          <b>{r.theirs.games.toLocaleString("en-AU")}</b>
-                          <span>{line(r.theirs.moves)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  {doors.sideRoads.length > 8 && (
-                    <button onClick={() => setShowAll(!showAll)}>
-                      {showAll ? "Show the top 8" : `Show all ${doors.sideRoads.length}`}
-                    </button>
-                  )}
-                </aside>
-              )}
             </div>
           )}
 
@@ -260,20 +226,10 @@ export function App() {
                   opening to a board inside it. This is the Cypher query that finds them.</p>
               </div>
               <pre className="cypher"><Cypher text={doors.cypher.sideRoads} /></pre>
-              {doors.sideRoads.length > 1 && (
-                <figure className="mini-map">
-                  <RoadMap roads={mapIdx.map((i) => doors.sideRoads[i])} selected={mapIdx.indexOf(sel)} onSelect={(j) => show(mapIdx[j])} />
-                  <figcaption className="key">
-                    <span><i className="k-street" /> the moves of your opening</span>
-                    <span><i className="k-side" /> another way in joins here (bigger means more games)</span>
-                    <span><i className="k-board" /> the one shown above</span>
-                  </figcaption>
-                </figure>
-              )}
             </section>
           )}
 
-          <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setOwnMine([...mine, id])} />
+          <Extras extras={doors.extras} cypher={doors.cypher.extras} mine={mine} add={(id) => setOwnMine([...mine, id])} roads={asking ? -1 : doors.sideRoads.length} />
         </div>
       )}
     </main>
@@ -282,14 +238,7 @@ export function App() {
           <p className="fa-mile">Milliarium aureum</p>
           <p className="fa-note">The golden milestone was a gilded column in the Forum of Rome. Every road in the empire
             measured its miles from it, the same way every road on this page ends at one board.</p>
-          <ol className="fa-line">
-            <li><a href="https://relate.devpost.com/">Relate by Neo4j</a><span>The graph database. Every answer is a Cypher query on one file, openings.rl.</span></li>
-            <li><a href="https://database.lichess.org/">Lichess open database</a><span>Opening names and 216,857 club games from October 2026, CC0.</span></li>
-            <li><a href="https://polyhaven.com/">Poly Haven and Poly Pizza</a><span>The chess set, the Colosseum (CC0) and the cypresses (CC BY).</span></li>
-            <li><b>Cinzel, Marcellus, Overpass Mono</b><span>Open fonts (OFL).</span></li>
-            <li><b>MIT licence</b><span>No keys or accounts. npm install, then npm start.</span></li>
-            <li className="fa-end"><a href="#top">Rome</a><span>Back to the top</span></li>
-          </ol>
+          <FootMap />
         </footer>
     </>
   );
