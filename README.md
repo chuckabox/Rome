@@ -99,9 +99,8 @@ your opponent can take you there or you can choose it.
 of your boards. Every move order, count and opening in the Try it section comes from these two queries. There's no
 AI in the app.
 
-Rome grew out of a line in Michael Hunger's [ideas list for this event](https://github.com/jexp/relate-ideas):
-"your chess games as a move-DAG". It's a good read. Rome takes that graph and asks a narrower question: where do
-other players' move orders merge into the openings you play? Only the merges answer it, so it only works as a graph.
+Rome asks the graph one question: where do other players' move orders merge into the openings you play? Only the
+merges answer it, so it only works as a graph.
 
 ```mermaid
 flowchart LR
