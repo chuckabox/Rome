@@ -20,6 +20,7 @@ export type DoorsResponse = {
   sideRoads: SideRoad[]; // most games first
   extras: Extra[]; // top 10, one per family
   cypher: { sideRoads: string; extras: string }; // the exact query text, for the toggle
+  relate: { ms: number; boards: number; moves: number }; // how long Relate took, and the store's size
 };
 export type ApiError = { error: string };
 

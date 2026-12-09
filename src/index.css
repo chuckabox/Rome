@@ -465,3 +465,9 @@ pre.cypher {
 .hero-full .for-who { font: 600 clamp(18px, 1.5vw, 40px)/1.35 var(--sans); max-width: 40ch; margin-top: var(--s2); }
 .beat-lead { font-size: clamp(30px, 2.9vw, 80px); }
 .beat-note .big-count { font-size: clamp(96px, 10vw, 300px); }
+
+/* The line that says Relate answered: under every result, with the time it took and the store's size. */
+.answered { font: 500 clamp(16px, 1.05vw, 24px)/1.5 var(--sans); color: var(--ink); max-width: 70ch; }
+.answered b { font-weight: 700; }
+.answered code { font: 600 0.92em var(--mono); }
+.answered a { font-weight: 600; text-decoration-color: var(--main); text-decoration-thickness: 2px; }

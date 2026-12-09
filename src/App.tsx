@@ -144,7 +144,7 @@ export function App() {
         <nav aria-label="Sections">
           <a href="#story">How it works</a>
           <a href="#try">Try it</a>
-          <a href="#graph">The graph</a>
+          <a href="#graph">How Relate works</a>
         </nav>
       </header>
       <section className="hero-full" id="top">
@@ -204,6 +204,11 @@ export function App() {
               <div className="results-main">
                 <section className="viewer" aria-live="polite">
                   <h3 className="result-head">{roads} other {roads === 1 ? "way" : "ways"} into your {yourFam}</h3>
+                  <p className="answered">
+                    Answered by <b>Relate by Neo4j</b> in {doors.relate.ms} ms: one Cypher query over a graph of{" "}
+                    {doors.relate.boards.toLocaleString("en-AU")} boards and {doors.relate.moves.toLocaleString("en-AU")} moves,
+                    stored in one file, <code>openings.rl</code>. <a href="#graph">See the query</a>
+                  </p>
                   <p className="road-count">
                     The most played: <b>{road!.theirs.games.toLocaleString("en-AU")}</b> games went {line(road!.theirs.moves)}.
                     {" "}<span className="hint">Click a move on either road to see the board at that point.</span>
@@ -248,8 +253,9 @@ export function App() {
           {doors.sideRoads.length > 0 && (
             <section className="graph" id="graph" aria-labelledby="graph-title">
               <div className="graph-words">
-                <h2 id="graph-title">How the graph found them</h2>
-                <p>We store every board as a node in a Relate graph, and every move as a link between two boards with the number
+                <h2 id="graph-title">How Relate found them</h2>
+                <p>Relate by Neo4j is a graph database that runs inside our server and keeps the whole graph in one file. We
+                  store every board as a node, and every move as a link between two boards with the number
                   of games that played it. Another way in is a move, played in 20 or more games, from a board outside your
                   opening to a board inside it. This is the Cypher query that finds them.</p>
               </div>

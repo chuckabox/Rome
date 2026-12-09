@@ -14,6 +14,11 @@ const CYPHER = {
 };
 const rows = (cypher, params) => conn.query(cypher, params).rows;
 const OPENINGS = rows("MATCH (o:Opening) RETURN count(o) AS n")[0].n;
+// The store's size, shown beside each answer so the page says plainly that Relate answered it.
+const STORE = {
+  boards: rows("MATCH (p:Position) RETURN count(p) AS n")[0].n,
+  moves: rows("MATCH ()-[m:MOVE]->() RETURN count(m) AS n")[0].n,
+};
 
 // A public, read-only API with no cookies or keys, so any origin may call it.
 const CORS = {
@@ -48,6 +53,7 @@ export async function handle(request) {
       const { mine } = await request.json().catch(() => ({}));
       if (!Array.isArray(mine) || mine.length > 2000 || !mine.every((m) => typeof m === "string"))
         return json({ error: "mine must be a list of opening ids" }, 400);
+      const t0 = performance.now();
       const sideRoads = rows(CYPHER.sideRoads, { mine }).map((r) => ({
         position: { key: r.key, fen: r.fen },
         yours: { opening: { id: r.yoursId, eco: r.yoursEco, name: r.yoursName, pgn: r.yoursPgn }, moves: r.yoursMoves },
@@ -58,7 +64,8 @@ export async function handle(request) {
         shared: r.shared,
         toLearn: r.toLearn,
       }));
-      return json({ sideRoads, extras, cypher: CYPHER });
+      const ms = Math.round(performance.now() - t0);
+      return json({ sideRoads, extras, cypher: CYPHER, relate: { ms, ...STORE } });
     }
 
     return json({ error: "not found" }, 404);
