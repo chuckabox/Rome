@@ -1,4 +1,4 @@
-# Keeps the free Render API awake through judging (CLAUDE.md decision: ping until 17 Dec 2026, then off).
+# Keeps the free Render API awake through judging (until 17 Dec 2026), as a backup to server.js pinging itself.
 # Render sleeps a free web service after 15 minutes idle; this asks it every 10.
 name: keep-awake
 on:

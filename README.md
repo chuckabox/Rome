@@ -1,4 +1,4 @@
-![Rome: the Colosseum at the end of stone roads, with 874 in red and the moves 1.d4 c6 2.c4 d5 on the yellow road](submission/shots/hero.png)
+![Rome: stone roads into the Colosseum, 874 in red and the moves 1.d4 · c6 · 2.c4 · d5 carved on a Roman tablet above the red road](submission/shots/hero.jpg)
 
 # Rome
 
@@ -11,7 +11,7 @@ visit it can take about a minute to wake (the page shows a real example while it
 
 ## Use case
 
-Chess players learn an opening as moves in one order. Our sample player plays the Queen's Gambit and knows
+Chess players learn an opening as moves in one order. The sample player plays the Queen's Gambit and knows
 1.d4 d5 2.c4 c6. But <!--claim:topGames-->874<!--/claim--> club games on Lichess reached that exact board by
 1.d4 c6 2.c4 d5. Same board, moves in another order. If you only studied your order, it's easy to be sitting in
 your own opening and not notice.
@@ -30,7 +30,7 @@ order real players used to get into them, most played first, so you can learn th
 
 ## What it does
 
-![Try it: the Queen's Gambit, 41 other move orders found by Relate in 88 ms; your line and their road meet at the same board, with the list of move orders on the right](submission/shots/try-it.jpg)
+![Try it: 41 other move orders reach your Queen's Gambit. Your line (pale) and their road (red) run into a ring road round the board, with Relate's numbers beside the heading](submission/shots/try-it.jpg)
 
 1. Scroll the first screen. Three short steps over a 3D Rome explain the problem with one real example.
 2. **Try this first:** under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
@@ -63,7 +63,7 @@ download first.
 
 **What the graph models:**
 
-- `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. We ignore the move counters and en
+- `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. Rome ignores the move counters and en
   passant, the way players count a transposition. <!--claim:positions-->14,604<!--/claim--> of them.
 - `(:Position)-[:MOVE {san, games}]->(:Position)`: a move and how many club games played it.
   <!--claim:moves-->16,197<!--/claim--> of them. Real moves are kept once <!--claim:minGames-->20<!--/claim--> or
@@ -165,11 +165,11 @@ React and Vite for the page, three.js for the 3D story, chess.js to replay moves
 and `@relate/relate` in a small Node server. The page is a free Render static site; the API runs in Docker on a
 free Render web service.
 
-We built it with Claude Code (Anthropic) as our coding assistant: it wrote most of the code and the build script
-with us. The app itself uses no AI: every answer is Cypher on the committed store.
+I built it with Claude Code (Anthropic) as my coding assistant: it wrote most of the code and the build script
+with me. The app itself uses no AI: every answer is Cypher on the committed store.
 
-**The hard bit:** our first graph used the named openings only, and most 1.e4 openings had no other ways in at all.
-Named lines are written to avoid each other. Real games don't, so we folded in Lichess club games and kept moves
+**The hard bit:** my first graph used the named openings only, and most 1.e4 openings had no other ways in at all.
+Named lines are written to avoid each other. Real games don't, so I folded in Lichess club games and kept moves
 that 20 or more of them played. After that every common opening had ways in, with counts. Then Render's Node
 runtime couldn't load Relate's native library (it needs glibc 2.39), so the API moved to a Docker image on Debian
 trixie.
