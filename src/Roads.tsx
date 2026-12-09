@@ -4,7 +4,9 @@
 import { Chess } from "chess.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Board } from "./Board.tsx";
-import { moveLabel } from "./Lanes.tsx";
+
+// A move as players write it: 1.d4, then d5 for Black's reply.
+export const moveLabel = (san: string, ply: number) => (ply % 2 ? san : `${ply / 2 + 1}.${san}`);
 
 const W = 1000, H = 500, CY = 230, START = 36;
 const RX = 800, RR = 150; // roundabout centre x and the radius of its road

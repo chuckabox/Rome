@@ -1,14 +1,13 @@
 // The page: a repertoire (the sample Queen's Gambit player until you tick your own), its side roads drawn as roads
 // from the API, with the Cypher that found them. Until the API answers, the waking screen.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
-import { moveLabel } from "./Lanes.tsx";
 import { World3D } from "./World3D.tsx";
 import { Cypher } from "./Cypher.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { FootMap } from "./FootMap.tsx";
-import { Roads } from "./Roads.tsx";
+import { moveLabel, Roads } from "./Roads.tsx";
 import sample from "./sample.json";
 import { Waking, type WakeStatus } from "./Waking.tsx";
 
@@ -47,6 +46,14 @@ function downloadPgn(roads: SideRoad[], fam: string, side: Side) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// Drawn icons for the stepper and the list window, in the page's ink.
+const Chevron = ({ left = false }: { left?: boolean }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={left ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+const Cross = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
+);
+
 export function App() {
   const [awake, setAwake] = useState(false);
   const [status, setStatus] = useState<WakeStatus>("waking");
@@ -56,10 +63,13 @@ export function App() {
   const [side, setSide] = useState<Side>("white");
   const [doors, setDoors] = useState<DoorsResponse | null>(null);
   const [asking, setAsking] = useState(false);
+  // What the answer on screen was asked for: it stays, words and all, until the next answer replaces it.
+  const [answered, setAnswered] = useState<{ fam: string | null; side: Side }>({ fam: PRESETS[0].name, side: "white" });
   const [preset, setPreset] = useState<string | null>(PRESETS[0].name);
   const [own, setOwn] = useState(false);
   const [sel, setSel] = useState(0);
-  const [showAll, setShowAll] = useState(false);
+  const [fullQuery, setFullQuery] = useState(false);
+  const listRef = useRef<HTMLDialogElement>(null);
 
   // Poll /api/health until the server answers.
   useEffect(() => {
@@ -92,7 +102,7 @@ export function App() {
     setAsking(true);
     const t = setTimeout(() => {
       api.doors(mine).then(
-        (d) => live && (setDoors(d), setSel(0), setShowAll(false), setAsking(false)),
+        (d) => live && (setDoors(d), setAnswered({ fam: preset, side }), setSel(0), setAsking(false)),
         () => live && (setStatus("stuck"), setAwake(false), setAsking(false)),
       );
     }, 300);
@@ -129,18 +139,19 @@ export function App() {
   const setOwnMine = (ids: string[]) => (setPreset(null), setMine(ids));
   const flip = side === "black";
   const road = doors?.sideRoads[sel];
+  const n = doors?.sideRoads.length ?? 0;
   const preview = sample.preview as SideRoad; // the Queen's Gambit's top side road, shown until the graph answers
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
   const story = road ?? preview;
   const line = (moves: string[]) => moves.map(moveLabel).join(" ");
   // Where a road comes from, in plain words: the opening family its last outside position belongs to.
   const fam = (name: string) => name.split(":")[0];
-  const yourFam = preset ?? (road ? fam(road.yours.opening.name) : "");
+  const yourFam = answered.fam ?? (road ? fam(road.yours.opening.name) : "");
   const storyFam = road ? yourFam : "Queen's Gambit";
   const count = (
     <span className="pick-count">
       {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
-        : asking || (awake && !doors) ? "Relate is searching..."
+        : asking || (awake && !doors) ? " "
         : <>{mine.length} {mine.length === 1 ? "line" : "lines"}{roads !== null && <>, <b>{roads}</b> other {roads === 1 ? "order" : "orders"}</>}</>}
     </span>
   );
@@ -179,8 +190,17 @@ export function App() {
         </div></div>
         <div className="beat"><div className="beat-note right">
           <p className="beat-lead">If you've only learned one order, you might not recognise your own opening when it turns up.</p>
-          <p className="beat-text">It's a known trick: <a href="https://www.chess.com/article/view/bamboozle-with-chess-transpositions">chess.com
-            has a whole article on it</a>. Rome lists every other order real players use, most common first, so you know which ones to study.</p>
+                    <div className="proof">
+            <a href="https://www.chess.com/article/view/bamboozle-with-chess-transpositions">
+              <img src="/proof/chesscom-article.png" width="722" height="540" loading="lazy"
+                alt="A chess.com article titled How To Bamboozle Your Opponent With Transpositions!" />
+              <span>Chess.com teaches it as a trick</span></a>
+            <a href="https://lichess.org/forum/team-l1chess-tools-users-team/suggestion-a-feature-to-play-moves-that-transpose-into-a-line-already-within-your-study">
+              <img src="/proof/lichess-post.png" width="1000" height="427" loading="lazy"
+                alt="A Lichess forum post asking for a feature that shows moves leading into a line already in your study" />
+              <span>A Lichess player asks for help with it</span></a>
+          </div>
+          <p className="beat-text">Rome lists every other order real players use, most common first, so you know which ones to study.</p>
         </div></div>
       </section>
     <main className="after" id="try">
@@ -211,60 +231,55 @@ export function App() {
           {doors.sideRoads.length === 0 ? (
             <p className="empty">No other move orders found: no order played in 20 or more club games reaches these lines from outside them.</p>
           ) : (
-            <div className="results-grid">
-              <div className="results-main">
-                <section className="viewer">
-                  <h3 className="result-head">{asking ? <>Finding other move orders into your {yourFam}</> : <>{roads} other move {roads === 1 ? "order reaches" : "orders reach"} your {yourFam}</>}</h3>
-                  {asking ? (
-                    <p className="relate-time">Relate by Neo4j is searching {doors.relate ? `${doors.relate.moves.toLocaleString("en-AU")} moves` : "the graph"}...</p>
-                  ) : doors.relate && (<>
-                    <p className="relate-time">Relate by Neo4j found them in <b>{doors.relate.ms} ms</b>.</p>
-                    <p className="relate-detail">It searched {doors.relate.boards.toLocaleString("en-AU")} boards and{" "}
-                      {doors.relate.moves.toLocaleString("en-AU")} moves, all stored in one file, <code>openings.rl</code>.{" "}
-                      <a href="#graph">See the query it ran</a></p>
-                  </>)}
-                  <p className="flow-how">The pale road is your own line and the yellow road is another order real players used.
-                    Both end at the same board, shown on the right. Click a move on either road to see the board at that point.</p>
-                  <Roads key={mine.join()} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} loading={asking} />
-                </section>
+            <section className="viewer">
+              <h3 className="result-head">{roads} other move {roads === 1 ? "order reaches" : "orders reach"} your {yourFam}</h3>
+              {doors.relate && (<>
+                <p className="relate-time">Relate by Neo4j found them in <b>{doors.relate.ms} ms</b>.</p>
+                <p className="relate-detail">It searched {doors.relate.boards.toLocaleString("en-AU")} boards and{" "}
+                  {doors.relate.moves.toLocaleString("en-AU")} moves, all stored in one file, <code>openings.rl</code>.{" "}
+                  <a href="#graph">See the query it ran</a></p>
+              </>)}
+              <p className="flow-how">The pale road is your own line and the yellow road is another order real players used.
+                Both end at the same board, shown on the right. Click a move on either road to see the board at that point.</p>
+              <Roads key={mine.join()} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} loading={asking} />
+              {/* One move order at a time under the drawing; the whole list opens in a window, the download stays in view. */}
+              <div className="stepper" role="group" aria-label="Move orders">
+                {n > 1 && <button className="step" aria-label="Previous move order" disabled={sel === 0} onClick={() => setSel(sel - 1)}><Chevron left /></button>}
+                <p className="step-now" aria-live="polite">{n > 1 && <>{sel + 1} of {n}: </>}<b>{road!.theirs.games.toLocaleString("en-AU")} games</b>.{" "}
+                  {road!.theirs.by === answered.side ? "You can choose it." : "They can steer you here."}</p>
+                {n > 1 && <button className="step" aria-label="Next move order" disabled={sel === n - 1} onClick={() => setSel(sel + 1)}><Chevron /></button>}
+                {n > 1 && <button className="all" onClick={() => listRef.current?.showModal()}>All {n} move orders</button>}
+                <button className="pgn" onClick={() => downloadPgn(doors.sideRoads, yourFam, answered.side)}>
+                  Download {n > PGN_MAX ? `the top ${PGN_MAX}` : n > 1 ? "all" : "it"} for Lichess or chess.com</button>
               </div>
-
-              {doors.sideRoads.length > 1 && (
-                <aside className="orders" aria-labelledby="orders-title">
-                  <h2 id="orders-title">Other move orders</h2>
-                  {doors.sideRoads.length > 3 && (() => {
-                    const all = doors.sideRoads.reduce((n, r) => n + r.theirs.games, 0);
-                    const top = doors.sideRoads.slice(0, 3).reduce((n, r) => n + r.theirs.games, 0);
-                    return <p className="orders-plan">Start with the top three. Between them they cover <b>{top.toLocaleString("en-AU")}</b> of
-                      the {all.toLocaleString("en-AU")} club games that reached your {yourFam} by another order.</p>;
-                  })()}
-                  <p className="orders-how">Most played first. Click one to draw it on the roads. Yellow marks moves played in a different
-                    order. "Their choice": your opponent makes the last move into your opening, so learn it. "Your choice": you
-                    make it, so you can play it or avoid it.</p>
-                  <ol>
-                    {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
-                      <li key={r.position.key + r.theirs.moves.join(" ")}>
-                        <button className="order" aria-pressed={i === sel} onClick={() => setSel(i)}>
-                          <span className="order-top"><b>{r.theirs.games.toLocaleString("en-AU")} games</b>
-                            <span className="by">{r.theirs.by === side ? "Your choice" : "Their choice"}</span></span>
-                          <span className="who">You</span><Moves moves={r.yours.moves} other={r.theirs.moves} />
-                          <span className="who">Them</span><Moves moves={r.theirs.moves} other={r.yours.moves} />
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  {doors.sideRoads.length > 8 && (
-                    <button onClick={() => (showAll && sel >= 8 && setSel(0), setShowAll(!showAll))}>
-                      {showAll ? "Show the 8 most played" : `Show all ${doors.sideRoads.length}`}
+            </section>
+          )}
+          {n > 1 && (
+            <dialog className="orders" ref={listRef} aria-labelledby="orders-title"
+              onClick={(e) => e.target === e.currentTarget && listRef.current?.close()}>
+              <div className="orders-head">
+                <h2 id="orders-title">All {n} move orders</h2>
+                <button className="close" aria-label="Close" onClick={() => listRef.current?.close()}><Cross /></button>
+              </div>
+              {n > 3 && (() => {
+                const all = doors.sideRoads.reduce((t, r) => t + r.theirs.games, 0);
+                const top = doors.sideRoads.slice(0, 3).reduce((t, r) => t + r.theirs.games, 0);
+                return <p className="orders-plan">Learn the top three first: they cover <b>{top.toLocaleString("en-AU")}</b> of
+                  these {all.toLocaleString("en-AU")} games.</p>;
+              })()}
+              <ol>
+                {doors.sideRoads.map((r, i) => (
+                  <li key={r.position.key + r.theirs.moves.join(" ")}>
+                    <button className="order" aria-pressed={i === sel} onClick={() => (setSel(i), listRef.current?.close())}>
+                      <span className="order-top"><b>{r.theirs.games.toLocaleString("en-AU")} games</b>
+                        <span className="by">{r.theirs.by === answered.side ? "You can choose it" : "They can steer you here"}</span></span>
+                      <span className="who">You</span><Moves moves={r.yours.moves} other={r.theirs.moves} />
+                      <span className="who">Them</span><Moves moves={r.theirs.moves} other={r.yours.moves} />
                     </button>
-                  )}
-                  <button className="pgn" onClick={() => downloadPgn(doors.sideRoads, yourFam, side)}>
-                    Download {doors.sideRoads.length > PGN_MAX ? `the ${PGN_MAX} most played` : "them"} as a PGN file</button>
-                  <p className="orders-how">Import it into a Lichess study, where each move order becomes a chapter, or upload it
-                    to the chess.com Analysis board, which lists each one under Games.</p>
-                </aside>
-              )}
-            </div>
+                  </li>
+                ))}
+              </ol>
+            </dialog>
           )}
 
           {doors.sideRoads.length > 0 && (
@@ -276,7 +291,11 @@ export function App() {
                   of games that played it. Another move order counts when 20 or more games played a move from a board outside your
                   opening onto a board inside it. This is the Cypher query that finds them.</p>
               </div>
-              <pre className="cypher"><Cypher text={doors.cypher.sideRoads} /></pre>
+              <div className={fullQuery ? "query open" : "query"}>
+                <pre className="cypher" id="side-roads-query"><Cypher text={doors.cypher.sideRoads} /></pre>
+                <button aria-expanded={fullQuery} aria-controls="side-roads-query" onClick={() => setFullQuery(!fullQuery)}>
+                  {fullQuery ? "Show less" : "Show the whole query"}</button>
+              </div>
             </section>
           )}
 

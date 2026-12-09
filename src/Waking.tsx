@@ -1,8 +1,7 @@
 // Shown until the side roads arrive: a free Render service sleeps and takes about a minute to
 // wake. The example is real, from src/sample.json, written by `npm run graph`, so this needs no server.
 import type { SideRoad } from "./api.ts";
-import { Board } from "./Board.tsx";
-import { Lanes } from "./Lanes.tsx";
+import { Roads } from "./Roads.tsx";
 
 export type WakeStatus = "waking" | "asking" | "stuck";
 
@@ -28,16 +27,7 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
         <span className="big-count">{example.theirs.games.toLocaleString("en-AU")}</span> club games reached this Queen's Gambit board
         by a move order most players never study. Here is one from the graph while the server wakes.
       </p>
-      <div className="road-body">
-        <div className="road-graph">
-          <Lanes road={example} />
-          <p className="status">Yours: {example.yours.opening.name}.</p>
-        </div>
-        <figure className="dest-sign">
-          <figcaption>Same board</figcaption>
-          <Board fen={example.position.fen} size={248} />
-        </figure>
-      </div>
+      <Roads yours={example.yours.moves} theirs={example.theirs.moves} />
     </section>
   );
 }

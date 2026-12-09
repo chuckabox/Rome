@@ -16,13 +16,11 @@ export function Extras({ extras, cypher, mine, add, roads }: {
     <section className="extras" aria-labelledby="extras-title">
       <div className="extras-words">
         <h2 id="extras-title">Openings you nearly know</h2>
-        <p>Most of the moves in these named openings reach boards that also come up in your own opening, so you only need
-          a few new moves to play them. Each row says how many (the first three moves aren't counted, because most
-          openings start the same way). In the bar, grey is moves you already play and yellow is new ones. Add one and
-          Rome also finds the other move orders that reach it.</p>
+        <p>Named openings that run mostly through boards you already know, so each takes only a few new moves. In the
+          bar, grey is moves you already play and yellow is new. Add one and Rome finds the move orders into it too.</p>
         {added && (
           <p className="added" aria-live="polite">Added {added.name} to your openings.{" "}
-            {roads < 0 ? <>Relate is searching for the move orders that reach it... </> : more > 0 ? <>That added {more} more move {more === 1 ? "order" : "orders"}, {roads} in total. </> : <>It didn't add any new move orders. </>}
+            {roads < 0 ? null : more > 0 ? <>That added {more} more move {more === 1 ? "order" : "orders"}, {roads} in total. </> : <>It didn't add any new move orders. </>}
             <a href="#try">See them</a></p>
         )}
         <details>
@@ -47,7 +45,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
                   {e.toLearn > 0 && <span className="new" style={{ flexGrow: e.toLearn }} />}
                 </div>
                 <span className="extra-count">
-                  {e.toLearn === 0 ? `No new moves: you already play all ${total}` : `${e.toLearn} new ${e.toLearn === 1 ? "move" : "moves"} to learn, out of ${total}`}
+                  {e.toLearn === 0 ? "No new moves to learn" : `${e.toLearn} new ${e.toLearn === 1 ? "move" : "moves"} to learn, out of ${total}`}
                 </span>
                 {has.has(e.opening.id) ? (
                   <span className="status">In your openings</span>

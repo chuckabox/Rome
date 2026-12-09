@@ -140,66 +140,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 
 .big-count { display: block; color: var(--route); font: 900 clamp(104px, 10vw, 148px)/0.85 var(--display); font-variant-numeric: tabular-nums; margin-bottom: var(--s1); }
 
-/* The results: the viewer and its mini map on the left, every side road listed on the right (stacked on a phone). */
-.results-grid { display: grid; gap: var(--s5); align-items: start; }
-.results-main { display: grid; gap: var(--s5); min-width: 0; }
 
-@media (min-width: 1100px) {
-  .results-grid { grid-template-columns: minmax(0, 1fr) clamp(26rem, 30vw, 44rem); }
-}
-
-.road-graph { grid-template-columns: min-content; } 
-
-.road-body { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: var(--s3); align-items: center; }
-.road-graph { display: grid; gap: var(--s2); min-width: 0; }
-
-/* The destination: the board framed like a directory map page, its name in a black tab. */
-.dest-sign { margin: 0; background: var(--ink); color: var(--street); padding: 2px; justify-self: start; }
-.dest-sign figcaption {
-  font: 400 13px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.08em; padding: 7px 10px 4px;
-}
 .board { display: block; max-width: 100%; height: auto; border: 0; }
-
-/* The graph, drawn like a directory: your route a white street with grey casing, their route a yellow main road
-   with black casing, the yellow diamond on it, a red mark at the shared board. Wide roads scroll on a phone. */
-.road-graph { flex: 0 1 auto; max-width: 100%; }
-.lanes-wrap { overflow-x: auto; max-width: 100%; }
-.lanes { display: block; width: calc(var(--w) * 1px); height: auto; }
-.lanes .edge-line { stroke: var(--casing); stroke-width: 14; stroke-linecap: round; }
-.lanes .road { stroke: var(--street); stroke-width: 11; stroke-linecap: round; }
-.lanes .theirs .edge-line { stroke: var(--ink); }
-.lanes .theirs .road { stroke: var(--main); }
-.lanes .marking { display: none; }
-.lanes .junction { fill: var(--street); stroke: var(--ink); stroke-width: 2; }
-.lanes .destination { fill: var(--route); stroke: var(--ink); stroke-width: 2; }
-.lanes .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 1.5; }
-.lanes .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
-.lanes .san { fill: var(--ink); font: 600 12px var(--mono); text-anchor: middle; }
-.lanes .lane-name { fill: var(--faded); font: 400 14px var(--sans); }
-.lanes .lane-note { fill: var(--ink); font: 400 13px var(--sans); text-anchor: middle; }
-.found-by { display: grid; gap: var(--s2); max-width: 48rem; }
-.found-by p { font-size: 16px; color: var(--faded); }
-
-.roadmap { width: auto; }
-.roadmap .edge-line { stroke-width: 9; }
-.roadmap .road { stroke-width: 6; }
-.roadmap .junction { stroke: var(--ink); }
-.roadmap .destination { stroke-width: 1.5; }
-.roadmap .side, .roadmap .side-edge, .roadmap .detour, .roadmap .detour-edge { fill: none; stroke-linecap: round; }
-.roadmap .detour { stroke: var(--main); stroke-width: 8; }
-.roadmap .detour-edge { stroke: var(--route); stroke-width: 12; }
-.roadmap .side { stroke: var(--main); }
-.roadmap .side-edge { stroke: var(--ink); }
-.roadmap .hit { fill: transparent; }
-.roadmap .pin { cursor: pointer; }
-.roadmap .pin:hover .side-edge, .roadmap .pin:focus-visible .side-edge, .roadmap .pin.on .side-edge { stroke: var(--route); }
-
-.roadmap .san.small { font-size: 14px; paint-order: stroke; stroke: var(--street); stroke-width: 4px; }
-.roadmap .count { fill: var(--route); font: 900 18px var(--display); text-anchor: end; paint-order: stroke; stroke: var(--street); stroke-width: 4px; }
-/* The one motion moment: the top road reveals left to right, roads, moves and signs together. */
-.lanes.draw { animation: lane-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes lane-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@media (prefers-reduced-motion: reduce) { .lanes.draw { animation: none; } }
 
 /* Extras: a list separated by lane markings, not boxes. */
 .extras { display: grid; gap: var(--s3); padding-top: var(--s5); border-top: 1.5px solid var(--casing); }
@@ -226,9 +168,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   .big-count { font-size: 96px; }
   h2 { font-size: 34px; }
 }
-@media (min-width: 760px) {
-  .lanes:not(.roadmap) { width: calc(var(--w) * 1.35px); }
-}
+
 
  
 
@@ -298,7 +238,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .try-title { font-size: clamp(44px, 4vw, 110px); }
 .after .lede { margin-top: calc(-1 * var(--s2)); }
 .result-head { margin: 0; font: 700 clamp(30px, calc(1.92rem + 1.2vw), 64px)/1.1 var(--display); }
-.viewer .road-count { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.45 var(--sans); max-width: 60ch; }
+.viewer .road-count, .waking .road-count { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.45 var(--sans); max-width: 60ch; }
 .viewer .road-count b { color: var(--route); font-family: var(--display); font-size: 1.3em; }
 
 /* The graph: what it is in one paragraph, the query that ran, and the map of every road in. */
@@ -308,7 +248,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 @media (min-width: 1100px) { .graph { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .graph-words { display: grid; gap: var(--s4); }
 .graph h2, .extras h2 { font-size: clamp(36px, calc(2.4rem + 1.5vw), 80px); }
-.graph-words p, .extras-words p { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.5 var(--sans); max-width: 60ch; }
+.graph-words p, .extras-words p { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.5 var(--sans); max-width: 50ch; }
 /* The query as a printed listing: numbered lines straight on the paper, the numbers in the margin. No box. */
 pre.cypher {
   background: none; border: 0; padding: 0; overflow: visible; counter-reset: cy; font-size: clamp(15px, calc(0.84rem + 0.525vw), 22px); line-height: 1.75;
@@ -320,15 +260,14 @@ pre.cypher {
 .cy-note { color: var(--faded); font-style: italic; }
 .cy-param { font-weight: 700; }
 
-.roadmap .pin-dot { fill: var(--main); stroke: var(--ink); stroke-width: 2; }
-.roadmap .pin.on .pin-dot { fill: var(--route); }
 
 /* Openings you nearly know: a row each, the bar showing known boards against new ones. */
 .extras { gap: var(--s5); padding-top: var(--s6); }
 .extras-words { display: grid; gap: var(--s3); }
-.extra-list { display: grid; gap: 0; }
+/* One grid for every row (subgrid), so every bar starts and ends at the same place. */
+.extra-list { display: grid; grid-template-columns: minmax(0, 2fr) minmax(8rem, 1.2fr) max-content max-content; column-gap: var(--s4); }
 .extra-list li {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(8rem, 1.2fr) auto auto; gap: var(--s4); align-items: center;
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: var(--s4); align-items: center;
   padding: var(--s3) 0; border-top: 1px solid var(--casing);
 }
 .extra-name { display: grid; gap: 2px; min-width: 0; }
@@ -337,7 +276,11 @@ pre.cypher {
 .extra-bar .known { background: #FFF4E2; }
 .extra-bar .new { background: var(--main); }
 .extra-count { font: 400 16px var(--sans); white-space: nowrap; }
-@media (max-width: 760px) { .extra-list li { grid-template-columns: 1fr auto; } .extra-name, .extra-bar { grid-column: 1 / -1; } }
+@media (max-width: 760px) {
+  .extra-list { grid-template-columns: 1fr auto; }
+  .extra-list li { column-gap: var(--s3); row-gap: var(--s2); }
+  .extra-name, .extra-bar { grid-column: 1 / -1; }
+}
 
 .extra-name strong { font: 400 clamp(18px, calc(1rem + 0.625vw), 30px)/1.25 var(--sans); }
 .extras .pgn { font-size: clamp(14px, calc(0.72rem + 0.45vw), 20px); }
@@ -345,7 +288,6 @@ pre.cypher {
 .extra-bar { height: clamp(12px, calc(0.64rem + 0.4vw), 20px); }
 .extra-bar .known { background: var(--basalt); }
 .extra-list button { font-size: clamp(15px, calc(0.8rem + 0.5vw), 22px); }
-.metro { max-width: none; }
 .site-foot {
   align-content: end; padding-top: 30vh;
   background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 14vh, rgb(242 231 214 / 0) 38%, rgb(242 231 214 / 0.94) 60%, var(--paper) 100%);
@@ -407,7 +349,7 @@ pre.cypher {
 .viewer > button { justify-self: start; }
 .extras .added { font: 700 clamp(20px, calc(1.12rem + 0.7vw), 32px)/1.35 var(--display); }
 .extras .added a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
-.results, .results-grid, .results-main, .viewer { min-width: 0; max-width: 100%; }
+.results, .viewer { min-width: 0; max-width: 100%; }
 
 /* The road viewer: your line and the picked order as two roads into a roundabout round the shared board. */
 .roads { margin: 0; display: grid; gap: var(--s2); }
@@ -419,8 +361,6 @@ pre.cypher {
 .roads .way.theirs .road-top { stroke: var(--main); }
 .roads .centre-line { display: none; }
 .roads .island { fill: var(--paper); stroke: #E9DEC8; stroke-width: 3; }
-.roads .sign .diamond { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
-.roads .sign .diamond-mark { fill: none; stroke: var(--ink); stroke-linecap: round; }
 .roads .rome { font: 800 32px var(--display); text-anchor: middle; fill: var(--ink); }
 .roads .road-name { font: 800 28px var(--display); fill: var(--ink); }
 .roads .tag { cursor: pointer; }
@@ -445,27 +385,36 @@ pre.cypher {
 .roads .tag.on text { fill: var(--ink); }
 .roads.tall .road-name { font-size: 22px; }
 /* While Relate searches, the old answer's roads march like traffic instead of the page just fading. */
-.roads.loading .road-top { stroke-dasharray: 26 18; animation: road-march 700ms linear infinite; }
+/* Only the two roads march, never the roundabout ring. */
+.roads.loading .way .road-top { stroke-dasharray: 26 18; animation: road-march 700ms linear infinite; }
 .roads.loading .tag, .roads.loading .road-name, .roads.loading .roads-board { opacity: 0.35; transition: opacity 150ms ease; }
 @keyframes road-march { to { stroke-dashoffset: -44; } }
-@media (prefers-reduced-motion: reduce) { .roads.loading .road-top { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .roads.loading .way .road-top { animation: none; } }
 
 /* Other move orders: each row is the two orders as moves, You over Them, the moves played at another point marked. */
-.orders { display: grid; gap: var(--s3); align-content: start; }
-.orders h2 { font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
-.orders-how { font: 400 clamp(17px, calc(0.88rem + 0.55vw), 26px)/1.45 var(--sans); max-width: 46ch; }
-.orders-plan { font: 500 clamp(19px, calc(1rem + 0.6vw), 30px)/1.4 var(--sans); max-width: 40ch; }
+/* All move orders: a window over the page, in the page's own paper and ink. */
+dialog.orders {
+  width: min(60rem, calc(100vw - 32px)); max-height: min(85vh, 64rem); padding: var(--s5); box-sizing: border-box;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px;
+  box-shadow: 0 24px 60px rgb(35 30 24 / 0.28); overscroll-behavior: contain;
+}
+dialog.orders[open] { display: grid; gap: var(--s3); align-content: start; }
+dialog.orders::backdrop { background: rgb(35 30 24 / 0.45); }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.orders[open] { animation: window-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+  @keyframes window-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+}
+.orders-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.orders h2 { margin: 0; font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
+.orders .close, .stepper .step { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.orders-plan { font: 400 clamp(19px, calc(1rem + 0.6vw), 30px)/1.4 var(--sans); max-width: 46ch; margin: 0; }
 .orders-plan b { font-family: var(--display); color: var(--route); }
-.orders > button { justify-self: start; }
-/* The one thing to take away from the list: the move orders as a file for Lichess or chess.com. */
-.orders .pgn { margin-top: var(--s2); font: 600 clamp(17px, calc(0.9rem + 0.55vw), 26px) var(--sans); background: var(--main); padding: 0.55em 1em 0.45em; }
-@media (hover: hover) and (pointer: fine) { .orders .pgn:hover { background: #F6D35A; } }
 .orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
 .order { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
   text-align: left; border: 2px solid transparent; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 12px 10px; }
 .orders li:last-child .order { border-bottom: 1px solid var(--casing); }
 .order-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
-.order .by { font: 500 clamp(16px, calc(0.8rem + 0.5vw), 24px) var(--sans); }
+.order .by { font: 400 clamp(17px, calc(0.84rem + 0.5vw), 24px) var(--sans); }
 .order b { color: var(--route); font: 700 clamp(22px, calc(1.12rem + 0.7vw), 36px)/1.1 var(--display); }
 .order .who { font: 700 clamp(15px, calc(0.76rem + 0.475vw), 22px) var(--display); }
 .order .moves { font: 600 clamp(15px, calc(0.8rem + 0.5vw), 23px)/1.5 var(--mono); display: flex; flex-wrap: wrap; gap: 0 0.55em; }
@@ -480,3 +429,46 @@ pre.cypher {
 .roads.tall { grid-template-columns: 1fr; }
 .roads.tall .roads-board { max-width: 420px; }
 @media (max-width: 1100px) { .roads { grid-template-columns: 1fr; } .roads-board { max-width: 520px; } }
+
+/* Under the drawing: one move order at a time, the whole list a click away, and the download always in view. */
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.step-now { margin: 0; font: 400 clamp(19px, calc(1rem + 0.6vw), 30px)/1.3 var(--sans); min-width: 18ch; }
+.step-now b { font: 700 1.15em var(--display); color: var(--route); }
+.stepper .step:disabled { opacity: 0.35; cursor: default; }
+.stepper .all { font: 700 clamp(16px, calc(0.84rem + 0.5vw), 24px) var(--display); padding: 0.5em 0.9em 0.4em; }
+.stepper .pgn {
+  font: 700 clamp(17px, calc(0.9rem + 0.55vw), 26px) var(--display); background: var(--main);
+  border-color: #B08A1A; padding: 0.55em 1em 0.45em; box-shadow: 0 2px 6px rgb(176 138 26 / 0.3);
+}
+@media (hover: hover) and (pointer: fine) { .stepper .pgn:hover { background: #F6D35A; } }
+
+/* The query folds to its first lines; the fade says there is more. */
+.query { display: grid; gap: var(--s3); justify-items: start; min-width: 0; }
+.query:not(.open) pre.cypher {
+  max-height: 14lh; overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.cy-line { overflow-wrap: anywhere; }
+dialog.orders { scrollbar-color: var(--main) var(--paper); }
+
+/* The proof on the story's last step: the real article and forum post, each a link to the original. */
+.proof { display: flex; gap: var(--s3); align-items: flex-start; pointer-events: auto; }
+.proof a { display: grid; gap: var(--s2); flex: 1 1 0; min-width: 0; color: inherit; text-decoration: none; }
+.proof img { width: 100%; height: auto; max-height: clamp(110px, 15vh, 220px); object-fit: cover; object-position: top;
+  border-radius: 4px; box-shadow: 0 6px 18px rgb(35 30 24 / 0.25); }
+.proof span { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px) var(--sans); text-decoration: underline;
+  text-decoration-color: var(--main); text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+/* On a wide screen the proof stands to the left of the words, over the world, big enough to read. */
+@media (min-width: 1100px) {
+  .beat-note.right .proof {
+    position: absolute; top: 50%; transform: translateY(-50%); left: calc(clamp(16px, 4vw, 80px) - (100vw - 100%));
+    width: clamp(260px, 21vw, 540px); flex-direction: column; gap: var(--s4);
+  }
+  .beat-note.right .proof a { flex: none; }
+  .beat-note.right .proof img { max-height: none; }
+  .beat-note.right .proof span { color: var(--ink); background: rgb(242 231 214 / 0.9); justify-self: start; padding: 2px 8px; border-radius: 3px; }
+}
+@media (max-width: 760px) {
+  .stepper .step-now { order: -1; flex-basis: 100%; min-width: 0; }
+  .stepper .pgn { flex-basis: 100%; }
+}
