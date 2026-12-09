@@ -1,0 +1,55 @@
+// npm test: asks the real API (server/api.js, on the committed openings.rl) what the page asks, for every opening on
+// the first screen, and checks each answer. Every move order it returns is replayed with chess.js: yours and theirs
+// must end on the same board (pieces, side to move, castling rights; the README's rule for "same position").
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Chess } from "chess.js";
+import { handle } from "../server/api.js";
+
+const ask = async (path: string, body?: object) => {
+  const res = await handle(new Request(`http://local${path}`, body ? { method: "POST", body: JSON.stringify(body) } : {}));
+  return { status: res.status, body: await res.json() };
+};
+const board = (moves: string[]) => {
+  const c = new Chess();
+  for (const m of moves) c.move(m);
+  return c.fen().split(" ").slice(0, 3).join(" ");
+};
+
+// The same picks as PRESETS in src/App.tsx.
+const PRESETS = [
+  ["Queen's Gambit", "queen's gambit"],
+  ["London System", "london system"],
+  ["Sicilian Defense", "sicilian defense"],
+  ["Caro-Kann", "caro-kann"],
+  ["Italian Game", "italian game"],
+];
+
+test("health answers once the store is open", async () => {
+  const { status, body } = await ask("/api/health");
+  assert.equal(status, 200);
+  assert.ok(body.openings > 3000);
+});
+
+for (const [match, q] of PRESETS) {
+  test(`${match}: other move orders really reach the same board`, async () => {
+    const found = await ask(`/api/openings?q=${encodeURIComponent(q)}&all=1`);
+    const mine = found.body.openings.filter((o: { name: string }) => o.name.includes(match)).map((o: { id: string }) => o.id);
+    assert.ok(mine.length > 0, "no named lines");
+    const { status, body } = await ask("/api/doors", { mine });
+    assert.equal(status, 200);
+    assert.ok(body.sideRoads.length > 0, "no other move orders");
+    assert.ok(Array.isArray(body.extras)); // can be empty: no other named opening shares a Caro-Kann board past move 3
+    assert.ok(body.relate.ms >= 0 && body.relate.boards > 0);
+    for (const r of body.sideRoads) {
+      assert.ok(r.theirs.games >= 20, "a move order under 20 games");
+      assert.notDeepEqual(r.yours.moves, r.theirs.moves);
+      assert.equal(board(r.theirs.moves), board(r.yours.moves), `${r.theirs.moves.join(" ")} vs ${r.yours.moves.join(" ")}`);
+    }
+  });
+}
+
+test("bad requests get a 400 or 404, not a crash", async () => {
+  assert.equal((await ask("/api/doors", { mine: "nope" })).status, 400);
+  assert.equal((await ask("/api/nowhere")).status, 404);
+});

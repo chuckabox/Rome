@@ -23,6 +23,8 @@ On Lichess, a player who has struggled with it for years
 [asked for a tool](https://lichess.org/forum/team-l1chess-tools-users-team/suggestion-a-feature-to-play-moves-that-transpose-into-a-line-already-within-your-study)
 that shows which moves transpose back into their own study.
 
+![A Lichess forum post asking for a feature that highlights moves leading to a transposition into a line already in your study (username blurred)](submission/shots/lichess-post.png)
+
 Rome is for club players building an opening repertoire. Pick the openings you play and it finds every other move
 order real players used to get into them, most played first, so you can learn those before a game.
 
@@ -78,8 +80,17 @@ WHERE NOT prev.key IN myKeys AND mv.games >= 20
 `queries/extras.cypher` finds the openings you nearly know: named openings outside yours that pass through the most
 of your boards. Every number and move on the page comes from these two queries. There's no AI in it.
 
-Michael Hunger's ideas list has "your chess games as a move-DAG". Rome takes that graph and asks a narrower
-question: where does your repertoire have doors you didn't know about?
+Rome grew out of a line in Michael Hunger's [ideas list for this event](https://github.com/jexp/relate-ideas):
+"your chess games as a move-DAG". It's a good read. Rome takes that graph and asks a narrower question: where do
+other players' move orders merge into the openings you play? Only the merges answer it, so it only works as a graph.
+
+```mermaid
+flowchart LR
+  page["Page (React, three.js)<br/>Render static site"] -- "POST /api/doors<br/>your opening ids" --> api["server/api.js<br/>Node, Docker on Render"]
+  api -- "queries/side-roads.cypher<br/>queries/extras.cypher" --> relate["Relate by Neo4j<br/>@relate/relate, read-only"]
+  relate --> file[("openings.rl<br/>one committed file")]
+  build["npm run graph<br/>scripts/build-graph.ts"] -. "writes, once" .-> file
+```
 
 ## Setup and run
 
@@ -92,6 +103,29 @@ npm start
 ```
 
 Then open http://localhost:3000. `npm run dev` runs the same thing with hot reload.
+
+To check it works without a browser, run `npm test`. It asks the API what the page asks for each of the five
+openings on the first screen, and replays every move order it gets back with chess.js to check that yours and
+theirs really end on the same board. It also checks that bad requests get an error instead of a crash.
+
+### Query the graph yourself
+
+`openings.rl` is an ordinary Relate store, so you can open it and run your own Cypher. This prints every other move
+order into the openings whose names contain what you type, with the openings you nearly know:
+
+```
+node scripts/doors.ts "French Defense"
+node scripts/doors.ts "Queen's Gambit Declined" "Slav Defense"
+```
+
+Or open it in a few lines of Node (save this as `try.mjs` in the repo folder, then `node try.mjs`):
+
+```js
+import { createRequire } from "node:module";
+const { Database } = createRequire(import.meta.url)("@relate/relate");
+const conn = Database.open("openings.rl", { readOnly: true }).connect();
+console.log(conn.query("MATCH (p:Position)<-[m:MOVE]-() RETURN m.san AS move, m.games AS games ORDER BY games DESC LIMIT 5").rows);
+```
 
 To rebuild the graph from scratch, `npm run graph`. It downloads the games slice (about 100 MB) and rewrites
 `openings.rl` and `src/sample.json`. You don't need to: the built store is committed.
