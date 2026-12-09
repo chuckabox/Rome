@@ -207,7 +207,7 @@ export function App() {
                       <a href="#graph">See the query it ran</a></p>
                   </>)}
                   <p className="flow-how">The pale road is your own line and the yellow road is another order real players used.
-                    Both end at the same board in the middle. Click a move on either road to see the board at that point.</p>
+                    Both end at the same board, shown on the right. Click a move on either road to see the board at that point.</p>
                   <Roads key={mine.join()} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} loading={asking} />
                 </section>
               </div>

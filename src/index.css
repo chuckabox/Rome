@@ -449,7 +449,7 @@ pre.cypher {
 .roads.tall .road-name { font-size: 22px; }
 /* While Relate searches, the old answer's roads march like traffic instead of the page just fading. */
 .roads.loading .road-top { stroke-dasharray: 26 18; animation: road-march 700ms linear infinite; }
-.roads.loading .tag, .roads.loading .road-name, .roads.loading svg svg { opacity: 0.35; transition: opacity 150ms ease; }
+.roads.loading .tag, .roads.loading .road-name, .roads.loading .roads-board { opacity: 0.35; transition: opacity 150ms ease; }
 @keyframes road-march { to { stroke-dashoffset: -44; } }
 @media (prefers-reduced-motion: reduce) { .roads.loading .road-top { animation: none; } }
 
@@ -467,3 +467,11 @@ pre.cypher {
 .order .moved { background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }
 .order[aria-pressed="true"] { background: var(--street); border: 2px solid var(--ink); }
 @media (hover: hover) and (pointer: fine) { .order:hover { background: var(--street); } }
+/* The board stands on its own beside the roads, big enough to read its letters and numbers. */
+.roads { grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 520px); gap: var(--s5); align-items: center; }
+.roads-board { display: grid; gap: var(--s3); }
+.roads-board .board { width: 100%; height: auto; }
+.roads-board figcaption { font: 400 clamp(18px, 1.15vw, 28px)/1.45 var(--sans); }
+.roads.tall { grid-template-columns: 1fr; }
+.roads.tall .roads-board { max-width: 420px; }
+@media (max-width: 1100px) { .roads { grid-template-columns: 1fr; } .roads-board { max-width: 520px; } }

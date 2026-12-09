@@ -8,7 +8,6 @@ import { moveLabel } from "./Lanes.tsx";
 
 const W = 1000, H = 500, CY = 230, START = 36;
 const RX = 800, RR = 150; // roundabout centre x and the radius of its road
-const BOARD = 176;
 const TRUNK_STEP = 92;
 
 
@@ -92,7 +91,7 @@ function RoadPair({ yours, theirs, flip = false, loading = false, more = [], onM
 
   const fen = shown ? positions[shown][step[shown]] : positions.yours.at(-1)!;
   const arrived = shown === null || step[shown] === lanes[shown].length;
-  const caption = arrived ? "" : `After ${lanes[shown!].slice(0, step[shown!]).map(moveLabel).join(" ") || "nothing yet"}`;
+  const caption = arrived ? "" : `${shown === "yours" ? "Your line" : "Their road"}, after ${lanes[shown!].slice(0, step[shown!]).map(moveLabel).join(" ") || "nothing yet"}`;
 
   return (
     <figure className={`roads${tall ? " tall" : ""}${loading ? " loading" : ""}`}>
@@ -120,18 +119,13 @@ function RoadPair({ yours, theirs, flip = false, loading = false, more = [], onM
             <path className="centre-line" d={d[lane]} />
           </g>
         ))}
-        <g transform={up(RX, CY)}>
-          <svg x={RX - BOARD / 2} y={CY - BOARD / 2} width={BOARD} height={BOARD} viewBox="0 0 8 8">
-            <Board fen={fen} flip={flip} size={8} />
-          </svg>
-        </g>
+        {/* The board itself sits big beside the drawing, so its letters and numbers can be read. */}
+        <text className="rome" x={RX} y={CY + 11} transform={up(RX, CY)}>Same board</text>
         {/* Road names sit outside the roads; on a phone, inside the loop between them. */}
         <text className="road-name" x={forkX + (tall ? 330 : 180)} y={tall ? CY - 95 : CY - 170} transform={up(forkX + 330, CY - 95)}>Your line</text>
         <text className="road-name" x={forkX + (tall ? 330 : 180)} y={tall ? CY + 95 : CY + 205} transform={up(forkX + 330, CY + 95)}>
           Their road
         </text>
-        <text className="rome" x={tall ? RX : RX} y={tall ? CY : CY - RR - 26}
-          transform={tall ? `rotate(-90 ${RX} ${CY}) translate(0 ${RR + 44})` : undefined}>{caption}</text>
         {stops && (["yours", "theirs"] as const).map((lane) => {
           const el = refs[lane].current!;
           return lanes[lane].map((m, i) => {
@@ -156,7 +150,10 @@ function RoadPair({ yours, theirs, flip = false, loading = false, more = [], onM
         })}
         </g>
       </svg>
-      <figcaption className="visually-hidden" aria-live="polite">{caption || "Both roads reach the same board"}</figcaption>
+      <div className="roads-board">
+        <Board fen={fen} flip={flip} />
+        <figcaption aria-live="polite">{caption || "Both roads end on this board."}</figcaption>
+      </div>
     </figure>
   );
 }
