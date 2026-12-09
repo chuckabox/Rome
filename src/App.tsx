@@ -150,23 +150,25 @@ export function App() {
       <section className="hero-full" id="top">
         <h1 className="sign"><span>Rome</span></h1>
         <p className="saying"><span>All roads lead to Rome.</span> <span>We show you the ones you didn't take.</span></p>
+        <p className="for-who">For chess players learning their openings: see every other way into the ones you play.</p>
       </section>
       {/* How it works, told in three steps while the camera follows the two pieces in. Every move and count is the
           sample road the graph found (src/sample.json), or the top road of the opening you pick. */}
       <section className="dive" id="story" aria-label="How it works">
         <div className="beat"><div className="beat-note">
-          <p className="beat-lead">Chess players learn an opening as moves in one order.</p>
+          <p className="beat-lead">In chess, the first moves of a game are called the opening. Players memorise a few, move by move.</p>
           <p className="beat-moves yours">{line(story.yours.moves)}</p>
-          <p className="beat-text">This is a {storyFam} line. If you play it, you know what to do on every board along the way.</p>
+          <p className="beat-text">This one is the {storyFam}.</p>
         </div></div>
         <div className="beat"><div className="beat-note">
+          <p className="beat-lead">The same moves in a different order can end on exactly the same board.</p>
           <p className="big-count">{story.theirs.games.toLocaleString("en-AU")}</p>
-          <p className="beat-text">club games on Lichess got to the exact same board with the moves in another order:</p>
+          <p className="beat-text">club games on Lichess did that:</p>
           <p className="beat-moves theirs">{line(story.theirs.moves)}</p>
         </div></div>
         <div className="beat"><div className="beat-note right">
-          <p className="beat-lead">So you can be in your own opening and not know it.</p>
-          <p className="beat-text">We find every other order real players use into your openings, so you can learn them first.</p>
+          <p className="beat-lead">If you've only learned one order, you might not recognise your own opening when it turns up.</p>
+          <p className="beat-text">Rome lists every other order real players use, most common first, so you know which ones to study.</p>
         </div></div>
       </section>
     <main className="after" id="try">
