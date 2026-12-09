@@ -180,7 +180,7 @@ export function App() {
         <div className="beat"><div className="beat-note">
           <p className="beat-lead">In chess, the first moves of a game are called the opening. Players memorise a few, move by move.</p>
           <p className="beat-moves yours">{line(story.yours.moves)}</p>
-          <p className="beat-text">This one is the {storyFam}.</p>
+          <p className="beat-text">This one is the {storyFam}{storyFam === "Queen's Gambit" && ", the opening the Netflix show is named after"}.</p>
         </div></div>
         <div className="beat"><div className="beat-note centre">
           <p className="beat-lead">The same moves in a different order can end on exactly the same board.</p>
