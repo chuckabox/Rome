@@ -12,6 +12,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
   // What the last click did, said right here, so nobody has to scroll up to find out.
   const [added, setAdded] = useState<{ name: string; before: number } | null>(null);
   const more = added ? roads - added.before : 0;
+  const [all, setAll] = useState(false);
   return (
     <section className="extras" aria-labelledby="extras-title">
       <div className="extras-words">
@@ -31,7 +32,8 @@ export function Extras({ extras, cypher, mine, add, roads }: {
       {extras.length === 0 ? (
         <p>None: no other named opening shares boards with these lines.</p>
       ) : (
-        <ol className="extra-list">
+        <>
+        <ol className={all ? "extra-list open" : "extra-list"} id="extra-list">
           {extras.map((e) => {
             const total = e.shared + e.toLearn;
             return (
@@ -57,6 +59,11 @@ export function Extras({ extras, cypher, mine, add, roads }: {
             );
           })}
         </ol>
+        {extras.length > 4 && (
+          <button className="act more" aria-expanded={all} aria-controls="extra-list" onClick={() => setAll(!all)}>
+            {all ? "Show fewer" : `Show all ${extras.length}`}</button>
+        )}
+        </>
       )}
     </section>
   );

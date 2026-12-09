@@ -190,10 +190,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 /* How it works: three steps over the dive, one per screen, each on a haze wash fixed to the screen (so it has no
    edge) that fades in and out with its own step. */
 .dive { position: relative; z-index: 1; pointer-events: none; }
-.beat { height: 150vh; }
+.beat { min-height: 150vh; display: grid; align-items: center; }
 .beat-text a { pointer-events: auto; color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
 .beat-note {
-  position: sticky; top: 0; min-height: 100vh; box-sizing: border-box; display: grid; align-content: center; gap: var(--s3);
+  position: relative; box-sizing: border-box; display: grid; align-content: center; gap: var(--s3);
   padding: var(--s7) var(--s5) var(--s7) clamp(16px, 4vw, 80px); max-width: min(46vw, 60rem);
 }
 .beat-note::before {
@@ -202,18 +202,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 }
 .beat-lead { font: 700 clamp(36px, 3.6vw, 100px)/1.08 var(--display); text-wrap: balance; }
 .beat-text { font: 400 clamp(22px, calc(1.52rem + 0.95vw), 50px)/1.3 var(--sans); max-width: 26ch; }
-/* The moves as an inscription on a Roman tablet with dovetail handles (a tabula ansata): travertine for your line,
-   the accent stone for their road. */
-.beat-moves {
-  position: relative; justify-self: start; margin-inline: 0.85em; padding: 0.4em 0.75em 0.3em; border-radius: 2px;
-  font: 400 clamp(26px, calc(1.8rem + 1.2vw), 64px)/1.15 var(--sans); letter-spacing: 0.03em; word-spacing: 0.22em;
-  filter: drop-shadow(0 3px 6px rgb(35 30 24 / 0.25));
-}
-.beat-moves::before, .beat-moves::after { content: ""; position: absolute; top: 0; bottom: 0; width: 0.85em; background: inherit; }
-.beat-moves::before { right: 100%; clip-path: polygon(0 10%, 100% 30%, 100% 70%, 0 90%); }
-.beat-moves::after { left: 100%; clip-path: polygon(0 30%, 100% 10%, 100% 90%, 0 70%); }
-.beat-moves.yours { background: #FFF4E2; box-shadow: inset 0 0 0 6px #FFF4E2, inset 0 0 0 7.5px var(--casing); }
-.beat-moves.theirs { background: var(--main); color: var(--on-main); box-shadow: inset 0 0 0 6px var(--main), inset 0 0 0 7.5px rgb(255 244 226 / 0.55); }
 .beat-note .big-count { margin: 0; font-size: clamp(120px, 13vw, 380px); font-weight: 700; letter-spacing: 0.02em; line-height: 0.9; }
 @supports (animation-timeline: view()) {
   .beat { view-timeline: --beat block; }
@@ -404,7 +392,14 @@ dialog.window::backdrop { background: rgb(35 30 24 / 0.45); }
 }
 .window-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 .window h2 { margin: 0; font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
-.window .close, .stepper .step { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.window .close, .stepper .step {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 6px;
+  background: var(--street); border: 1.5px solid var(--casing); box-shadow: 0 2px 6px rgb(120 96 60 / 0.18);
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .window .close:hover, .stepper .step:not(:disabled):hover { background: #fff; box-shadow: 0 6px 14px rgb(120 96 60 / 0.22); transform: translateY(-2px); }
+}
 .orders-plan { font: 400 clamp(19px, calc(1rem + 0.6vw), 30px)/1.4 var(--sans); max-width: 46ch; margin: 0; }
 .orders-plan b { font-family: var(--display); color: var(--route); }
 .orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -431,7 +426,7 @@ dialog.window { scrollbar-color: var(--main) var(--paper); }
 
 /* Step two sits in the middle: the count is the story's turn, so it gets the centre of the screen. */
 .beat-note.centre { margin-inline: auto; max-width: min(60vw, 70rem); justify-items: center; text-align: center; padding-inline: var(--s5); }
-.beat-note.centre .beat-moves { justify-self: center; }
+.beat-note.centre .tablet { justify-self: center; }
 .beat-note.centre .beat-text { max-width: none; }
 .beat-note.centre::before { background: radial-gradient(ellipse 50% 70% at 50% 50%, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.78) 55%, rgb(242 231 214 / 0) 100%); }
 @media (max-width: 700px) { .beat-note.centre { max-width: none; } .beat-note.centre::before { background: rgb(242 231 214 / 0.82); } }
@@ -442,17 +437,17 @@ dialog.window { scrollbar-color: var(--main) var(--paper); }
 .beat-note.both > :not(.aside) { max-width: min(44vw, 60rem); }
 .beat-note.both::before {
   background: linear-gradient(90deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 30%, rgb(242 231 214 / 0) 50%,
-    rgb(242 231 214 / 0) 64%, rgb(242 231 214 / 0.8) 80%, rgb(242 231 214 / 0.94) 100%);
+    rgb(242 231 214 / 0) 58%, rgb(242 231 214 / 0.86) 70%, rgb(242 231 214 / 0.94) 100%);
 }
 .aside { margin: 0; display: grid; gap: var(--s4); pointer-events: auto; }
 .aside img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 8px 24px rgb(35 30 24 / 0.28); }
 .aside a { display: grid; gap: var(--s2); color: inherit; text-decoration: none; }
 .aside figcaption, .aside span { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 26px)/1.35 var(--sans); color: var(--ink); }
 .aside a span { text-decoration: underline; text-decoration-color: var(--main); text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
-figure.aside { width: clamp(200px, 17vw, 360px); }
-.aside.proof { width: clamp(260px, 22vw, 560px); }
+figure.aside { width: clamp(240px, 19vw, 480px); }
+.aside.proof { width: clamp(320px, 28vw, 760px); }
 @media (min-width: 1100px) {
-  .beat-note.both .aside { position: absolute; top: 50%; right: clamp(16px, 4vw, 80px); transform: translateY(-50%); }
+  .beat-note.both .aside { position: absolute; top: 50%; right: clamp(24px, 7vw, 180px); transform: translateY(-50%); }
 }
 @media (max-width: 1099px) {
   .aside.proof { width: auto; grid-template-columns: 1fr 1fr; gap: var(--s3); }
@@ -462,16 +457,16 @@ figure.aside { width: clamp(200px, 17vw, 360px); }
 }
 
 /* Try it, the answer: the sentence on the left, what Relate did on the right. */
-.result-top { display: grid; gap: var(--s4) var(--s6); align-items: end; }
+.result-top { display: grid; gap: var(--s4) var(--s6); align-items: start; }
 .result-words { display: grid; gap: var(--s3); }
 @media (min-width: 1100px) { .result-top { grid-template-columns: minmax(0, 1fr) auto; } }
-.stats { display: grid; gap: var(--s2); justify-items: start; }
+.stats { display: grid; gap: var(--s3); justify-items: start; }
 .stats-title { font: 700 clamp(18px, calc(0.9rem + 0.55vw), 28px)/1.2 var(--display); }
-.stats dl { margin: 0; display: flex; flex-wrap: wrap; gap: var(--s2) clamp(24px, 3vw, 64px); }
-.stats dl div { display: grid; }
-.stats dd { order: -1; margin: 0; font: 700 clamp(34px, calc(1.6rem + 2vw), 84px)/1 var(--display); font-variant-numeric: tabular-nums; }
-.stats dd.time { color: var(--route); }
-.stats dt { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.3 var(--sans); }
+.stats-lines { display: grid; grid-template-columns: max-content auto; column-gap: 0.4em; align-items: baseline; }
+.stats-lines p { display: contents; }
+.stats-lines b { justify-self: end; font: 700 clamp(30px, calc(1.3rem + 1.7vw), 72px)/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.stats-lines b.time { color: var(--route); }
+.stats-lines span { font: 400 clamp(17px, calc(0.86rem + 0.5vw), 26px)/1.2 var(--sans); }
 .stats-note { font: 400 clamp(16px, calc(0.84rem + 0.5vw), 24px)/1.4 var(--sans); }
 .stats-note a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
 
@@ -486,11 +481,11 @@ figure.aside { width: clamp(200px, 17vw, 360px); }
 .roads.tall > figcaption { justify-self: center; width: auto; }
 .stepper { display: flex; align-items: center; gap: var(--s2); }
 .step-count { min-width: 6.5ch; text-align: center; font: 700 max(17px, 1.55cqw)/1 var(--display); font-variant-numeric: tabular-nums; }
-.stepper .step { width: max(36px, 2.9cqw); height: max(36px, 2.9cqw); }
-.stepper .step:disabled { opacity: 0.35; cursor: default; }
+.stepper .step { width: max(40px, 3.2cqw); height: max(40px, 3.2cqw); }
+.stepper .step:disabled { opacity: 0.4; box-shadow: none; cursor: default; }
 .step-now { margin: 0; font: 400 max(17px, 1.55cqw)/1.3 var(--sans); }
 .step-now b { font: 700 1.1em var(--display); color: var(--route); }
-.actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); margin-top: var(--s4); }
 
 /* Buttons: plaques like the picks. The one that does the most (the download, Show my move orders) takes the accent. */
 button.act {
@@ -521,3 +516,38 @@ dialog.own > .act.main { justify-self: start; }
 .extra-name .played b { font: 700 1.05em var(--display); color: var(--route); }
 .window .picker, .window .picker label, .window .picker legend, .window .status, .window input[type="search"] { font-size: clamp(18px, calc(0.9rem + 0.4vw), 24px); }
 .window input[type="search"] { width: 100%; box-sizing: border-box; }
+
+/* The moves as a Roman inscription (after the tabula ansata in Dijon's archaeological museum): one travertine slab,
+   a sunken panel with a moulded edge, a dovetail handle cut into each end, the moves cut in. Your line is cut in dark;
+   their road is painted red, as Roman letters were. */
+.tablet {
+  --stone: #EEE2CA; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.22' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.33 0 0 0 0 0.2 0 0 0 0.55 -0.12'/%3E%3C/filter%3E%3Crect width='240' height='120' filter='url(%23t)'/%3E%3C/svg%3E");
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 60' preserveAspectRatio='none'%3E%3Cpath d='M40 0 L2 30 L40 60 Z' fill='%23B79F7A' fill-opacity='0.35'/%3E%3Cpath d='M40 0 L2 30' stroke='%236E5A3E' stroke-opacity='0.7' stroke-width='2.4' fill='none'/%3E%3Cpath d='M2 30 L40 60' stroke='%23FFF8EA' stroke-width='2.4' fill='none'/%3E%3C/svg%3E");
+  position: relative; justify-self: start; margin: 0; padding: 0.24em 1.05em;
+  font: 400 clamp(26px, calc(1.8rem + 1.2vw), 64px)/1.15 var(--sans);
+  background: var(--grain), linear-gradient(180deg, #F4EBD8, var(--stone) 55%, #E2D3B6); border-radius: 3px;
+  box-shadow: 0 10px 22px -6px rgb(35 30 24 / 0.45), 0 2px 4px rgb(35 30 24 / 0.2),
+    inset 0 2px 0 rgb(255 250 240 / 0.8), inset 0 -3px 0 rgb(120 96 60 / 0.25);
+}
+/* The dovetails: a triangle cut into each end of the slab, its broad side against the panel. */
+.tablet::before, .tablet::after {
+  content: ""; position: absolute; top: 0.24em; bottom: 0.24em; width: 0.74em; background: var(--notch) center / 100% 100% no-repeat;
+}
+.tablet::before { left: 0.16em; }
+.tablet::after { right: 0.16em; transform: scaleX(-1); }
+.tablet-field {
+  display: block; padding: 0.32em 0.7em 0.22em; border-radius: 1px;
+  letter-spacing: 0.04em; word-spacing: 0.12em;
+  color: #3A2E21; text-shadow: 0 1.5px 0 rgb(255 250 240 / 0.85), 0 -1px 0 rgb(60 45 25 / 0.35);
+  /* sunken: shadow inside along the top and left, light along the bottom and right, then a raised moulding round it */
+  box-shadow: inset 3px 4px 6px -2px rgb(90 70 40 / 0.4), inset -2px -2px 0 rgb(255 250 240 / 0.7),
+    0 0 0 2px rgb(120 96 60 / 0.35), 0 0 0 5px rgb(255 250 240 / 0.45), 0 0 0 6.5px rgb(120 96 60 / 0.3);
+}
+.tablet.theirs .tablet-field { color: var(--main); }
+@media (max-width: 520px) { .tablet { font-size: 22px; } }
+
+.road-note { font: 400 max(15px, 1.3cqw)/1.3 var(--sans); }
+
+/* Openings you nearly know: the first four, the rest a click away. */
+.extra-list:not(.open) li:nth-child(n+5) { display: none; }
+.extras .more { justify-self: center; }

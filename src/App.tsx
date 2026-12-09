@@ -46,6 +46,13 @@ function downloadPgn(roads: SideRoad[], fam: string, side: Side) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// The moves as a Roman inscription: a stone tablet with a sunken panel and a dovetail handle cut into each end (a
+// tabula ansata, after the dedication in Dijon's archaeological museum), the moves cut in and divided by interpuncts.
+// Your line is cut in dark, their road painted red, as Roman letters were.
+const Tablet = ({ moves, tone }: { moves: string[]; tone: "yours" | "theirs" }) => (
+  <p className={`tablet ${tone}`}><span className="tablet-field">{moves.map(moveLabel).join(" · ")}</span></p>
+);
+
 // Drawn icons for the stepper and the list window, in the page's ink.
 const Chevron = ({ left = false }: { left?: boolean }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={left ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -144,7 +151,6 @@ export function App() {
   const preview = sample.preview as SideRoad; // the Queen's Gambit's top side road, shown until the graph answers
   const roads = doors && mine.length > 0 ? doors.sideRoads.length : null;
   const story = road ?? preview;
-  const line = (moves: string[]) => moves.map(moveLabel).join(" ");
   // Where a road comes from, in plain words: the opening family its last outside position belongs to.
   const fam = (name: string) => name.split(":")[0];
   const yourFam = answered.fam ?? (road ? fam(road.yours.opening.name) : "");
@@ -180,11 +186,11 @@ export function App() {
       <section className="dive" id="story" aria-label="How it works">
         <div className="beat"><div className="beat-note both">
           <p className="beat-lead">In chess, the first moves of a game are called the opening. Players memorise a few, move by move.</p>
-          <p className="beat-moves yours">{line(story.yours.moves)}</p>
+          <Tablet moves={story.yours.moves} tone="yours" />
           <p className="beat-text">This one is the {storyFam}{storyFam === "Queen's Gambit" && ", the opening the Netflix show is named after"}.</p>
           {storyFam === "Queen's Gambit" && (
             <figure className="aside">
-              <img src="/story/queens-gambit-poster.png" width="250" height="370" alt="The poster for The Queen's Gambit, the Netflix series" />
+              <img src="/story/queens-gambit-poster.jpg" width="780" height="1170" alt="The poster for The Queen's Gambit, the Netflix series" />
               <figcaption>The Queen's Gambit, Netflix, 2020</figcaption>
             </figure>
           )}
@@ -193,7 +199,7 @@ export function App() {
           <p className="beat-lead">The same moves in a different order can end on exactly the same board.</p>
           <p className="big-count">{story.theirs.games.toLocaleString("en-AU")}</p>
           <p className="beat-text">club games on Lichess did that:</p>
-          <p className="beat-moves theirs">{line(story.theirs.moves)}</p>
+          <Tablet moves={story.theirs.moves} tone="theirs" />
         </div></div>
         <div className="beat"><div className="beat-note both">
           <p className="beat-lead">If you've only learned one order, you might not recognise your own opening when it turns up.</p>
@@ -258,16 +264,17 @@ export function App() {
                 {doors.relate && (
                   <div className="stats" aria-label="What Relate searched">
                     <p className="stats-title">Relate by Neo4j searched</p>
-                    <dl>
-                      <div><dt>boards</dt><dd>{doors.relate.boards.toLocaleString("en-AU")}</dd></div>
-                      <div><dt>moves</dt><dd>{doors.relate.moves.toLocaleString("en-AU")}</dd></div>
-                      <div><dt>to find them</dt><dd className="time">{doors.relate.ms} ms</dd></div>
-                    </dl>
+                    <div className="stats-lines">
+                      <p><b>{doors.relate.boards.toLocaleString("en-AU")}</b> <span>boards</span></p>
+                      <p><b>{doors.relate.moves.toLocaleString("en-AU")}</b> <span>moves</span></p>
+                      <p><b className="time">{doors.relate.ms.toLocaleString("en-AU")} ms</b> <span>to find them</span></p>
+                    </div>
                     <p className="stats-note">All in one file, <code>openings.rl</code>. <a href="#graph">See the query it ran</a></p>
                   </div>
                 )}
               </div>
               <Roads key={mine.join()} yours={road!.yours.moves} theirs={road!.theirs.moves} flip={flip} loading={asking}
+                yourName={road!.yours.opening.name}
                 stepper={<>
                   {n > 1 && (
                     <div className="stepper" role="group" aria-label="Move orders">

@@ -20,12 +20,13 @@ const fens = (moves: string[]) => {
 
 type Lane = "yours" | "theirs";
 // stepper: the controls for the move order on show, set under the name of their road.
-type Props = { yours: string[]; theirs: string[]; flip?: boolean; loading?: boolean; stepper?: ReactNode };
+// yourName: the named line yours belongs to; it goes on past the board where the roads meet, so the label says so.
+type Props = { yours: string[]; theirs: string[]; flip?: boolean; loading?: boolean; stepper?: ReactNode; yourName?: string };
 
 // The junctions and the picked step are measured for one pair of roads, so a new pair starts fresh.
 export const Roads = (p: Props) => <RoadPair key={`${p.yours.join()}|${p.theirs.join()}`} {...p} />;
 
-function RoadPair({ yours, theirs, flip = false, loading = false, stepper }: Props) {
+function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourName }: Props) {
   // Moves both roads share at the start are one road.
   let k = 0;
   while (k < yours.length - 1 && k < theirs.length - 1 && yours[k] === theirs[k]) k++;
@@ -128,7 +129,9 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper }: Pro
         </g>
       </svg>
       {!tall && <>
-        <p className="road-label" style={at(forkX + 150, CY - SPLIT - 78)}>Your line</p>
+        <div className="road-label" style={at(forkX + 150, CY - SPLIT - (yourName ? 112 : 78))}>
+          <p>Your line</p>{yourName && <p className="road-note">{yourName}, drawn up to the board both roads reach</p>}
+        </div>
         <div className="road-label theirs" style={at(forkX + 150, CY + SPLIT + 36)}><p>Their road</p>{stepper}</div>
       </>}
       <figcaption aria-live="polite">{caption}</figcaption>
