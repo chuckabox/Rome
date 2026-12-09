@@ -249,6 +249,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
    edge) that fades in and out with its own step. */
 .dive { position: relative; z-index: 1; pointer-events: none; }
 .beat { height: 150vh; }
+.beat-text a { pointer-events: auto; color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
 .beat-note {
   position: sticky; top: 0; min-height: 100vh; box-sizing: border-box; display: grid; align-content: center; gap: var(--s3);
   padding: var(--s7) var(--s5) var(--s7) clamp(16px, 4vw, 80px); max-width: min(46vw, 60rem);
@@ -351,7 +352,7 @@ pre.cypher {
 }
 
 /* The last step sits on the right, so the Colosseum and its board stay in view on the left. */
-.beat-note.right { margin-left: auto; max-width: min(36vw, 50rem); padding-left: var(--s5); padding-right: clamp(16px, 4vw, 80px); }
+.beat-note.right { margin-left: auto; max-width: min(44vw, 60rem); padding-left: var(--s5); padding-right: clamp(16px, 4vw, 80px); }
 .beat-note.right::before { background: linear-gradient(270deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%); }
 @media (max-width: 700px) { .beat-note.right::before { background: rgb(242 231 214 / 0.82); } }
 
@@ -453,6 +454,12 @@ pre.cypher {
 .orders { display: grid; gap: var(--s3); align-content: start; }
 .orders h2 { font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
 .orders-how { font: 400 clamp(17px, calc(0.88rem + 0.55vw), 26px)/1.45 var(--sans); max-width: 46ch; }
+.orders-plan { font: 500 clamp(19px, calc(1rem + 0.6vw), 30px)/1.4 var(--sans); max-width: 40ch; }
+.orders-plan b { font-family: var(--display); color: var(--route); }
+.orders > button { justify-self: start; }
+/* The one thing to take away from the list: the move orders as a file for Lichess or chess.com. */
+.orders .pgn { margin-top: var(--s2); font: 600 clamp(17px, calc(0.9rem + 0.55vw), 26px) var(--sans); background: var(--main); padding: 0.55em 1em 0.45em; }
+@media (hover: hover) and (pointer: fine) { .orders .pgn:hover { background: #F6D35A; } }
 .orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
 .order { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
   text-align: left; border: 2px solid transparent; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 12px 10px; }

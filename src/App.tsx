@@ -31,6 +31,23 @@ function Moves({ moves, other }: { moves: string[]; other: string[] }) {
   return <span className="moves">{moves.map((m, i) => <span key={i} className={m === other[i] ? undefined : "moved"}>{moveLabel(m, i)}</span>)}</span>;
 }
 
+// The move orders as a PGN file, one game each, most played first. A Lichess study imports it as chapters; a
+// chess.com Analysis board lists them under Games (checked by hand). Only the first 20: a Lichess study takes at most 20 games per import.
+const PGN_MAX = 20;
+function downloadPgn(roads: SideRoad[], fam: string) {
+  const sans = (m: string[]) => m.map((x, i) => (i % 2 ? x : `${i / 2 + 1}. ${x}`)).join(" ");
+  const text = roads.slice(0, PGN_MAX).map((r, i) => [
+    `[Event "${i + 1}. Another move order into your ${fam}"]`, `[Site "https://rome-ix1r.onrender.com"]`,
+    `[White "?"]`, `[Black "?"]`, `[Result "*"]`, "",
+    `${sans(r.theirs.moves)} {${r.theirs.games} club games on Lichess played this order. It ends on the same board as your line ${sans(r.yours.moves)}} *`,
+  ].join("\n")).join("\n\n") + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/x-chess-pgn" }));
+  a.download = `rome-${fam.toLowerCase().replace(/[^a-z]+/g, "-")}.pgn`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 export function App() {
   const [awake, setAwake] = useState(false);
   const [status, setStatus] = useState<WakeStatus>("waking");
@@ -163,7 +180,8 @@ export function App() {
         </div></div>
         <div className="beat"><div className="beat-note right">
           <p className="beat-lead">If you've only learned one order, you might not recognise your own opening when it turns up.</p>
-          <p className="beat-text">Rome lists every other order real players use, most common first, so you know which ones to study.</p>
+          <p className="beat-text">It's a known trick: <a href="https://www.chess.com/article/view/bamboozle-with-chess-transpositions">chess.com
+            has a whole article on it</a>. Rome lists every other order real players use, most common first, so you know which ones to study.</p>
         </div></div>
       </section>
     <main className="after" id="try">
@@ -215,6 +233,12 @@ export function App() {
               {doors.sideRoads.length > 1 && (
                 <aside className="orders" aria-labelledby="orders-title">
                   <h2 id="orders-title">Other move orders</h2>
+                  {doors.sideRoads.length > 3 && (() => {
+                    const all = doors.sideRoads.reduce((n, r) => n + r.theirs.games, 0);
+                    const top = doors.sideRoads.slice(0, 3).reduce((n, r) => n + r.theirs.games, 0);
+                    return <p className="orders-plan">Start with the top three. Between them they cover <b>{top.toLocaleString("en-AU")}</b> of
+                      the {all.toLocaleString("en-AU")} club games that reached your {yourFam} by another order.</p>;
+                  })()}
                   <p className="orders-how">Most played first. Click one to draw it on the roads. Yellow marks the moves played in a different order from yours.</p>
                   <ol>
                     {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
@@ -232,6 +256,10 @@ export function App() {
                       {showAll ? "Show the 8 most played" : `Show all ${doors.sideRoads.length}`}
                     </button>
                   )}
+                  <button className="pgn" onClick={() => downloadPgn(doors.sideRoads, yourFam)}>
+                    Download {doors.sideRoads.length > PGN_MAX ? `the ${PGN_MAX} most played` : "them"} as a PGN file</button>
+                  <p className="orders-how">Import it into a Lichess study, where each move order becomes a chapter, or upload it
+                    to the chess.com Analysis board, which lists each one under Games.</p>
                 </aside>
               )}
             </div>

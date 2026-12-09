@@ -16,6 +16,13 @@ Chess players learn an opening as moves in one order. Our sample player plays th
 1.d4 c6 2.c4 d5. Same board, moves in another order. If you only studied your order, it's easy to be sitting in
 your own opening and not notice.
 
+Players know this one. Chess.com has [an article on using transpositions](https://www.chess.com/article/view/bamboozle-with-chess-transpositions)
+to lead an opponent into positions they don't know well, built from the most common ones in its own games, and
+[another](https://www.chess.com/article/view/transpositions) on how much it hurts when you don't understand them.
+On Lichess, a player who has struggled with it for years
+[asked for a tool](https://lichess.org/forum/team-l1chess-tools-users-team/suggestion-a-feature-to-play-moves-that-transpose-into-a-line-already-within-your-study)
+that shows which moves transpose back into their own study.
+
 Rome is for club players building an opening repertoire. Pick the openings you play and it finds every other move
 order real players used to get into them, most played first, so you can learn those before a game.
 
@@ -25,11 +32,15 @@ order real players used to get into them, most played first, so you can learn th
 2. **Try this first:** under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
    <!--claim:sampleLines-->276<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
-3. The road drawing shows your moves on top and the other order below, both running into one board. Click any move
-   to see the board at that point. Draw 1, 3 or 5 ways in at once and click one to swap it in.
-4. "How the graph found them" shows the Cypher that ran and a map of where each way in joins your lines.
-5. "Openings you nearly know" lists named openings that share most of their boards with yours, with how many moves
-   are new. "Add to my openings" adds one.
+3. The road drawing shows your line as a pale road and the other order as a yellow one, both running into one
+   board. Click any move to see the board at that point. The line under the heading says how long Relate took.
+4. "Other move orders" lists every one, most played first, with the moves played at a different point marked. Its
+   first line says which to learn first: the top three, and how many of the games they cover. Click one to draw it.
+5. "Download as a PGN file" saves them as games. Import it into a Lichess study (each move order becomes a chapter)
+   or upload it to the chess.com Analysis board (each one is listed under Games) and practise them there.
+6. "How Relate found them" shows the Cypher that ran.
+7. "Openings you nearly know" lists named openings that share most of their boards with yours, with how many new
+   moves each needs. "Add it to my openings" adds one and Rome finds the move orders into it too.
 
 It doesn't import your games from Lichess or Chess.com yet: you pick openings from the named list.
 
