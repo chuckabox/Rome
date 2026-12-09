@@ -19,11 +19,17 @@ const fens = (moves: string[]) => {
 
 type Lane = "yours" | "theirs";
 
-// `more` are other ways in, drawn as thinner roads into the same roundabout; click one to make it the main one.
-export function Roads({ yours, theirs, flip = false, more = [], onMore }: {
+type Props = {
   yours: string[]; theirs: string[]; flip?: boolean;
   more?: { games: number; moves: string[] }[]; onMore?: (i: number) => void;
-}) {
+};
+
+// The junctions and the picked step are measured for one pair of roads, so a new pair starts fresh. Without this, new
+// moves that arrive without a remount (App keys on the picks, and the answer lands later) read the old pair's junctions.
+export const Roads = (p: Props) => <RoadPair key={`${p.yours.join()}|${p.theirs.join()}`} {...p} />;
+
+// `more` are other ways in, drawn as thinner roads into the same roundabout; click one to make it the main one.
+function RoadPair({ yours, theirs, flip = false, more = [], onMore }: Props) {
   // Moves both roads share at the start are one road.
   let k = 0;
   while (k < yours.length - 1 && k < theirs.length - 1 && yours[k] === theirs[k]) k++;
