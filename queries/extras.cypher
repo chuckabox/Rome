@@ -14,7 +14,7 @@ WITH split(o.name, ":")[0] AS family, collect({o: o, shared: shared, toLearn: to
 WITH family, best.o AS o, best.shared AS shared, best.toLearn AS toLearn
 ORDER BY shared DESC, toLearn ASC
 LIMIT 10
-MATCH (root:Opening) WHERE split(root.name, ":")[0] = family
+MATCH (root:Opening) WHERE root.name STARTS WITH family
 WITH family, o, shared, toLearn, root ORDER BY root.plies
 WITH family, o, shared, toLearn, collect(root)[0] AS root
 MATCH (root)-[e:PASSES]->(home:Position) WHERE e.ply = root.plies

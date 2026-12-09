@@ -66,6 +66,8 @@ export async function handle(request) {
         yours: { opening: { id: r.yoursId, eco: r.yoursEco, name: r.yoursName, pgn: r.yoursPgn }, moves: r.yoursMoves },
         theirs: { moves: r.theirsMoves, games: r.games, by: r.by },
       }));
+      // The time on the page is the move-order search ("found them in"), so it stops before the extras query.
+      const ms = Math.round(performance.now() - t0);
       const extras = rows(CYPHER.extras, { mine }).map((r) => ({
         opening: { id: r.id, eco: r.eco, name: r.name, pgn: r.pgn },
         shared: r.shared,
@@ -73,7 +75,6 @@ export async function handle(request) {
         family: r.family,
         games: r.games,
       }));
-      const ms = Math.round(performance.now() - t0);
       return json({ sideRoads, extras, cypher: CYPHER, relate: { ms, ...STORE } });
     }
 

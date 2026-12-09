@@ -197,7 +197,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   padding: var(--s7) var(--s5) var(--s7) clamp(16px, 4vw, 80px); max-width: min(46vw, 60rem);
 }
 .beat-note::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  /* The haze travels with the words (it isn't fixed to the screen), fading out a little above and below them. */
+  content: ""; position: absolute; top: -18vh; bottom: -18vh; left: 0; width: 100vw; z-index: -1; pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 18vh, #000 calc(100% - 18vh), transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 18vh, #000 calc(100% - 18vh), transparent);
   background: linear-gradient(90deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%);
 }
 .beat-lead { font: 700 clamp(36px, 3.6vw, 100px)/1.08 var(--display); text-wrap: balance; }
@@ -428,7 +431,7 @@ dialog.window { scrollbar-color: var(--main) var(--paper); }
 .beat-note.centre { margin-inline: auto; max-width: min(60vw, 70rem); justify-items: center; text-align: center; padding-inline: var(--s5); }
 .beat-note.centre .tablet { justify-self: center; }
 .beat-note.centre .beat-text { max-width: none; }
-.beat-note.centre::before { background: radial-gradient(ellipse 50% 70% at 50% 50%, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.78) 55%, rgb(242 231 214 / 0) 100%); }
+.beat-note.centre::before { left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse 42% 60% at 50% 50%, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.78) 55%, rgb(242 231 214 / 0) 100%); }
 @media (max-width: 700px) { .beat-note.centre { max-width: none; } .beat-note.centre::before { background: rgb(242 231 214 / 0.82); } }
 
 /* The story's asides: a picture on the right of a step (the show's poster, the proof), with the haze on both sides so
