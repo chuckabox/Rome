@@ -464,7 +464,9 @@ pre.cypher {
 .order { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
   text-align: left; border: 2px solid transparent; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 12px 10px; }
 .orders li:last-child .order { border-bottom: 1px solid var(--casing); }
-.order b { grid-column: 1 / -1; color: var(--route); font: 700 clamp(22px, calc(1.12rem + 0.7vw), 36px)/1.1 var(--display); }
+.order-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
+.order .by { font: 500 clamp(16px, calc(0.8rem + 0.5vw), 24px) var(--sans); }
+.order b { color: var(--route); font: 700 clamp(22px, calc(1.12rem + 0.7vw), 36px)/1.1 var(--display); }
 .order .who { font: 700 clamp(15px, calc(0.76rem + 0.475vw), 22px) var(--display); }
 .order .moves { font: 600 clamp(15px, calc(0.8rem + 0.5vw), 23px)/1.5 var(--mono); display: flex; flex-wrap: wrap; gap: 0 0.55em; }
 .order .moved { background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }

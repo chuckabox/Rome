@@ -1,6 +1,5 @@
 // The page: a repertoire (the sample Queen's Gambit player until you tick your own), its side roads drawn as roads
-// from the API, with the Cypher that found them. Until the API answers, the waking screen (PLAN.md piece 7).
-// The look comes in piece 14.
+// from the API, with the Cypher that found them. Until the API answers, the waking screen.
 import { useEffect, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
@@ -34,12 +33,12 @@ function Moves({ moves, other }: { moves: string[]; other: string[] }) {
 // The move orders as a PGN file, one game each, most played first. A Lichess study imports it as chapters; a
 // chess.com Analysis board lists them under Games (checked by hand). Only the first 20: a Lichess study takes at most 20 games per import.
 const PGN_MAX = 20;
-function downloadPgn(roads: SideRoad[], fam: string) {
+function downloadPgn(roads: SideRoad[], fam: string, side: Side) {
   const sans = (m: string[]) => m.map((x, i) => (i % 2 ? x : `${i / 2 + 1}. ${x}`)).join(" ");
   const text = roads.slice(0, PGN_MAX).map((r, i) => [
     `[Event "${i + 1}. Another move order into your ${fam}"]`, `[Site "https://rome-ix1r.onrender.com"]`,
     `[White "?"]`, `[Black "?"]`, `[Result "*"]`, "",
-    `${sans(r.theirs.moves)} {${r.theirs.games} club games on Lichess played this order. It ends on the same board as your line ${sans(r.yours.moves)}} *`,
+    `${sans(r.theirs.moves)} {${r.theirs.games} club games on Lichess played this order. It ends on the same board as your line ${sans(r.yours.moves)}. ${r.theirs.by === side ? "You make the last move, so you can choose it." : "Your opponent makes the last move, so they can take you here."}} *`,
   ].join("\n")).join("\n\n") + "\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "application/x-chess-pgn" }));
@@ -239,12 +238,15 @@ export function App() {
                     return <p className="orders-plan">Start with the top three. Between them they cover <b>{top.toLocaleString("en-AU")}</b> of
                       the {all.toLocaleString("en-AU")} club games that reached your {yourFam} by another order.</p>;
                   })()}
-                  <p className="orders-how">Most played first. Click one to draw it on the roads. Yellow marks the moves played in a different order from yours.</p>
+                  <p className="orders-how">Most played first. Click one to draw it on the roads. Yellow marks moves played in a different
+                    order. "Their choice": your opponent makes the last move into your opening, so learn it. "Your choice": you
+                    make it, so you can play it or avoid it.</p>
                   <ol>
                     {doors.sideRoads.slice(0, showAll ? undefined : 8).map((r, i) => (
                       <li key={r.position.key + r.theirs.moves.join(" ")}>
                         <button className="order" aria-pressed={i === sel} onClick={() => setSel(i)}>
-                          <b>{r.theirs.games.toLocaleString("en-AU")} games</b>
+                          <span className="order-top"><b>{r.theirs.games.toLocaleString("en-AU")} games</b>
+                            <span className="by">{r.theirs.by === side ? "Your choice" : "Their choice"}</span></span>
                           <span className="who">You</span><Moves moves={r.yours.moves} other={r.theirs.moves} />
                           <span className="who">Them</span><Moves moves={r.theirs.moves} other={r.yours.moves} />
                         </button>
@@ -256,7 +258,7 @@ export function App() {
                       {showAll ? "Show the 8 most played" : `Show all ${doors.sideRoads.length}`}
                     </button>
                   )}
-                  <button className="pgn" onClick={() => downloadPgn(doors.sideRoads, yourFam)}>
+                  <button className="pgn" onClick={() => downloadPgn(doors.sideRoads, yourFam, side)}>
                     Download {doors.sideRoads.length > PGN_MAX ? `the ${PGN_MAX} most played` : "them"} as a PGN file</button>
                   <p className="orders-how">Import it into a Lichess study, where each move order becomes a chapter, or upload it
                     to the chess.com Analysis board, which lists each one under Games.</p>

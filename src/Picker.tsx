@@ -1,4 +1,4 @@
-// Your own openings (PLAN.md piece 12): search the named openings, tick lines one by one or every line matching the
+// Your own openings: search the named openings, tick lines one by one or every line matching the
 // search, and say whether you play them as White or Black. Ticked lines are kept as ids; an id is "eco|name|pgn",
 // so the summary can group them by family without asking the server again.
 import { useEffect, useState } from "react";

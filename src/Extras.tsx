@@ -1,4 +1,4 @@
-// Openings you nearly know (PLAN.md piece 13): the named openings that run through the most boards you already know,
+// Openings you nearly know: the named openings that run through the most boards you already know,
 // one per family, from queries/extras.cypher. The bar shows how much of each you know already against what's new, so
 // an all-known bar is an opening you already play without knowing its name. One click adds it to your openings.
 import { useState } from "react";

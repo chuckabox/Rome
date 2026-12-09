@@ -1,8 +1,8 @@
-# Render Blueprint (PLAN.md piece 6): New > Blueprint, pick this repo. Two free services, no keys:
+# Render Blueprint: New > Blueprint, pick this repo. Two free services, no keys:
 #   rome      static site: the page. Served from Render's CDN, so it never sleeps and the waking screen shows at once.
 #   rome-api  web service: server.js in a container (Dockerfile), opens openings.rl read-only. Docker, not Render's
-#             Node runtime, because Relate's Linux library needs glibc 2.39+ (CLAUDE.md "Gotchas"). Free web
-#             services sleep after 15 idle minutes and take about a minute to wake (TEMPLATE.md "Free Render sleeps").
+#             Node runtime, because Relate's Linux library needs glibc 2.39+. Free web
+#             services sleep after 15 idle minutes and take about a minute to wake.
 # If Render gives the API a different address than https://rome-api.onrender.com (the name was taken), put the
 # real one in VITE_API_URL below and redeploy the static site: Vite bakes it into the page at build time.
 services:

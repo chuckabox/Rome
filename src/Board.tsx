@@ -1,4 +1,4 @@
-// A chess board drawn from a FEN in plain SVG (no chessboard library: CLAUDE.md decisions). Pieces are Skoll's
+// A chess board drawn from a FEN in plain SVG (no chessboard library). Pieces are Skoll's
 // game-icons.net silhouettes (CC BY 3.0, CREDITS.md), one path each, coloured here: white pieces get a black outline
 // so they read on the light squares too. Colours are DESIGN.md's.
 import bishop from "./pieces/bishop.svg?raw";

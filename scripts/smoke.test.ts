@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { handle } from "../server/api.js";
+import sample from "../src/sample.json" with { type: "json" };
 
 const ask = async (path: string, body?: object) => {
   const res = await handle(new Request(`http://local${path}`, body ? { method: "POST", body: JSON.stringify(body) } : {}));
@@ -16,9 +17,8 @@ const board = (moves: string[]) => {
   return c.fen().split(" ").slice(0, 3).join(" ");
 };
 
-// The same picks as PRESETS in src/App.tsx.
+// The same picks as PRESETS in src/App.tsx; the Queen's Gambit is the sample player's lines.
 const PRESETS = [
-  ["Queen's Gambit", "queen's gambit"],
   ["London System", "london system"],
   ["Sicilian Defense", "sicilian defense"],
   ["Caro-Kann", "caro-kann"],
@@ -31,10 +31,10 @@ test("health answers once the store is open", async () => {
   assert.ok(body.openings > 3000);
 });
 
-for (const [match, q] of PRESETS) {
+for (const [match, q] of [["Queen's Gambit", ""], ...PRESETS]) {
   test(`${match}: other move orders really reach the same board`, async () => {
-    const found = await ask(`/api/openings?q=${encodeURIComponent(q)}&all=1`);
-    const mine = found.body.openings.filter((o: { name: string }) => o.name.includes(match)).map((o: { id: string }) => o.id);
+    const found = q ? await ask(`/api/openings?q=${encodeURIComponent(q)}&all=1`) : null;
+    const mine = found ? found.body.openings.filter((o: { name: string }) => o.name.includes(match)).map((o: { id: string }) => o.id) : sample.mine;
     assert.ok(mine.length > 0, "no named lines");
     const { status, body } = await ask("/api/doors", { mine });
     assert.equal(status, 200);
@@ -45,6 +45,8 @@ for (const [match, q] of PRESETS) {
       assert.ok(r.theirs.games >= 20, "a move order under 20 games");
       assert.notDeepEqual(r.yours.moves, r.theirs.moves);
       assert.equal(board(r.theirs.moves), board(r.yours.moves), `${r.theirs.moves.join(" ")} vs ${r.yours.moves.join(" ")}`);
+      // "by" is whoever plays the last move of their order
+      assert.equal(r.theirs.by, r.theirs.moves.length % 2 ? "white" : "black");
     }
   });
 }

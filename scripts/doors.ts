@@ -19,14 +19,14 @@ const mine = conn
   .rows.map((r: { id: string }) => r.id);
 console.log(`${wants.join(" + ")}: ${mine.length} named lines\n`);
 
-type Road = { yoursName: string; yoursMoves: string[]; theirsLabel: string; theirsMoves: string[]; games: number; fen: string };
+type Road = { yoursName: string; yoursMoves: string[]; theirsMoves: string[]; games: number; by: string; fen: string };
 const numbered = (moves: string[]) => moves.map((m, i) => (i % 2 ? m : `${i / 2 + 1}.${m}`)).join(" ");
 const roads = query("side-roads.cypher", { mine }) as Road[];
 console.log(`Side roads: ${roads.length}, ${roads.reduce((s, r) => s + r.games, 0)} games\n`);
 for (const r of roads) {
   console.log(`${r.games} games  ${r.fen}`);
   console.log(`  yours   ${numbered(r.yoursMoves)}   (${r.yoursName})`);
-  console.log(`  theirs  ${numbered(r.theirsMoves)}   (${r.theirsLabel})\n`);
+  console.log(`  theirs  ${numbered(r.theirsMoves)}   (${r.by} plays the last move)\n`);
 }
 
 const extras = query("extras.cypher", { mine }) as { name: string; eco: string; shared: number; toLearn: number }[];

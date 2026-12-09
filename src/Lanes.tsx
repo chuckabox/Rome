@@ -1,4 +1,4 @@
-// One side road drawn as the graph it is (PLAN.md piece 11): positions are junctions, moves are stretches of road.
+// One side road drawn as the graph it is: positions are junctions, moves are stretches of road.
 // Your line runs along the top lane, their road along the bottom, and both end at the same node: the shared board.
 // Moves both roads share at the start are one road (the same moves from the start reach the same positions).
 // ponytail: a transposition between the two roads before the end isn't drawn as a merge; the query returns only the

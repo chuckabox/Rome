@@ -7,7 +7,7 @@
 const CREDITS = [
   { name: "Relate by Neo4j", note: "the graph database every answer comes from", href: "https://relate.devpost.com/" },
   { name: "Lichess open database", note: "216,857 club games, CC0", href: "https://database.lichess.org/" },
-  { name: "MIT licence", note: "npm install, then npm start" },
+  { name: "MIT licence", note: "free to reuse and change" },
   { name: "Cinzel, Marcellus, Overpass Mono", note: "open fonts" },
   { name: "Poly Haven and Poly Pizza", note: "the chess set, the Colosseum and the cypresses", href: "https://polyhaven.com/" },
 ];

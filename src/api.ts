@@ -1,4 +1,4 @@
-// The contract between the page and server/api.js (PLAN.md "Contracts"). Change it there first.
+// The contract between the page and server/api.js: change both together.
 
 export type Opening = { id: string; eco: string; name: string; pgn: string };
 
@@ -13,7 +13,8 @@ export type DoorsRequest = { mine: string[] }; // Opening ids
 export type SideRoad = {
   position: { key: string; fen: string };
   yours: { opening: Opening; moves: string[] }; // my named line, up to the shared position
-  theirs: { label: string; moves: string[]; games: number }; // the real road in, its last named opening, games
+  // the real road in (the most played shortest one), its games, and who plays its last move, the one into my line
+  theirs: { moves: string[]; games: number; by: "white" | "black" };
 };
 export type Extra = { opening: Opening; shared: number; toLearn: number }; // positions shared with mine, new ones
 export type DoorsResponse = {

@@ -30,14 +30,18 @@ order real players used to get into them, most played first, so you can learn th
 
 ## What it does
 
+![Try it: the Queen's Gambit, 41 other move orders found by Relate in 88 ms; your line and their road meet at the same board, with the list of move orders on the right](submission/shots/try-it.jpg)
+
 1. Scroll the first screen. Three short steps over a 3D Rome explain the problem with one real example.
 2. **Try this first:** under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
-   <!--claim:sampleLines-->276<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
+   <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
 3. The road drawing shows your line as a pale road and the other order as a yellow one, both running into one
    board. Click any move to see the board at that point. The line under the heading says how long Relate took.
 4. "Other move orders" lists every one, most played first, with the moves played at a different point marked. Its
-   first line says which to learn first: the top three, and how many of the games they cover. Click one to draw it.
+   first line says which to learn first: the top three, and how many of the games they cover. Each one says whose
+   choice it is: "Their choice" when your opponent makes the last move into your opening, so you need to know it,
+   "Your choice" when you make it, so you can play it or avoid it. Click one to draw it.
 5. "Download as a PGN file" saves them as games. Import it into a Lichess study (each move order becomes a chapter)
    or upload it to the chess.com Analysis board (each one is listed under Games) and practise them there.
 6. "How Relate found them" shows the Cypher that ran.
@@ -57,7 +61,7 @@ download first.
 
 **What the graph models:**
 
-- `(:Position)`: a board, keyed by pieces, side to move and castling rights. We ignore the move counters and en
+- `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. We ignore the move counters and en
   passant, the way players count a transposition. <!--claim:positions-->14,604<!--/claim--> of them.
 - `(:Position)-[:MOVE {san, games}]->(:Position)`: a move and how many club games played it.
   <!--claim:moves-->16,197<!--/claim--> of them. Real moves are kept once <!--claim:minGames-->20<!--/claim--> or
@@ -66,8 +70,8 @@ download first.
   openings and the boards its line passes through.
 
 Because two move orders that reach the same board share one node, the opening tree becomes a graph with merges, and
-the merges are the product. A way in is one `MOVE` from a board outside your openings into a board inside them
-(`queries/side-roads.cypher`):
+the merges are the product. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
+outside your openings into a board inside them:
 
 ```cypher
 MATCH (m:Opening)-[:PASSES]->(q:Position) WHERE m.id IN $mine
@@ -77,8 +81,21 @@ MATCH (prev:Position)-[mv:MOVE]->(p)
 WHERE NOT prev.key IN myKeys AND mv.games >= 20
 ```
 
+Then the road real players took to that outside board: every shortest path of moves from the starting board, keeping
+the most played one. That path plus the move in is the other move order shown on the page.
+
+```cypher
+MATCH (start:Position {key: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq"})
+MATCH road = allShortestPaths((start)-[:MOVE*..16]->(prev))
+WITH p, prev, mv, yours, road ORDER BY [r IN reverse(relationships(road)) | r.games] DESC
+```
+
+The side to move on the outside board says who plays the move into your opening, so the page can tell you whether
+your opponent can take you there or you can choose it.
+
 `queries/extras.cypher` finds the openings you nearly know: named openings outside yours that pass through the most
-of your boards. Every number and move on the page comes from these two queries. There's no AI in it.
+of your boards. Every move order, count and opening in the Try it section comes from these two queries. There's no
+AI in the app.
 
 Rome grew out of a line in Michael Hunger's [ideas list for this event](https://github.com/jexp/relate-ideas):
 "your chess games as a move-DAG". It's a good read. Rome takes that graph and asks a narrower question: where do
@@ -94,7 +111,8 @@ flowchart LR
 
 ## Setup and run
 
-Needs Node 24.
+Needs Node 24, on Windows, macOS or Linux. On Linux, Relate's native library needs glibc 2.39 or newer (Ubuntu
+24.04, Debian 13 or later).
 
 ```
 npm install
@@ -102,7 +120,7 @@ npm run build
 npm start
 ```
 
-Then open http://localhost:3000. `npm run dev` runs the same thing with hot reload.
+Then open http://localhost:3000. `npm run dev` runs the same thing with hot reload, on http://localhost:5173.
 
 To check it works without a browser, run `npm test`. It asks the API what the page asks for each of the five
 openings on the first screen, and replays every move order it gets back with chess.js to check that yours and
@@ -145,6 +163,9 @@ To rebuild the graph from scratch, `npm run graph`. It downloads the games slice
 React and Vite for the page, three.js for the 3D story, chess.js to replay moves into boards in the build script,
 and `@relate/relate` in a small Node server. The page is a free Render static site; the API runs in Docker on a
 free Render web service.
+
+We built it with Claude Code (Anthropic) as our coding assistant: it wrote most of the code and the build script
+with us. The app itself uses no AI: every answer is Cypher on the committed store.
 
 **The hard bit:** our first graph used the named openings only, and most 1.e4 openings had no other ways in at all.
 Named lines are written to avoid each other. Real games don't, so we folded in Lichess club games and kept moves

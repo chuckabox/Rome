@@ -40,7 +40,6 @@ type Opening = { id: string; eco: string; name: string; pgn: string; plies: numb
 const openings: Opening[] = [];
 const passes: { id: string; key: string; ply: number }[] = [];
 const named = new Set<string>(); // moves that are part of a named line: always kept
-const endsHere = new Map<string, string>(); // position key -> shortest-named opening ending there
 for (const file of ["a", "b", "c", "d", "e"]) {
   const lines = readFileSync(join(ROOT, "data", `${file}.tsv`), "utf8").trim().split("\n").slice(1);
   for (const line of lines) {
@@ -59,7 +58,6 @@ for (const file of ["a", "b", "c", "d", "e"]) {
       seen.push(next);
       key = next;
     }
-    if (!endsHere.has(key) || name.length < endsHere.get(key)!.length) endsHere.set(key, name);
     openings.push({ id, eco, name, pgn, plies: seen.length - 1 });
     seen.forEach((k, ply) => passes.push({ id, key: k, ply }));
   }
@@ -138,19 +136,6 @@ for (let layer = [START]; layer.length; ) {
 }
 const graphEdges = kept.filter((e) => depth.has(e.from) && depth.has(e.to));
 
-// Each position's road: the most-played way to reach it at its shortest depth, and a label, the last named opening
-// on that road. The page shows these as "their" lane.
-const road = new Map<string, string[]>([[START, []]]);
-const label = new Map<string, string>([[START, "Starting position"]]);
-const into = new Map<string, Edge[]>();
-for (const e of graphEdges) if (depth.get(e.to) === depth.get(e.from)! + 1) (into.get(e.to) ?? into.set(e.to, []).get(e.to)!).push(e);
-for (const k of [...depth.keys()].sort((a, b) => depth.get(a)! - depth.get(b)!)) {
-  if (k === START) continue;
-  const best = into.get(k)!.reduce((a, b) => (b.games > a.games ? b : a));
-  road.set(k, [...road.get(best.from)!, best.san]);
-  label.set(k, endsHere.get(k) ?? label.get(best.from)!);
-}
-
 // 4. Write the store.
 rmSync(STORE, { force: true });
 const db = Database.open(STORE);
@@ -162,8 +147,8 @@ const batched = (cypher: string, rows: object[]) => {
 run("CREATE CONSTRAINT position_key FOR (p:Position) REQUIRE p.key IS UNIQUE");
 run("CREATE CONSTRAINT opening_id FOR (o:Opening) REQUIRE o.id IS UNIQUE");
 batched(
-  "UNWIND $rows AS r CREATE (:Position {key: r.key, fen: r.fen, road: r.road, label: r.label})",
-  [...depth.keys()].map((key) => ({ key, fen: fens.get(key), road: road.get(key)!.join(" "), label: label.get(key) })),
+  "UNWIND $rows AS r CREATE (:Position {key: r.key, fen: r.fen})",
+  [...depth.keys()].map((key) => ({ key, fen: fens.get(key) })),
 );
 batched("UNWIND $rows AS r CREATE (:Opening {id: r.id, eco: r.eco, name: r.name, pgn: r.pgn, plies: r.plies})", openings);
 batched(
@@ -184,16 +169,17 @@ console.log("moves    ", one("MATCH ()-[m:MOVE]->() RETURN count(m)"));
 const SIDE_ROADS = readFileSync(join(ROOT, "queries", "side-roads.cypher"), "utf8");
 for (const want of ["London System", "Queen's Gambit Declined", "Italian Game", "French Defense", "Caro-Kann Defense", "Sicilian Defense: Najdorf Variation"]) {
   const mine = openings.filter((o) => o.name.includes(want)).map((o) => o.id);
-  const rows = run(SIDE_ROADS, { mine }).rows as { games: number; theirsMoves: string[]; theirsLabel: string }[];
+  const rows = run(SIDE_ROADS, { mine }).rows as { games: number; theirsMoves: string[]; by: string }[];
   const games = rows.reduce((s, r) => s + r.games, 0);
   console.log(`${want} (${mine.length} lines): ${rows.length} side roads, ${games} games took them`);
-  for (const r of rows.slice(0, 2)) console.log(`   ${r.games} games: ${r.theirsMoves.join(" ")}  (${r.theirsLabel})`);
+  for (const r of rows.slice(0, 2)) console.log(`   ${r.games} games: ${r.theirsMoves.join(" ")}  (${r.by} plays the last move)`);
 }
 
-// 6. The sample player the page opens on (PLAN.md piece 3), and its top side road for the waking screen, which
+// 6. The sample player the page opens on, and its top side road for the waking screen, which
 // shows before the API answers. Generated here so it always matches the store.
+// Every line whose name starts with "Queen's Gambit" (so not the Zukertort's "Queen's Gambit Invitation").
 const SAMPLE = { label: "A Queen's Gambit player", names: ["Queen's Gambit"] };
-const sampleMine = openings.filter((o) => SAMPLE.names.some((n) => o.name.includes(n)));
+const sampleMine = openings.filter((o) => SAMPLE.names.some((n) => o.name.startsWith(n)));
 const top = run(SIDE_ROADS, { mine: sampleMine.map((o) => o.id) }).rows[0];
 const yours = openings.find((o) => o.id === top.yoursId)!;
 writeFileSync(
@@ -205,7 +191,7 @@ writeFileSync(
       preview: {
         position: { key: top.key, fen: top.fen },
         yours: { opening: { id: yours.id, eco: yours.eco, name: yours.name, pgn: yours.pgn }, moves: top.yoursMoves },
-        theirs: { label: top.theirsLabel, moves: top.theirsMoves, games: top.games },
+        theirs: { moves: top.theirsMoves, games: top.games, by: top.by },
       },
     },
     null,

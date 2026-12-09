@@ -1,6 +1,6 @@
 // The API: a web-standard (Request) => Response handler over openings.rl, opened once, read-only.
 // server.js runs it on Render and for `npm start`; vite.config.ts runs it for `npm run dev`.
-// Routes and shapes: src/api.ts. Every answer comes from a Cypher query on the store (CLAUDE.md rule 2).
+// Routes and shapes: src/api.ts. Every answer comes from a Cypher query on the store, never a hard-coded answer.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -64,7 +64,7 @@ export async function handle(request) {
       const sideRoads = rows(CYPHER.sideRoads, { mine }).map((r) => ({
         position: { key: r.key, fen: r.fen },
         yours: { opening: { id: r.yoursId, eco: r.yoursEco, name: r.yoursName, pgn: r.yoursPgn }, moves: r.yoursMoves },
-        theirs: { label: r.theirsLabel, moves: r.theirsMoves, games: r.games },
+        theirs: { moves: r.theirsMoves, games: r.games, by: r.by },
       }));
       const extras = rows(CYPHER.extras, { mine }).map((r) => ({
         opening: { id: r.id, eco: r.eco, name: r.name, pgn: r.pgn },
