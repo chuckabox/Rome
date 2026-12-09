@@ -448,8 +448,8 @@ dialog.window { scrollbar-color: var(--main) var(--paper); }
 figure.aside { width: clamp(240px, 19vw, 480px); }
 .aside.proof { width: clamp(320px, 28vw, 760px); }
 @media (min-width: 1100px) {
-  /* The picture is centred in the right part of the screen, between the road and the edge, with no haze: it reads on its own. */
-  .beat-note.both .aside { position: absolute; top: 50%; left: 68vw; transform: translate(-50%, -50%); }
+  /* The picture is centred between the text column's right edge and the screen's right edge, with no haze: it reads on its own. */
+  .beat-note.both .aside { position: absolute; top: 50%; left: calc((clamp(16px, 4vw, 80px) + min(44vw, 60rem) + 100%) / 2); transform: translate(-50%, -50%); }
 }
 @media (max-width: 1099px) {
   .aside.proof { width: auto; grid-template-columns: 1fr 1fr; gap: var(--s3); }
