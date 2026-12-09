@@ -189,7 +189,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 
 /* How it works: three steps over the dive, one per screen, each on a haze wash fixed to the screen (so it has no
    edge) that fades in and out with its own step. */
-.dive { position: relative; z-index: 1; pointer-events: none; }
+.dive { position: relative; z-index: 1; pointer-events: none; overflow-x: clip; } /* the haze is a screen wide; never let it scroll the page sideways */
 .beat { min-height: 150vh; display: grid; align-items: center; }
 .beat-text a { pointer-events: auto; color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
 .beat-note {

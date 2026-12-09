@@ -279,7 +279,7 @@ export function App() {
                   {n > 1 && (
                     <div className="stepper" role="group" aria-label="Move orders">
                       <button className="step" aria-label="Previous move order" disabled={sel === 0} onClick={() => setSel(sel - 1)}><Chevron left /></button>
-                      <span className="step-count">{sel + 1} of {n}</span>
+                      <span className="step-count" style={{ minWidth: `${`${n} of ${n}`.length + 1}ch` }}>{sel + 1} of {n}</span>
                       <button className="step" aria-label="Next move order" disabled={sel === n - 1} onClick={() => setSel(sel + 1)}><Chevron /></button>
                     </div>
                   )}

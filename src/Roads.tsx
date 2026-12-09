@@ -31,14 +31,21 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
   // Moves both roads share at the start are one road.
   let k = 0;
   while (k < yours.length - 1 && k < theirs.length - 1 && yours[k] === theirs[k]) k++;
-  const forkX = START + k * TRUNK_STEP;
+  // Every move gets an even share of the room before the ring, so a long shared start never squeezes the split up
+  // against the board (the bend out counts as one more share).
+  const gap = Math.min(TRUNK_STEP, (RX - HS - START - 40) / (Math.max(yours.length, theirs.length) + 1));
+  const forkX = START + k * gap;
+  // Tags shrink only when the moves are packed closer than the widest tag (a long shared start), so they never overlap.
+  const widest = Math.max(...[yours, theirs].flatMap((ms) => ms.map((m, i) => 14 + moveLabel(m, i).length * 9)), 1);
+  const fit = Math.min(1, (gap - 6) / widest);
   const lanes = { yours, theirs };
   const positions = useMemo(() => ({ yours: fens(yours), theirs: fens(theirs) }), [yours.join(), theirs.join()]);
 
   // Each road: the shared trunk, a bend out to its own side, then straight into the ring's left side.
   const path = (side: 1 | -1) => {
     const y = CY + side * SPLIT;
-    return `M${START} ${CY} L${forkX} ${CY} C${forkX + 90} ${CY} ${forkX + 60} ${y} ${forkX + 170} ${y} L${RX - HS} ${y}`;
+    const bend = Math.max(gap * 1.6, 110); // the bend out to its own side
+    return `M${START} ${CY} L${forkX} ${CY} C${forkX + bend * 0.53} ${CY} ${forkX + bend * 0.35} ${y} ${forkX + bend} ${y} L${RX - HS} ${y}`;
   };
   const d = { yours: path(-1), theirs: path(1) };
   const ring = `M${RX - HS + RC} ${CY - HS} H${RX + HS - RC} A${RC} ${RC} 0 0 1 ${RX + HS} ${CY - HS + RC} V${CY + HS - RC} ` +
@@ -51,7 +58,7 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
   useLayoutEffect(() => {
     const at = (lane: Lane) => {
       const el = refs[lane].current!, len = el.getTotalLength(), trunk = forkX - START, n = lanes[lane].length - k;
-      return [...Array(k + 1).keys()].map((i) => i * TRUNK_STEP)
+      return [...Array(k + 1).keys()].map((i) => i * gap)
         .concat([...Array(n).keys()].map((j) => trunk + ((len - trunk) * (j + 1)) / n));
     };
     setStops({ yours: at("yours"), theirs: at("theirs") });
@@ -120,7 +127,7 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
                 onClick={() => pick(lane, i + 1)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick(lane, i + 1))}
                 transform={`translate(${p.x} ${p.y})`}>
-                <g transform={tall ? "rotate(-90)" : undefined}>
+                <g transform={`${tall ? "rotate(-90) " : ""}scale(${fit})`}>
                   <rect x={-w / 2} y={-15} width={w} height={30} rx={15} />
                   <text y={5}>{label}</text>
                 </g>
