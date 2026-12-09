@@ -302,6 +302,9 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const tmp = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), look = new THREE.Vector3();
       const hero = document.querySelector<HTMLElement>(".hero-full");
       const dive = document.querySelector<HTMLElement>(".dive");
+      // The camera glides after the scroll rather than jumping with each wheel step: progress chases the scroll with a
+      // short exponential damping, so a flick of the wheel becomes one smooth move.
+      let ps = -1, last = 0;
       const frame = (now: number) => {
         const w = innerWidth, h = innerHeight;
         renderer.setSize(w, h, false);
@@ -309,11 +312,16 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         const narrow = w < 700;
         // Scroll progress through the hero and the dive together.
         const end = dive ? dive.offsetTop + dive.offsetHeight - h : h;
-        const p = reduce ? 1 : clamp(scrollY / Math.max(1, end)), e = easeInOut(p);
+        const target = reduce ? 1 : clamp(scrollY / Math.max(1, end));
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+        last = now;
+        ps = ps < 0 || reduce ? target : ps + (target - ps) * (1 - Math.exp(-dt / 0.35));
+        const p = ps;
         const drift = reduce ? 0.6 : now / 60000;
         // Two beats: the top of the page leaves the drifting view for the start of the side road (a), then the camera
         // travels up the road with the two pieces as they walk in (b), ending close on the arena and its board.
-        const a = easeInOut(clamp(p / 0.3)), b = clamp((p - 0.3) / 0.62);
+        // The beats overlap (the walk starts before the descent ends) so the camera never stops between them.
+        const a = easeInOut(clamp(p / 0.34)), b = clamp((p - 0.2) / 0.72);
         if (hero) hero.style.opacity = String(clamp(1 - p * 4));
 
         for (const wk of walkers) {
@@ -331,7 +339,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
 
         // Where the camera follows: the point on the road the pieces have reached, by scroll (not by clicks).
         const fz = Z0 - 0.4 + (paths.yours.getPointAt(at.yours.at(-1)!).z - (Z0 - 0.4)) * b;
-        const sb = easeInOut(b);
+        const sb = b * b * (3 - 2 * b) * 0.5 + b * 0.5; // half smoothstep, half linear: no dead stop at either end
         const height = (narrow ? 6 : 3.8) + 1.9 * sb, back = (narrow ? 6 : 4.2) + 1.6 * sb;
         to.set(0, height, fz + back);
         tmp.set(0, 0, fz - 1.8 + (0.6 - (fz - 1.8)) * sb); // looks ahead up the road, then at the arena
@@ -339,6 +347,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // Colosseum, the roads, the walking pieces) runs along the bottom of the screen, like a film poster.
         from.set(Math.sin(drift) * 10.5, narrow ? 3.4 : 3.3, Math.cos(drift) * 10.5);
         cam.position.lerpVectors(from, to, a);
+        // A slow sway that never stops, so the world always feels alive, even mid-dive.
+        if (!reduce) cam.position.x += Math.sin(now / 6000) * 0.22, cam.position.y += Math.sin(now / 4700) * 0.08;
         look.set(0, narrow ? 3.4 : 3.4, 0).lerp(tmp, a);
         cam.fov = 30 + 8 * a;
         cam.lookAt(look);

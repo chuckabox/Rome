@@ -46,6 +46,7 @@
 }
 body { margin: 0; }
 /* The scrollbar in the page's own stone and giallo, not the browser's grey. */
+html { scrollbar-gutter: stable; } /* the page never shifts sideways when the scrollbar comes and goes */
 html::-webkit-scrollbar { width: 14px; }
 html::-webkit-scrollbar-track { background: var(--paper); }
 html::-webkit-scrollbar-thumb { background: var(--main); border: 3px solid var(--paper); border-radius: 7px; }
@@ -68,13 +69,13 @@ h2 { margin: 0; font: 800 44px/1 var(--display); text-wrap: balance; }
 /* The name, set like a suburb on a directory page: heavy black capitals. */
 .sign { margin: 0; justify-self: start; }
 .sign span { display: block; font: 900 clamp(104px, 12vw, 184px)/0.82 var(--display); letter-spacing: -0.01em; text-transform: uppercase; }
-.saying { font: 800 clamp(30px, 3vw, 42px)/1.04 var(--display); max-width: 22ch; }
-.lede { font: 400 clamp(22px, 1.7vw, 28px)/1.4 var(--sans); color: var(--ink); max-width: 40ch; }
+.saying { font: 800 clamp(30px, calc(2.4rem + 1.5vw), 42px)/1.04 var(--display); max-width: 22ch; }
+.lede { font: 400 clamp(22px, calc(1.36rem + 0.85vw), 28px)/1.4 var(--sans); color: var(--ink); max-width: 40ch; }
 
 /* Toggles: a drawn chevron, a real pressed state. */
 details > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--s2);
-  font: 400 clamp(18px, 1.15vw, 28px) var(--sans);
+  font: 400 clamp(18px, calc(0.92rem + 0.575vw), 28px) var(--sans);
 }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before {
@@ -109,9 +110,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .repertoire { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
 .pick {
   display: grid; justify-items: start; gap: 2px; text-align: left; min-height: 64px;
-  font: 700 clamp(20px, 1.4vw, 34px)/1 var(--display); padding: 14px 18px 12px; border-width: 2px; border-radius: 6px;
+  font: 700 clamp(20px, calc(1.12rem + 0.7vw), 34px)/1 var(--display); padding: 14px 18px 12px; border-width: 2px; border-radius: 6px;
 }
-.pick-side, .pick-count { font: 400 clamp(16px, 0.95vw, 22px)/1.3 var(--sans); }
+.pick-side, .pick-count { font: 400 clamp(16px, calc(0.76rem + 0.475vw), 22px)/1.3 var(--sans); }
 .pick-side { color: var(--ink); }
 .pick { border: 1.5px solid var(--casing); box-shadow: 0 2px 6px rgb(120 96 60 / 0.18); transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
 @media (hover: hover) and (pointer: fine) { .pick:hover { background: #fff; box-shadow: 0 6px 14px rgb(120 96 60 / 0.22); transform: translateY(-2px); } }
@@ -205,7 +206,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .extras ol { list-style: none; padding: 0; margin: 0; counter-reset: extra; }
 .extras li { padding: var(--s3) 0; border-top: 1px solid var(--casing); display: grid; gap: var(--s1); }
 .extras li:first-child { border-top: 0; }
-.extras li strong { font-size: clamp(19px, 1.25vw, 30px); }
+.extras li strong { font-size: clamp(19px, calc(1rem + 0.625vw), 30px); }
 .extras .pgn { font: 500 14px var(--mono); color: var(--faded); }
 .extras .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
@@ -241,7 +242,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   text-align: center; gap: var(--s3); padding: 6vh var(--s3) var(--s5); pointer-events: none;
 }
 .hero-full .sign span { font-size: clamp(96px, 21vw, 640px); font-weight: 700; letter-spacing: 0.02em; }
-.hero-full .saying { font-size: clamp(22px, 2.9vw, 88px); font-weight: 600; line-height: 1.25; max-width: none; }
+.hero-full .saying { font-size: clamp(22px, calc(2.32rem + 1.45vw), 88px); font-weight: 600; line-height: 1.25; max-width: none; }
 .hero-full .saying span { display: block; }
 
 /* How it works: three steps over the dive, one per screen, each on a haze wash fixed to the screen (so it has no
@@ -257,8 +258,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   background: linear-gradient(90deg, rgb(242 231 214 / 0.94) 0%, rgb(242 231 214 / 0.75) 32%, rgb(242 231 214 / 0) 58%);
 }
 .beat-lead { font: 700 clamp(36px, 3.6vw, 100px)/1.08 var(--display); text-wrap: balance; }
-.beat-text { font: 400 clamp(22px, 1.9vw, 50px)/1.3 var(--sans); max-width: 26ch; }
-.beat-moves { font: 700 clamp(24px, 2.2vw, 58px)/1.2 var(--mono); justify-self: start; padding: 0.2em 0.5em 0.1em; border-radius: 6px; }
+.beat-text { font: 400 clamp(22px, calc(1.52rem + 0.95vw), 50px)/1.3 var(--sans); max-width: 26ch; }
+.beat-moves { font: 700 clamp(24px, calc(1.76rem + 1.1vw), 58px)/1.2 var(--mono); justify-self: start; padding: 0.2em 0.5em 0.1em; border-radius: 6px; }
 .beat-moves.yours { background: #FFF4E2; box-shadow: inset 0 0 0 2px var(--casing); }
 .beat-moves.theirs { background: var(--main); box-shadow: inset 0 0 0 2px #B08A1A; }
 .beat-note .big-count { margin: 0; font-size: clamp(120px, 13vw, 380px); font-weight: 700; letter-spacing: 0.02em; line-height: 0.9; }
@@ -274,9 +275,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
   position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between;
   gap: var(--s4); padding: var(--s3) clamp(16px, 4vw, 80px);
 }
-.wordmark { font: 700 clamp(22px, 1.6vw, 40px)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
-.site-head nav { display: flex; flex-wrap: wrap; gap: clamp(12px, 2vw, 40px); }
-.site-head nav a { font: 700 clamp(16px, 1.15vw, 28px) var(--display); letter-spacing: 0.04em; text-decoration: none; }
+.wordmark { font: 700 clamp(22px, calc(1.28rem + 0.8vw), 40px)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
+.site-head nav { display: flex; flex-wrap: wrap; gap: clamp(12px, calc(1.6rem + 1vw), 40px); }
+.site-head nav a { font: 700 clamp(16px, calc(0.92rem + 0.575vw), 28px) var(--display); letter-spacing: 0.04em; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .site-head nav a:hover { text-decoration: underline; text-decoration-color: var(--main); text-decoration-thickness: 3px; } }
 .hero-full { padding-top: calc(6vh + 48px); }
 .site-foot {
@@ -295,8 +296,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 /* Try it: the question, then the answer for the opening you picked. */
 .try-title { font-size: clamp(44px, 4vw, 110px); }
 .after .lede { margin-top: calc(-1 * var(--s2)); }
-.result-head { margin: 0; font: 700 clamp(30px, 2.4vw, 64px)/1.1 var(--display); }
-.viewer .road-count { font: 400 clamp(19px, 1.3vw, 30px)/1.45 var(--sans); max-width: 60ch; }
+.result-head { margin: 0; font: 700 clamp(30px, calc(1.92rem + 1.2vw), 64px)/1.1 var(--display); }
+.viewer .road-count { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.45 var(--sans); max-width: 60ch; }
 .viewer .road-count b { color: var(--route); font-family: var(--display); font-size: 1.3em; }
 
 /* The graph: what it is in one paragraph, the query that ran, and the map of every road in. */
@@ -305,11 +306,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 }
 @media (min-width: 1100px) { .graph { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .graph-words { display: grid; gap: var(--s4); }
-.graph h2, .extras h2 { font-size: clamp(36px, 3vw, 80px); }
-.graph-words p, .extras-words p { font: 400 clamp(19px, 1.3vw, 30px)/1.5 var(--sans); max-width: 60ch; }
+.graph h2, .extras h2 { font-size: clamp(36px, calc(2.4rem + 1.5vw), 80px); }
+.graph-words p, .extras-words p { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.5 var(--sans); max-width: 60ch; }
 /* The query as a printed listing: numbered lines straight on the paper, the numbers in the margin. No box. */
 pre.cypher {
-  background: none; border: 0; padding: 0; overflow: visible; counter-reset: cy; font-size: clamp(15px, 1.05vw, 22px); line-height: 1.75;
+  background: none; border: 0; padding: 0; overflow: visible; counter-reset: cy; font-size: clamp(15px, calc(0.84rem + 0.525vw), 22px); line-height: 1.75;
   white-space: pre-wrap;
 }
 .cy-line { display: block; position: relative; padding-left: 3.2em; counter-increment: cy; }
@@ -330,26 +331,19 @@ pre.cypher {
   padding: var(--s3) 0; border-top: 1px solid var(--casing);
 }
 .extra-name { display: grid; gap: 2px; min-width: 0; }
-.extra-name strong { font: 700 clamp(18px, 1.2vw, 28px)/1.2 var(--display); }
+.extra-name strong { font: 700 clamp(18px, calc(0.96rem + 0.6vw), 28px)/1.2 var(--display); }
 .extra-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; box-shadow: inset 0 0 0 1.5px var(--casing); }
 .extra-bar .known { background: #FFF4E2; }
 .extra-bar .new { background: var(--main); }
 .extra-count { font: 400 16px var(--sans); white-space: nowrap; }
 @media (max-width: 760px) { .extra-list li { grid-template-columns: 1fr auto; } .extra-name, .extra-bar { grid-column: 1 / -1; } }
 
-.extra-name strong { font: 400 clamp(18px, 1.25vw, 30px)/1.25 var(--sans); }
-.extras .pgn { font-size: clamp(14px, 0.9vw, 20px); }
-.extra-count { font-size: clamp(15px, 1vw, 22px); }
-.extra-bar { height: clamp(12px, 0.8vw, 20px); }
+.extra-name strong { font: 400 clamp(18px, calc(1rem + 0.625vw), 30px)/1.25 var(--sans); }
+.extras .pgn { font-size: clamp(14px, calc(0.72rem + 0.45vw), 20px); }
+.extra-count { font-size: clamp(15px, calc(0.8rem + 0.5vw), 22px); }
+.extra-bar { height: clamp(12px, calc(0.64rem + 0.4vw), 20px); }
 .extra-bar .known { background: var(--basalt); }
-.extra-list button { font-size: clamp(15px, 1vw, 22px); }
-
-/* The metro map of every road in. */
-.metro { display: block; width: 100%; height: auto; max-width: 1100px; }
-.metro .m-casing, .metro .m-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.metro .m-casing { stroke: var(--casing); stroke-width: 13; }
-.metro .m-line { stroke: #FFF4E2; stroke-width: 9; }
-
+.extra-list button { font-size: clamp(15px, calc(0.8rem + 0.5vw), 22px); }
 .metro { max-width: none; }
 .site-foot {
   align-content: end; padding-top: 30vh;
@@ -364,13 +358,13 @@ pre.cypher {
 @media (max-width: 700px) { .beat-note.right { max-width: none; margin-left: 0; } }
 
 /* Who it's for, under the saying: the one plain line that says what Rome is. */
-.hero-full .for-who { font: 400 clamp(18px, 1.5vw, 40px)/1.35 var(--sans); max-width: 40ch; margin-top: var(--s2); text-wrap: balance; }
-.beat-lead { font-size: clamp(30px, 2.9vw, 80px); }
+.hero-full .for-who { font: 400 clamp(18px, calc(1.2rem + 0.75vw), 40px)/1.35 var(--sans); max-width: 40ch; margin-top: var(--s2); text-wrap: balance; }
+.beat-lead { font-size: clamp(30px, calc(2.32rem + 1.45vw), 80px); }
 .beat-note .big-count { font-size: clamp(96px, 10vw, 300px); }
 
 .board .coord { font: 700 0.26px var(--mono); pointer-events: none; }
 
-/* Footer: the credits as five named roads merging into one line that ends at Rome (the metro map's casing). */
+/* Footer: the credits as five named roads curving into a roundabout called Rome, drawn like the road viewer. */
 .foot-map { max-width: none; overflow: visible; }
 .foot-map.wide { width: min(100%, 1900px); margin: 0 auto; }
 .foot-map.narrow { display: none; }
@@ -380,36 +374,38 @@ pre.cypher {
 .foot-map.narrow .f-name { font-size: 19px; }
 .foot-map.narrow .f-note { font-size: 16px; }
 .foot-map a:hover .f-name, .foot-map a:focus-visible .f-name { text-decoration: underline; text-decoration-color: var(--main); text-decoration-thickness: 3px; }
-.foot-map .f-rome-name { font: 700 40px var(--display); fill: var(--ink); }
-.foot-map.narrow .f-rome-name { font-size: 28px; }
-.foot-map .f-end { fill: var(--main); stroke: var(--ink); stroke-width: 3; }
-.foot-map .f-rome:hover .f-end { fill: #FFD75A; }
+.foot-map .f-rome-name { font: 700 30px var(--display); fill: var(--ink); }
+.foot-map.narrow .f-rome-name { font-size: 18px; }
+/* The same roads as the road viewer: a travertine kerb, pale stone on top, a basalt ring round Rome. */
+.foot-map .fm-kerb { fill: none; stroke: #E9DEC8; stroke-width: 34; stroke-linecap: round; }
+.foot-map .fm-road { fill: none; stroke: #E8DCC4; stroke-width: 26; stroke-linecap: round; }
+.foot-map .fm-ring { fill: none; stroke: var(--basalt); stroke-width: 26; transition: stroke 150ms ease; }
+.foot-map .fm-island { fill: var(--paper); stroke: #E9DEC8; stroke-width: 3; }
+.foot-map.narrow .fm-kerb { stroke-width: 22; } .foot-map.narrow .fm-road { stroke-width: 16; } .foot-map.narrow .fm-ring { stroke-width: 16; }
+@media (hover: hover) and (pointer: fine) { .foot-map .f-rome:hover .fm-ring { stroke: var(--main); } }
+.foot-map .f-rome:focus-visible .fm-ring { stroke: var(--route); }
 .foot-map a:focus { outline: none; }
-.foot-map .f-rome:focus-visible .f-end { stroke: var(--route); stroke-width: 4; }
 @media (max-width: 700px) { .foot-map.wide { display: none; } .foot-map.narrow { display: block; } }
 .foot-a { align-content: end; }
 .foot-a { justify-items: stretch; gap: var(--s4);
   /* The haze is measured from the bottom, so it always sits behind the heading however tall the screen is. */
   min-height: 0; padding-top: 55vh;
-  background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 12vh, rgb(242 231 214 / 0) calc(100% - 32vw - 160px), rgb(242 231 214 / 0.94) calc(100% - 32vw - 20px), var(--paper) 100%); }
+  background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 12vh, rgb(242 231 214 / 0) calc(100% - 24vw - 560px), rgb(242 231 214 / 0.94) calc(100% - 24vw - 400px), var(--paper) 100%); }
 .fa-mile { font: 700 clamp(44px, 5vw, 140px)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }
-.fa-note { font: 400 clamp(18px, 1.25vw, 30px)/1.45 var(--sans); max-width: 50ch; margin: 0 auto var(--s5); text-align: center; }
+.fa-note { font: 400 clamp(18px, calc(1rem + 0.625vw), 30px)/1.45 var(--sans); max-width: 50ch; margin: 0 auto var(--s5); text-align: center; }
 
 @media (max-width: 700px) {
   .foot-a { background: linear-gradient(var(--paper) 0, rgb(242 231 214 / 0) 10vh, rgb(242 231 214 / 0) 18%, rgb(242 231 214 / 0.95) 34%, var(--paper) 100%); }
 }
 
 /* Relate's answer line: how long the search took, on its own line under the heading. */
-.relate-time { font: 700 clamp(26px, 2.2vw, 56px)/1.15 var(--display); }
+.relate-time { font: 700 clamp(26px, calc(1.76rem + 1.1vw), 56px)/1.15 var(--display); }
 .relate-time b { color: var(--route); }
-.relate-detail, .flow-how { font: 400 clamp(18px, 1.2vw, 28px)/1.45 var(--sans); max-width: 72ch; }
+.relate-detail, .flow-how { font: 400 clamp(18px, calc(0.96rem + 0.6vw), 28px)/1.45 var(--sans); max-width: 72ch; }
 .relate-detail a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
-.f-end { fill: var(--street); stroke: var(--ink); stroke-width: 3; cursor: pointer; }
 .viewer > button { justify-self: start; }
-.extras .added { font: 700 clamp(20px, 1.4vw, 32px)/1.35 var(--display); }
+.extras .added { font: 700 clamp(20px, calc(1.12rem + 0.7vw), 32px)/1.35 var(--display); }
 .extras .added a { text-decoration-color: var(--main); text-decoration-thickness: 2px; }
-.foot-map .m-casing { display: none; }
-.foot-map .m-line { stroke: #F0D27E; stroke-width: 12; }
 .results, .results-grid, .results-main, .viewer { min-width: 0; max-width: 100%; }
 
 /* The road viewer: your line and the picked order as two roads into a roundabout round the shared board. */
@@ -455,15 +451,15 @@ pre.cypher {
 
 /* Other move orders: each row is the two orders as moves, You over Them, the moves played at another point marked. */
 .orders { display: grid; gap: var(--s3); align-content: start; }
-.orders h2 { font-size: clamp(28px, 2vw, 52px); }
-.orders-how { font: 400 clamp(17px, 1.1vw, 26px)/1.45 var(--sans); max-width: 46ch; }
+.orders h2 { font-size: clamp(28px, calc(1.6rem + 1vw), 52px); }
+.orders-how { font: 400 clamp(17px, calc(0.88rem + 0.55vw), 26px)/1.45 var(--sans); max-width: 46ch; }
 .orders ol { list-style: none; margin: 0; padding: 0; display: grid; }
 .order { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: 4px; align-items: baseline; width: 100%;
   text-align: left; border: 2px solid transparent; border-top: 1px solid var(--casing); border-radius: 0; background: none; padding: 12px 10px; }
 .orders li:last-child .order { border-bottom: 1px solid var(--casing); }
-.order b { grid-column: 1 / -1; color: var(--route); font: 700 clamp(22px, 1.4vw, 36px)/1.1 var(--display); }
-.order .who { font: 700 clamp(15px, 0.95vw, 22px) var(--display); }
-.order .moves { font: 600 clamp(15px, 1vw, 23px)/1.5 var(--mono); display: flex; flex-wrap: wrap; gap: 0 0.55em; }
+.order b { grid-column: 1 / -1; color: var(--route); font: 700 clamp(22px, calc(1.12rem + 0.7vw), 36px)/1.1 var(--display); }
+.order .who { font: 700 clamp(15px, calc(0.76rem + 0.475vw), 22px) var(--display); }
+.order .moves { font: 600 clamp(15px, calc(0.8rem + 0.5vw), 23px)/1.5 var(--mono); display: flex; flex-wrap: wrap; gap: 0 0.55em; }
 .order .moved { background: var(--main); border-radius: 3px; padding: 0 0.2em; margin: 0 -0.2em; }
 .order[aria-pressed="true"] { background: var(--street); border: 2px solid var(--ink); }
 @media (hover: hover) and (pointer: fine) { .order:hover { background: var(--street); } }
@@ -471,7 +467,7 @@ pre.cypher {
 .roads { grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 520px); gap: var(--s5); align-items: center; }
 .roads-board { display: grid; gap: var(--s3); }
 .roads-board .board { width: 100%; height: auto; }
-.roads-board figcaption { font: 400 clamp(18px, 1.15vw, 28px)/1.45 var(--sans); }
+.roads-board figcaption { font: 400 clamp(18px, calc(0.92rem + 0.575vw), 28px)/1.45 var(--sans); }
 .roads.tall { grid-template-columns: 1fr; }
 .roads.tall .roads-board { max-width: 420px; }
 @media (max-width: 1100px) { .roads { grid-template-columns: 1fr; } .roads-board { max-width: 520px; } }

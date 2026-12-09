@@ -16,9 +16,10 @@ export function Extras({ extras, cypher, mine, add, roads }: {
     <section className="extras" aria-labelledby="extras-title">
       <div className="extras-words">
         <h2 id="extras-title">Openings you nearly know</h2>
-        <p>These named openings mostly pass through boards your own lines already reach, so each one is only a few new
-          moves to learn. In each bar, grey is the boards you know and yellow is the new ones. Adding one puts it in your
-          openings, and Rome looks for the other ways into it too.</p>
+        <p>These are named openings that you already half play: most of their moves lead to positions that come up in
+          your own opening. Each row says how many of its moves would be new to you (the first three moves aren't counted,
+          because most openings start the same way). In the bar, grey is moves you already play and yellow is new moves.
+          Add one and Rome also finds the other move orders into it.</p>
         {added && (
           <p className="added" aria-live="polite">Added {added.name} to your openings.{" "}
             {roads < 0 ? <>Relate is looking for its ways in... </> : more > 0 ? <>That found {more} more {more === 1 ? "way" : "ways"} in, {roads} now. </> : <>No new ways in came with it. </>}
@@ -30,7 +31,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
         </details>
       </div>
       {extras.length === 0 ? (
-        <p>None: no other named opening shares boards with these lines.</p>
+        <p>None: no other named opening shares positions with these lines.</p>
       ) : (
         <ol className="extra-list">
           {extras.map((e) => {
@@ -41,12 +42,12 @@ export function Extras({ extras, cypher, mine, add, roads }: {
                   <strong>{e.opening.name}</strong>
                   <span className="pgn">{e.opening.pgn}</span>
                 </div>
-                <div className="extra-bar" role="img" aria-label={`${e.shared} boards you know, ${e.toLearn} new`}>
-                  <span className="known" title="boards you know" style={{ flexGrow: e.shared }} />
+                <div className="extra-bar" role="img" aria-label={`${e.shared} moves you already play, ${e.toLearn} new`}>
+                  <span className="known" title="moves you already play" style={{ flexGrow: e.shared }} />
                   {e.toLearn > 0 && <span className="new" style={{ flexGrow: e.toLearn }} />}
                 </div>
                 <span className="extra-count">
-                  {e.toLearn === 0 ? `You already know all ${total} of its boards` : `You know ${e.shared} of its ${total} boards; ${e.toLearn} ${e.toLearn === 1 ? "is" : "are"} new`}
+                  {e.toLearn === 0 ? `No new moves: you already play all ${total}` : `${e.toLearn} new ${e.toLearn === 1 ? "move" : "moves"} to learn, out of ${total}`}
                 </span>
                 {has.has(e.opening.id) ? (
                   <span className="status">In your openings</span>
