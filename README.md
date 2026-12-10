@@ -77,6 +77,24 @@ Connectors, Add custom connector). To run it on your own machine instead, add th
 { "mcpServers": { "rome": { "command": "node", "args": ["C:/path/to/Rome/server/mcp-stdio.js"] } } }
 ```
 
+Asked "what other move orders reach the London System?", an agent calls `move_orders_into` with
+`{ "opening": "London System", "limit": 3 }` and gets back (cut down):
+
+```json
+{
+  "opening": "London System", "namedLines": 22, "moveOrders": 12, "searchedMs": 6,
+  "top": [
+    { "theirs": "1.d4 e6 2.Nf3 d5", "theirName": "Horwitz Defense", "games": 669,
+      "reaches": "1.d4 d5 2.Nf3 e6", "yourLine": "Queen's Pawn Game: London System, with e6" },
+    { "theirs": "1.d4 d5 2.Bf4 Nf6 3.Nf3", "theirName": "Queen's Pawn Game: Accelerated London System", "games": 414,
+      "reaches": "1.d4 d5 2.Nf3 Nf6 3.Bf4", "yourLine": "Queen's Pawn Game: London System" }
+  ],
+  "cypher": "MATCH (m:Opening)-[:PASSES]->(q:Position) ..."
+}
+```
+
+The Cypher comes back with every answer, so the agent (and you) can see how the graph found it.
+
 ## How it uses Relate
 
 Rome uses Relate in single-file mode. The whole graph is one committed file, `openings.rl`.
@@ -149,16 +167,16 @@ Needs Node 24, on Windows, macOS or Linux. On Linux, Relate's native library nee
 
 ```
 npm install
-npm run build
 npm start
 ```
 
-Then open http://localhost:3000. `npm run dev` runs the same thing with hot reload, on http://localhost:5173.
+`npm start` builds the page first, then serves it. Open http://localhost:3000. `npm run dev` runs the same thing with hot reload, on http://localhost:5173.
 
 To check it works without a browser, run `npm test`. It asks the API what the page asks for each of the five
 openings on the first screen, and replays every move order it gets back with chess.js to check that yours and
-theirs really end on the same board. It checks the numbers in this README against the store, calls the MCP server
-the way an agent would, and checks that bad requests get an error instead of a crash. GitHub Actions runs it on every
+theirs really end on the same board. It reads the numbers out of this README and checks each one against the
+store or the build script (all but the 216,857 games, which only the build saw), calls the MCP server the way an agent
+would, and checks that bad requests get an error instead of a crash. GitHub Actions runs it on every
 push (the badge at the top).
 
 ### Query the graph yourself

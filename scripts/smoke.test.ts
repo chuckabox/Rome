@@ -3,6 +3,7 @@
 // must end on the same board (pieces, side to move, castling rights; the README's rule for "same position").
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Chess } from "chess.js";
 import { handle } from "../server/api.js";
 import { mcp } from "../server/mcp.js";
@@ -53,16 +54,28 @@ for (const [match, q] of [["Queen's Gambit", ""], ...PRESETS]) {
 }
 
 // The numbers the README and the page quote, asked of the store itself, so a rebuild that changes them fails here.
+// Reads the numbers out of README.md (each sits in a <!--claim:name--> tag) and checks them against the store and
+// the build script. The one it can't check is the games count: the build read those games, the store only keeps moves.
 test("the README's numbers match the store", async () => {
-  assert.equal((await ask("/api/health")).body.openings, 3865);
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const claims = new Map([...readme.matchAll(/<!--claim:(\w+)-->([\d,]+)<!--\/claim-->/g)].map((m) => [m[1], Number(m[2].replaceAll(",", ""))]));
+  const build = readFileSync(new URL("./build-graph.ts", import.meta.url), "utf8");
+  const constant = (name: string) => Number(build.match(new RegExp(`const ${name} = (\\d+)`))![1]);
   const { body } = await ask("/api/doors", { mine: sample.mine });
-  assert.equal(body.relate.boards, 14604);
-  assert.equal(body.relate.moves, 16197);
-  assert.equal(sample.mine.length, 275, "Queen's Gambit named lines");
-  assert.equal(body.sideRoads.length, 41, "other move orders into the Queen's Gambit");
   const top = body.sideRoads.reduce((a: { theirs: { games: number } }, b: { theirs: { games: number } }) => (b.theirs.games > a.theirs.games ? b : a));
-  assert.equal(top.theirs.games, 874);
   assert.deepEqual(top.theirs.moves, ["d4", "c6", "c4", "d5"]);
+  const actual: Record<string, number> = {
+    openings: (await ask("/api/health")).body.openings,
+    positions: body.relate.boards,
+    moves: body.relate.moves,
+    sampleLines: sample.mine.length,
+    sampleRoads: body.sideRoads.length,
+    topGames: top.theirs.games,
+    plies: constant("PLIES"),
+    minGames: constant("MIN_GAMES"),
+  };
+  for (const [name, value] of claims) if (name !== "games") assert.equal(value, actual[name], `README claim ${name}`);
+  assert.ok(Object.keys(actual).every((k) => claims.has(k)), "every checked number is still in the README");
 });
 
 test("the whole graph and one board", async () => {
