@@ -4,19 +4,16 @@
 
 All roads lead to Rome. We show you the ones you didn't take.
 
-**Try it:** https://rome-ix1r.onrender.com
-
-No sign-up and no keys. The page loads at once; the API runs on a free Render service that sleeps, so on a first
-visit it can take about a minute to wake (the page shows a real example while it does).
+Try it at [rome-ix1r.onrender.com](https://rome-ix1r.onrender.com). There's no sign-up and no keys.
 
 ## Use case
 
-Chess players learn an opening as moves in one order. The sample player plays the Queen's Gambit and knows
-1.d4 d5 2.c4 c6. But <!--claim:topGames-->874<!--/claim--> club games on Lichess reached that exact board by
-1.d4 c6 2.c4 d5. Same board, moves in another order. If you only studied your order, it's easy to be sitting in
+Chess players learn an opening as moves in one order. Say you play the Queen's Gambit as 1.d4 d5 2.c4 c6. On
+Lichess, <!--claim:topGames-->874<!--/claim--> club games reached that exact board by 1.d4 c6 2.c4 d5: Black
+swapped their first two moves and the board came out the same. If you only studied your order, you can end up in
 your own opening and not notice.
 
-Players know this one. Chess.com has [an article on using transpositions](https://www.chess.com/article/view/bamboozle-with-chess-transpositions)
+Players already know this problem. Chess.com has [an article on using transpositions](https://www.chess.com/article/view/bamboozle-with-chess-transpositions)
 to lead an opponent into positions they don't know well, built from the most common ones in its own games, and
 [another](https://www.chess.com/article/view/transpositions) on how much it hurts when you don't understand them.
 On Lichess, a player who has struggled with it for years
@@ -33,16 +30,16 @@ order real players used to get into them, most played first, so you can learn th
 ![Try it: 41 other move orders reach your Queen's Gambit. Your line (pale) and their road (red) run into a ring road round the board, with Relate's numbers beside the heading](submission/shots/try-it.jpg)
 
 1. Scroll the first screen. Three short steps over a 3D Rome explain the problem with one real example.
-2. **Try this first:** under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
+2. Under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
    <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
 3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
    round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the boards
    and moves it searched and how long it took.
 4. Under "Their road", the arrows step through the other move orders, most played first. Each says whose choice it
-   is: "They can steer you here" when your opponent makes the last move into your opening, so you need to know it,
-   "You can choose it" when you make it. "See all move orders" lists them in a window, with the moves played at a
-   different point marked, and says which to learn first: the top three, and how many of the games they cover.
+   is. "They can steer you here" means your opponent makes the last move into your opening, so you need to know it.
+   "You can choose it" means you make it. "See all move orders" opens the full list with names and a search, and
+   marks the moves played at a different point.
 5. "Practise them on Lichess or chess.com" opens three steps: download the move orders as a PGN file, import it into
    a Lichess study (each move order becomes a chapter) or load it on the chess.com Analysis board (each one is
    listed under Games), then play through them.
@@ -54,14 +51,14 @@ It doesn't import your games from Lichess or Chess.com yet: you pick openings fr
 
 ## How it uses Relate
 
-**Mode: single file.** The whole graph is one committed file, `openings.rl`.
+Rome uses Relate in single-file mode. The whole graph is one committed file, `openings.rl`.
 
-**Why this mode:** the graph is built once from fixed data, so there's nothing to write while the app runs. One file
-means judges get the real store with the clone, can open it and query it themselves, and the server opens it
-read-only with `Database.open("openings.rl", { readOnly: true })`. No database server to start, nothing to
-download first.
+I picked it because the graph is built once from Lichess data that doesn't change, so nothing writes to it while
+the app runs. One file means you get the real store when you clone, and you can open it and query it yourself. The
+server opens it read-only with `Database.open("openings.rl", { readOnly: true })`, so there's no database server to
+start and nothing to download first.
 
-**What the graph models:**
+What the graph holds:
 
 - `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. Rome ignores the move counters and en
   passant, the way players count a transposition. <!--claim:positions-->14,604<!--/claim--> of them.
@@ -72,7 +69,7 @@ download first.
   openings and the boards its line passes through.
 
 Because two move orders that reach the same board share one node, the opening tree becomes a graph with merges, and
-the merges are the product. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
+those merges are what Rome looks for. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
 outside your openings into a board inside them:
 
 ```cypher
@@ -96,8 +93,7 @@ The side to move on the outside board says who plays the move into your opening,
 your opponent can take you there or you can choose it.
 
 `queries/extras.cypher` finds the similar openings: named openings outside yours that pass through the most
-of your boards. Every move order, count and opening in the Try it section comes from these two queries. There's no
-AI in the app.
+of your boards. Every move order, count and opening in the Try it section comes from these two queries.
 
 Rome asks the graph one question: where do other players' move orders merge into the openings you play? Only the
 merges answer it, so it only works as a graph.
@@ -165,12 +161,9 @@ React and Vite for the page, three.js for the 3D story, chess.js to replay moves
 and `@relate/relate` in a small Node server. The page is a free Render static site; the API runs in Docker on a
 free Render web service.
 
-I built it with Claude Code (Anthropic) as my coding assistant: it wrote most of the code and the build script
-with me. The app itself uses no AI: every answer is Cypher on the committed store.
-
-**The hard bit:** my first graph used the named openings only, and most 1.e4 openings had no other ways in at all.
-Named lines are written to avoid each other. Real games don't, so I folded in Lichess club games and kept moves
-that 20 or more of them played. After that every common opening had ways in, with counts. Then Render's Node
+My first graph used the named openings only, and most 1.e4 openings had no other ways in at all. Named lines are
+written to avoid each other and real games aren't, so I added Lichess club games and kept the moves that 20 or more
+of them played. After that every common opening had ways in, with counts. Then Render's Node
 runtime couldn't load Relate's native library (it needs glibc 2.39), so the API moved to a Docker image on Debian
 trixie.
 
@@ -178,3 +171,6 @@ trixie.
 
 Built by chuckabox for the [Relate by Neo4j hackathon](https://relate.devpost.com/). Data, 3D models, textures,
 fonts and chess pieces are listed with their licences in `CREDITS.md`. Code under the MIT licence (`LICENSE`).
+
+Written with help from Claude Code (Anthropic). The app itself uses no AI: every answer is a Cypher query on the
+committed store.
