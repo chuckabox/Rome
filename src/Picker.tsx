@@ -7,8 +7,9 @@ import { api, type GamesResponse, type Opening } from "./api.ts";
 export type Side = "white" | "black";
 const family = (id: string) => id.split("|")[1].split(":")[0];
 
-export function Picker({ mine, setMine, side, setSide }: {
+export function Picker({ mine, setMine, side, setSide, games, setGames }: {
   mine: string[]; setMine: (ids: string[]) => void; side: Side; setSide: (s: Side) => void;
+  games: Games; setGames: SetGames;
 }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ openings: Opening[]; total: number } | null>(null);
@@ -39,7 +40,10 @@ export function Picker({ mine, setMine, side, setSide }: {
 
   return (
     <section className="picker" aria-label="Your openings">
-      <FromGames use={(ids, s) => { setMine(ids); setSide(s); }} />
+      <div className="from-games">
+        <GamesForm games={games} setGames={setGames} />
+        <GamesResult games={games} use={(ids, s) => { setMine(ids); setSide(s); }} />
+      </div>
 
       <fieldset className="side">
         <legend>You play them as</legend>
@@ -94,48 +98,58 @@ export function Picker({ mine, setMine, side, setSide }: {
 }
 
 // Your openings from your own games: your last 60 rated games on Lichess or chess.com, the openings in them by the
-// side you played, and a button per side that makes those your openings.
-function FromGames({ use }: { use: (ids: string[], side: Side) => void }) {
-  const [site, setSite] = useState<"lichess" | "chesscom">("lichess");
-  const [user, setUser] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [got, setGot] = useState<GamesResponse | null>(null);
-  const [error, setError] = useState("");
+// side you played, and a button per side that makes those your openings. The state lives in App, so the line under
+// the picks (compact) and the "Your own openings" window show the same games.
+export type Games = { site: "lichess" | "chesscom"; user: string; busy: boolean; got: GamesResponse | null; error: string };
+export type SetGames = (f: (g: Games) => Games) => void;
+export const NO_GAMES: Games = { site: "lichess", user: "", busy: false, got: null, error: "" };
+const siteName = (s: Games["site"]) => (s === "lichess" ? "Lichess" : "chess.com");
+
+export function GamesForm({ games: g, setGames, compact = false, onRead }: {
+  games: Games; setGames: SetGames; compact?: boolean; onRead?: () => void;
+}) {
   const read = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user.trim() || busy) return;
-    setBusy(true); setError("");
-    try { setGot(await api.games(site, user.trim())); } catch (err) { setGot(null); setError((err as Error).message); }
-    setBusy(false);
+    const user = g.user.trim();
+    if (!user || g.busy) return;
+    setGames((x) => ({ ...x, busy: true, error: "" }));
+    try {
+      const got = await api.games(g.site, user);
+      setGames((x) => ({ ...x, busy: false, got }));
+      onRead?.();
+    } catch (err) {
+      setGames((x) => ({ ...x, busy: false, got: null, error: (err as Error).message }));
+    }
   };
-  const where = site === "lichess" ? "Lichess" : "chess.com";
+  const name = compact ? "site-line" : "site";
   return (
-    <div className="from-games">
-      <form onSubmit={read}>
-        <fieldset>
-          <legend>Read your last 60 games from</legend>
-          {(["lichess", "chesscom"] as const).map((s) => (
-            <label key={s}><input type="radio" name="site" value={s} checked={site === s} onChange={() => setSite(s)} /> {s === "lichess" ? "Lichess" : "chess.com"}</label>
-          ))}
-        </fieldset>
-        <div className="from-games-row">
-          <input type="text" aria-label={`Your ${where} username`} placeholder={`Your ${where} username`} value={user}
-            onChange={(e) => setUser(e.target.value)} autoComplete="off" spellCheck={false} />
-          <button className="act" type="submit" disabled={!user.trim()} aria-busy={busy}>Read my games</button>
-        </div>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {got && (got.white.length + got.black.length === 0 ? (
-        <p className="status">No named opening in {got.user}'s last {got.games} rated games.</p>
-      ) : (
-        <div className="from-games-sides">
-          {(["white", "black"] as const).map((s) => got[s].length > 0 && (
-            <div key={s}>
-              <p>As {s === "white" ? "White" : "Black"}</p>
-              <ul>{got[s].map((o) => <li key={o.name}>{o.name} <span className="status">{o.games} {o.games === 1 ? "game" : "games"}</span></li>)}</ul>
-              <button className="act" onClick={() => use(got[s].flatMap((o) => o.ids), s)}>Use these as {s === "white" ? "White" : "Black"}</button>
-            </div>
-          ))}
+    <form className={compact ? "games-line" : undefined} onSubmit={read}>
+      <fieldset>
+        <legend>{compact ? "Or read your last 60 games from" : "Read your last 60 games from"}</legend>
+        {(["lichess", "chesscom"] as const).map((s) => (
+          <label key={s}><input type="radio" name={name} value={s} checked={g.site === s} onChange={() => setGames((x) => ({ ...x, site: s }))} /> {siteName(s)}</label>
+        ))}
+      </fieldset>
+      <div className="from-games-row">
+        <input type="text" aria-label={`Your ${siteName(g.site)} username`} placeholder={`Your ${siteName(g.site)} username`} value={g.user}
+          onChange={(e) => setGames((x) => ({ ...x, user: e.target.value }))} autoComplete="off" spellCheck={false} />
+        <button className="act" type="submit" disabled={!g.user.trim()} aria-busy={g.busy}>Read my games</button>
+      </div>
+      {g.error && <p role="alert">{g.error}</p>}
+    </form>
+  );
+}
+
+export function GamesResult({ games: { got }, use }: { games: Games; use: (ids: string[], side: Side) => void }) {
+  if (!got) return null;
+  if (got.white.length + got.black.length === 0) return <p className="status">No named opening in {got.user}'s last {got.games} rated games.</p>;
+  return (
+    <div className="from-games-sides">
+      {(["white", "black"] as const).map((s) => got[s].length > 0 && (
+        <div key={s}>
+          <p>{got.user} as {s === "white" ? "White" : "Black"}</p>
+          <ul>{got[s].map((o) => <li key={o.name}>{o.name} <span className="status">{o.games} {o.games === 1 ? "game" : "games"}</span></li>)}</ul>
+          <button className="act" onClick={() => use(got[s].flatMap((o) => o.ids), s)}>Use these as {s === "white" ? "White" : "Black"}</button>
         </div>
       ))}
     </div>

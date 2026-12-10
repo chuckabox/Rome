@@ -40,6 +40,8 @@ export type ApiError = { error: string };
 
 // Where the API lives: empty means the same origin (local); the Render static site sets VITE_API_URL.
 const BASE = import.meta.env.VITE_API_URL ?? "";
+// Rome's MCP server (server/mcp.js) lives on the API too, so an agent can ask the same graph.
+export const MCP_URL = `${BASE || location.origin}/mcp`;
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(BASE + path, init);

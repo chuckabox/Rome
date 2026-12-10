@@ -1,13 +1,13 @@
 // The page: a repertoire (the sample Queen's Gambit player until you tick your own), its side roads drawn as roads
 // from the API, with the Cypher that found them. Until the API answers, the waking screen.
 import { useEffect, useRef, useState } from "react";
-import { api, type DoorsResponse, type SideRoad } from "./api.ts";
+import { api, MCP_URL, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
 import { Galaxy } from "./Galaxy.tsx";
 import { World3D } from "./World3D.tsx";
 import { quality, type Quality } from "./quality.ts";
 import { Cypher } from "./Cypher.tsx";
-import { Picker, type Side } from "./Picker.tsx";
+import { GamesForm, NO_GAMES, Picker, type Games, type Side } from "./Picker.tsx";
 import { FootMap } from "./FootMap.tsx";
 import { moveLabel, Roads } from "./Roads.tsx";
 import sample from "./sample.json";
@@ -92,9 +92,11 @@ export function App() {
 
   const [sel, setSel] = useState(0);
   const [fullQuery, setFullQuery] = useState(false);
+  const [copied, setCopied] = useState(false); // the MCP address, copied
   const [find, setFind] = useState(""); // the search in the "All move orders" window
   const listRef = useRef<HTMLDialogElement>(null);
   const ownRef = useRef<HTMLDialogElement>(null);
+  const [games, setGames] = useState<Games>(NO_GAMES); // your Lichess or chess.com games: the line under the picks and the window share it
   const practiceRef = useRef<HTMLDialogElement>(null);
   // The header hides while you scroll down and comes back on the way up, so the links and Graphics are always one
   // flick away without covering the story or the drawing (index.css .site-head[data-bar]).
@@ -283,6 +285,8 @@ export function App() {
           + Your own <span className="pick-side">openings</span> {!preset ? count : <span className="pick-count" aria-hidden="true">{" "}</span>}
         </button>
       </div>
+      {/* Your own games, in view: once they're read, the window opens on them with a button per side. */}
+      {awake && <GamesForm compact games={games} setGames={setGames} onRead={() => ownRef.current?.showModal()} />}
       <p className="visually-hidden" aria-live="polite">{asking ? "Relate is searching." : roads !== null ? `${roads} other move orders.` : ""}</p>
       {/* Your own openings: a window over the page, so the picks and the answer stay where they are. */}
       <dialog className="window own" ref={ownRef} aria-labelledby="own-title"
@@ -291,7 +295,7 @@ export function App() {
           <h2 id="own-title">Your own openings</h2>
           <button className="close" aria-label="Close" onClick={() => ownRef.current?.close()}><Cross /></button>
         </div>
-        {awake && <Picker mine={mine} setMine={setOwnMine} side={side} setSide={setSide} />}
+        {awake && <Picker mine={mine} setMine={setOwnMine} side={side} setSide={setSide} games={games} setGames={setGames} />}
         <button className="act main" onClick={() => ownRef.current?.close()}>Show my move orders</button>
       </dialog>
 
@@ -424,6 +428,17 @@ export function App() {
                   <img src="/relate/archie-laptop.webp" width="200" height="200" alt="Archie, Relate's mascot, typing on a laptop" />
                   <figcaption>Say hi to Archie, Relate's mascot.</figcaption>
                 </figure>
+                {/* The same graph for an AI agent: Rome is an MCP server too (server/mcp.js). */}
+                <div className="agent-ask">
+                  <h3>Ask it from your AI agent</h3>
+                  <p>Rome is also an MCP server, so Claude or any other agent can ask this graph the same questions. Add this
+                    address as a connector (in Claude: Settings, Connectors).</p>
+                  <div className="mcp-url">
+                    <code>{MCP_URL}</code>
+                    <button className="act" onClick={() => navigator.clipboard.writeText(MCP_URL).then(() => setCopied(true), () => {})}>
+                      {copied ? "Copied" : "Copy"}</button>
+                  </div>
+                </div>
               </div>
               <div className={fullQuery ? "query open" : "query"}>
                 <pre className="cypher" id="side-roads-query"><Cypher text={doors.cypher.sideRoads} /></pre>

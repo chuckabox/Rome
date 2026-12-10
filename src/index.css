@@ -106,11 +106,11 @@ button {
 }
 button:hover { background: var(--paper); }
 button:active { transform: translateY(1px); background: var(--paper); }
-input[type="search"], .from-games input[type="text"] {
+input[type="search"], .from-games input[type="text"], .games-line input[type="text"] {
   font: 400 18px var(--sans); color: var(--ink); background: var(--street);
   border: 1.5px solid var(--faded); border-radius: 4px; padding: 8px 10px 6px; width: min(100%, 24rem);
 }
-input[type="search"]::placeholder, .from-games input::placeholder { color: var(--faded); }
+input[type="search"]::placeholder, .from-games input::placeholder, .games-line input::placeholder { color: var(--faded); }
 input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -118,6 +118,16 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 /* The openings to pick from, as stops along one road: each name sits over its own stretch, and the one you picked turns
    the red of their road. One road, so it reads as one control, and a pick never reflows the page. */
 .repertoire { display: flex; gap: 0; margin: var(--s3) 0 var(--s5); }
+/* Your own games, under the picks: one row (the legend floats so it sits inline), wrapping on narrow screens. */
+.repertoire:has(+ .games-line) { margin-bottom: var(--s3); }
+.games-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s5);
+  font: 400 clamp(18px, calc(0.9rem + 0.4vw), 24px)/1.3 var(--sans); }
+.games-line fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.games-line legend { float: left; padding: 0; margin-right: var(--s1); }
+.games-line label { display: inline-flex; align-items: center; gap: 0.35em; cursor: pointer; }
+.games-line .from-games-row { flex: 1 1 26rem; max-width: 36rem; }
+.games-line input[type="text"] { font-size: inherit; }
+.games-line [role="alert"] { flex-basis: 100%; margin: 0; }
 .pick-count { white-space: nowrap; }
 .pick {
   position: relative; flex: 1 1 auto; display: grid; justify-items: start; align-content: start; gap: 6px; text-align: left;
@@ -714,3 +724,10 @@ dialog.own > .act.main { justify-self: start; }
 @media (prefers-reduced-motion: no-preference) { .archie img { animation: archie-float 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; } }
 @keyframes archie-float { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-10px) rotate(1deg); } }
 .archie figcaption { font: 400 clamp(19px, calc(1rem + 0.4vw), 26px)/1.3 var(--sans); color: var(--ink); }
+/* Ask it from your AI agent: the MCP address in a code box with a copy button. */
+.agent-ask { display: grid; gap: var(--s2); margin-top: var(--s3); }
+.agent-ask h3 { margin: var(--s4) 0 0; font: 700 clamp(24px, calc(1.1rem + 1vw), 40px)/1.15 var(--display); }
+.agent-ask p { margin: 0; }
+.mcp-url { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.mcp-url code { font: 400 clamp(18px, calc(0.9rem + 0.5vw), 26px)/1.3 var(--mono); color: var(--route); background: rgb(0 0 0 / 0.25);
+  padding: 0.35em 0.6em; border-radius: 4px; overflow-wrap: anywhere; }
