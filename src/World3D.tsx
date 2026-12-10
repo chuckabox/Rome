@@ -20,6 +20,15 @@ const fens = (moves: string[]) => {
 };
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
+// The land: flat where the city and its roads are, rising into low hills beyond, so the horizon has a shape that
+// catches the low sun (.claude/skills/threejs-scene, "Ground with height").
+const CITY = 18;
+const wave = (x: number, z: number) =>
+  Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17 - 0.4) * 0.55 + Math.sin((x + z) * 0.11 + 2) * 0.3 + Math.sin(x * 0.53 - z * 0.41) * 0.15;
+const land = (x: number, z: number) => {
+  const t = clamp((Math.hypot(x, z) - CITY) / 14);
+  return t * t * (3 - 2 * t) * (0.95 + 0.85 * wave(x, z));
+};
 
 // The models load once per page; picking another opening rebuilds the scene from copies, so it doesn't blink.
 let models: Promise<[T.Object3D, T.Object3D, T.Object3D]> | null = null;
@@ -28,6 +37,34 @@ const loadModels = async () => {
   const loader = new GLTFLoader();
   const [c, col, cy] = await Promise.all(["chess", "colosseum", "cypress"].map((n) => loader.loadAsync(`/models/${n}.glb`)));
   return [c.scene, col.scene, cy.scene] as [T.Object3D, T.Object3D, T.Object3D];
+};
+// Set dressing, as in the film (video/src/world.js): loaded after the main models and added when it arrives, so the
+// world never waits for it.
+type Prop = "pine" | "temple" | "arch" | "rocks" | "shrub";
+let props: Promise<Record<Prop, T.Object3D>> | null = null;
+const loadProps = async () => {
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const loader = new GLTFLoader();
+  const names: Prop[] = ["pine", "temple", "arch", "rocks", "shrub"];
+  const p = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await loader.loadAsync(`/models/${n}.glb`)).scene])));
+  // Warm Quaternius's blue-grey rocks to tufa. The temple and arches get the Colosseum's own stone where they're placed.
+  p.rocks.traverse((m: T.Object3D) => ((m as T.Mesh).material as T.MeshStandardMaterial | undefined)?.color?.set(0x857563));
+  // The temple is 51 small meshes: merge them into one per material, so each temple costs five draws, not fifty.
+  const THREE = await import("three");
+  const { mergeGeometries } = await import("three/addons/utils/BufferGeometryUtils.js");
+  const byMat = new Map<T.Material, T.BufferGeometry[]>();
+  p.temple.updateMatrixWorld(true);
+  p.temple.traverse((o: T.Object3D) => {
+    const m = o as T.Mesh;
+    if (!m.isMesh) return;
+    let g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+    if (g.index) g = g.toNonIndexed();
+    for (const a of Object.keys(g.attributes)) if (a !== "position" && a !== "normal") g.deleteAttribute(a); // untextured
+    const mat = m.material as T.Material;
+    byMat.set(mat, [...(byMat.get(mat) ?? []), g]);
+  });
+  p.temple = new THREE.Group().add(...[...byMat].map(([mat, gs]) => new THREE.Mesh(mergeGeometries(gs), mat)));
+  return p as Record<Prop, T.Object3D>;
 };
 
 export function World3D({ yours, theirs, flip = false }: { yours: string[]; theirs: string[]; flip?: boolean }) {
@@ -66,23 +103,61 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       const scene = new THREE.Scene();
-      const HAZE = 0xf0dcc0;
-      scene.background = new THREE.Color(HAZE);
-      scene.fog = new THREE.Fog(HAZE, 13, 32);
+      // The haze at the horizon: the fog and the sky's lower edge share it, so the land melts into the sky.
+      const HAZE = 0xf1d2a4;
+      const fog = (scene.fog = new THREE.Fog(HAZE, 16, 48));
       scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.3;
-      scene.add(new THREE.HemisphereLight(0xffe6c2, 0x4f4230, 1.0));
-      const sun = new THREE.DirectionalLight(0xffc37e, 3.4);
-      sun.position.set(-10, 4.2, 4.5);
+      scene.environmentIntensity = 0.2;
+      // One low warm sun carries the picture; the sky's fill stays weak so every shape keeps a lit and a shaded side,
+      // and a cool back light from the other side lifts edges off the grass.
+      scene.add(new THREE.HemisphereLight(0xffe2bd, 0x3a2e20, 0.5));
+      const sun = new THREE.DirectionalLight(0xffbf73, 4.4);
+      sun.position.set(-11, 3.4, 5);
       sun.castShadow = true;
       sun.shadow.mapSize.set(4096, 4096);
-      Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 40 });
+      Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 45 });
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.02;
       scene.add(sun);
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({
-        map: tex("aerial_grass_rock_diff", 16, true), normalMap: tex("aerial_grass_rock_nor_gl", 16),
-        roughnessMap: tex("aerial_grass_rock_rough", 16),
+      const back = new THREE.DirectionalLight(0xc4d4ff, 0.7);
+      back.position.set(9, 6, -8);
+      scene.add(back);
+      // The sky: warm gold at the horizon, paler above (the name and saying sit there), and a glow towards the sun.
+      // Big enough to hold the land, follows the camera, takes no fog; it includes the tone mapping and colour space
+      // chunks so it matches the rest of the scene with or without the composer.
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: { top: { value: new THREE.Color(0xf4e7d2) }, horizon: { value: new THREE.Color(HAZE) },
+          glow: { value: new THREE.Color(0xffc37e) }, sunDir: { value: sun.position.clone().normalize() } },
+        vertexShader: "varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: `uniform vec3 top, horizon, glow, sunDir; varying vec3 vDir;
+          void main() {
+            float h = clamp(vDir.y, 0.0, 1.0);
+            vec3 c = mix(horizon, top, pow(h, 0.45));
+            float g = pow(max(dot(normalize(vDir), sunDir), 0.0), 3.0);
+            gl_FragColor = vec4(mix(c, glow, g * 0.85 * (1.0 - h * 0.7)), 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }));
+      sky.renderOrder = -1;
+      scene.add(sky);
+      // The ground: flat under the city, rising into hills beyond (land()), with big soft patches of drier, darker and
+      // greener grass in its vertex colours so the texture's tiling never shows as a grid.
+      const groundGeo = new THREE.PlaneGeometry(96, 96, 192, 192), gp = groundGeo.attributes.position;
+      const tint = new Float32Array(gp.count * 3);
+      for (let i = 0; i < gp.count; i++) {
+        const x = gp.getX(i), z = -gp.getY(i);
+        gp.setZ(i, land(x, z));
+        const n = Math.sin(x * 0.37 + 0.8) * Math.sin(z * 0.29 - 1.1) * 0.6 + Math.sin(x * 0.13 - z * 0.19) * 0.4;
+        const lift = clamp(land(x, z) / 3);
+        tint.set([0.93 + n * 0.1 - lift * 0.06, 0.92 + n * 0.08 + lift * 0.04, 0.86 + n * 0.05 - lift * 0.04], i * 3);
+      }
+      groundGeo.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+      groundGeo.computeVertexNormals();
+      const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
+        map: tex("aerial_grass_rock_diff", 18, true), normalMap: tex("aerial_grass_rock_nor_gl", 18),
+        roughnessMap: tex("aerial_grass_rock_rough", 18), vertexColors: true,
       }));
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
@@ -140,7 +215,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       for (let i = 0; i < 10; i++) {
         const a = Math.PI / 2 + 0.9 + (i * (2 * Math.PI - 1.8)) / 9; // angle round the centre, skipping the near side
         const wob = (r: number) => a + 0.08 * Math.sin(r * 0.9 + i * 1.7); // gentle, so roads don't cross
-        const pts = [16, 11, 7.5, 4.6, 2.8, RING].map((r) => V(Math.cos(r === RING ? a : wob(r)) * r, Math.sin(r === RING ? a : wob(r)) * r));
+        const pts = [16, 11, 7.5, 4.6, RING].map((r) => V(Math.cos(r === RING ? a : wob(r)) * r, Math.sin(r === RING ? a : wob(r)) * r));
         spokes.push(new THREE.CatmullRomCurve3(pts));
       }
       spokes.forEach((c) => road(c));
@@ -169,31 +244,36 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       col.scale.setScalar((2 * COL_R) / Math.max(cs.x, cs.z));
       const cb2 = new THREE.Box3().setFromObject(col);
       col.position.set(-(cb2.min.x + cb2.max.x) / 2, -cb2.min.y, -(cb2.min.z + cb2.max.z) / 2);
-      col.traverse((o) => {
-        const m = o as T.Mesh;
-        if (!m.isMesh) return;
-        m.castShadow = m.receiveShadow = true;
-        // The model's own UVs smear a photo texture, so project new ones from world space: each face takes the two
-        // axes it faces least, at one texture tile per 1.1 world units, so the blocks keep a real size.
-        m.updateWorldMatrix(true, false);
-        const g = m.geometry.toNonIndexed(), pos = g.attributes.position, nor = g.attributes.normal;
-        const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld), v = new THREE.Vector3(), n = new THREE.Vector3();
-        const uv = new Float32Array(pos.count * 2);
-        for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
-          n.fromBufferAttribute(nor, i).applyMatrix3(nm);
-          const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
-          const [a, b] = ay > ax && ay > az ? [v.x, v.z] : ax > az ? [v.z, v.y] : [v.x, v.y];
-          uv[2 * i] = a / 1.1; uv[2 * i + 1] = b / 1.1;
-        }
-        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-        m.geometry = g;
-        m.material = new THREE.MeshStandardMaterial({
-          map: tex("large_sandstone_blocks_diff", 1, true), normalMap: tex("large_sandstone_blocks_nor_gl", 1),
-          roughnessMap: tex("large_sandstone_blocks_rough", 1), color: 0xfff6ea, // travertine, warm in the low sun
-          emissive: 0x5a3c1c, emissiveIntensity: 0.45, // the evening glow stone keeps on its shaded side
-        });
+      // One stone for every building (the Colosseum, the temples, the arches), so props from different packs read as
+      // one city. The models' own UVs smear a photo texture, so project new ones from world space: each face takes the
+      // two axes it faces least, at one texture tile per `tile` world units, so the blocks keep a real size.
+      const stoneMat = new THREE.MeshStandardMaterial({
+        map: tex("large_sandstone_blocks_diff", 1, true), normalMap: tex("large_sandstone_blocks_nor_gl", 1),
+        roughnessMap: tex("large_sandstone_blocks_rough", 1), color: 0xfff3e2, // travertine, warm in the low sun
+        emissive: 0x5a3c1c, emissiveIntensity: 0.1, // a trace of bounce on the shaded side, no more, so it keeps its form
       });
+      const stone = (root: T.Object3D, tile: number) => {
+        root.updateMatrixWorld(true);
+        root.traverse((o) => {
+          const m = o as T.Mesh;
+          if (!m.isMesh) return;
+          m.castShadow = m.receiveShadow = true;
+          const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), pos = g.attributes.position, nor = g.attributes.normal;
+          const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld), v = new THREE.Vector3(), n = new THREE.Vector3();
+          const uv = new Float32Array(pos.count * 2);
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+            n.fromBufferAttribute(nor, i).applyMatrix3(nm);
+            const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+            const [a, b] = ay > ax && ay > az ? [v.x, v.z] : ax > az ? [v.z, v.y] : [v.x, v.y];
+            uv[2 * i] = a / tile; uv[2 * i + 1] = b / tile;
+          }
+          g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+          m.geometry = g;
+          m.material = stoneMat;
+        });
+      };
+      stone(col, 1.1);
       scene.add(col);
 
       // Cypresses (Poly by Google, CC-BY): lining the roads in from the edges and the side road, and in loose groups
@@ -218,23 +298,106 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
             }
           }
         });
-        // Along the outside of the side road's two lanes, so the dive travels down an avenue.
-        for (let z = Z0 + 4; z > 1; z -= 0.75) for (const s of [1, -1]) if (Math.hypot(SIDE + 0.75, z) > RING + 0.9) spots.push([s * (SIDE + 0.75), z, 0.8 + rnd() * 0.3]);
-        // Groves between the spokes.
-        for (let i = 0; i < 70; i++) {
-          const a = rnd() * Math.PI * 2, r = 6 + rnd() * 10, x = Math.cos(a) * r, z = Math.sin(a) * r;
-          if (clear(x, z) && spokes.every((c) => c.getPoints(30).every((q) => Math.hypot(q.x - x, q.z - z) > 0.8))) spots.push([x, z, 0.7 + rnd() * 0.5]);
+        // Along the outside of the side road's two lanes, so the dive travels down an avenue (spacing and size jittered,
+        // the odd gap, the way a real avenue has lost trees).
+        for (let z = Z0 + 4; z > 1; z -= 0.6 + rnd() * 0.35) for (const s of [1, -1]) if (rnd() > 0.12 && Math.hypot(SIDE + 0.75, z) > RING + 0.9) spots.push([s * (SIDE + 0.7 + rnd() * 0.15), z, 0.7 + rnd() * 0.5]);
+        // Groves between the spokes and out on the hills: a few trees round each centre, open grass between groves.
+        const offRoad = (x: number, z: number) => spokes.every((c) => c.getPoints(30).every((q) => Math.hypot(q.x - x, q.z - z) > 0.8));
+        for (let i = 0; i < 26; i++) {
+          const a = rnd() * Math.PI * 2, r = 6 + rnd() * 22, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+          for (let j = 0, n = 3 + Math.floor(rnd() * 6); j < n; j++) {
+            const d = rnd() * 1.3, b = rnd() * Math.PI * 2, x = cx + Math.cos(b) * d, z = cz + Math.sin(b) * d;
+            if (clear(x, z) && offRoad(x, z)) spots.push([x, z, (0.55 + rnd() * 0.95) * (1 - d * 0.15)]);
+          }
         }
+        // No two alike: height, width on its own, a slight lean, a turn, and a shade of green per tree.
         const trees = new THREE.InstancedMesh(geo, src.material, spots.length);
-        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), shade = new THREE.Color();
         spots.forEach(([x, z, h], i) => {
-          const sc = (1.1 * h) / tall;
-          m4.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, rnd() * 6.28), new THREE.Vector3(sc, sc, sc));
+          const sc = (1.1 * h) / tall, wide = sc * (0.8 + rnd() * 0.45);
+          q.setFromEuler(e.set((rnd() - 0.5) * 0.09, rnd() * 6.28, (rnd() - 0.5) * 0.09));
+          m4.compose(new THREE.Vector3(x, land(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
           trees.setMatrixAt(i, m4);
+          trees.setColorAt(i, shade.setRGB(0.78 + rnd() * 0.3, 0.84 + rnd() * 0.24, 0.72 + rnd() * 0.28));
         });
         trees.castShadow = trees.receiveShadow = true;
         scene.add(trees);
       }
+
+      // Set dressing (Poly Pizza, CREDITS.md): stone pines and shrubs between the roads, rocks in the grass, two
+      // ruined temples beside the dive and stone arches over three spokes, so the walkers pass through them. Each is
+      // sized by its own bounding box; the side road's two lanes and the dive stay clear.
+      (props ??= loadProps()).then((p) => {
+        if (!live) return;
+        let seed = 11;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+        const fit = (obj: T.Object3D, size: number, by: "y" | "xz" = "y") => { // scale so its height (or width) is `size`, on the ground
+          obj.updateMatrixWorld(true);
+          const b = new THREE.Box3().setFromObject(obj), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+          const g = new THREE.Group();
+          obj.position.set(-c.x, -b.min.y, -c.z);
+          g.add(obj);
+          g.scale.setScalar(size / (by === "y" ? s.y : Math.max(s.x, s.z)));
+          return g;
+        };
+        // Many copies of a one-mesh model as one draw call, no two alike: width apart from height, a slight lean, and a
+        // shade of the model's own colour per copy (`hue` says how far the shade may wander), sat on the land.
+        const e = new THREE.Euler(), shade = new THREE.Color();
+        const instanced = (obj: T.Object3D, spots: number[][], squash = 1, hue = 0.25) => {
+          let mesh: T.Mesh | null = null;
+          obj.updateMatrixWorld(true);
+          obj.traverse((o) => { if ((o as T.Mesh).isMesh && !mesh) mesh = o as T.Mesh; });
+          const src = mesh! as T.Mesh, g = src.geometry.clone().applyMatrix4(src.matrixWorld);
+          g.computeBoundingBox();
+          const b = g.boundingBox!, c = b.getCenter(new THREE.Vector3());
+          g.translate(-c.x, -b.min.y, -c.z);
+          const h = b.max.y - b.min.y, im = new THREE.InstancedMesh(g, src.material, spots.length);
+          spots.forEach(([x, z, size, rot], i) => {
+            const sc = size / h, wide = sc * squash * (0.82 + rnd() * 0.36);
+            q.setFromEuler(e.set((rnd() - 0.5) * 0.07, rot, (rnd() - 0.5) * 0.07));
+            m4.compose(new THREE.Vector3(x, land(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
+            im.setMatrixAt(i, m4);
+            const k = 1 - hue / 2;
+            im.setColorAt(i, shade.setRGB(k + rnd() * hue, k + rnd() * hue, k + rnd() * hue * 0.8));
+          });
+          im.castShadow = im.receiveShadow = true;
+          scene.add(im);
+        };
+        const spokePts = spokes.map((c) => c.getPoints(40));
+        // Off the ring, the side road and its trunk (wider for the big trees, so the dive looks down a clear avenue),
+        // and the spokes.
+        const free = (x: number, z: number, d: number, lane: number) => Math.hypot(x, z) > RING + 0.9
+          && !(z > 1 && Math.abs(x) < SIDE + lane) && spokePts.every((ps) => ps.every((s) => Math.hypot(s.x - x, s.z - z) > d));
+        // In clumps round a few centres (sizes falling off from the middle), not sprinkled evenly.
+        const scatter = (groups: number, per: number, d: number, size: number, lane = 0.7, reach = 22, spread = 1.4) => {
+          const out: number[][] = [];
+          for (let gi = 0; gi < groups; gi++) {
+            const a = rnd() * Math.PI * 2, r = RING + 2 + rnd() * (reach - RING - 2), cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+            for (let j = 0, n = Math.ceil(per * (0.5 + rnd())); j < n * 3 && out.length < (gi + 1) * per * 1.5; j++) {
+              const dd = rnd() * spread, b = rnd() * Math.PI * 2, x = cx + Math.cos(b) * dd, z = cz + Math.sin(b) * dd;
+              if (free(x, z, d, lane)) out.push([x, z, size * (0.65 + rnd() * 0.7) * (1 - (dd / spread) * 0.3), rnd() * 6.28]);
+            }
+          }
+          return out;
+        };
+        // Stone pines, the umbrella pines of the Roman roads: the acacia at its own full width, tall, in small stands.
+        instanced(p.pine, scatter(14, 3, 1.1, 1.35, 1.6, 30, 2.2).filter(([x, z]) => Math.hypot(x, z) > 9), 1, 0.3);
+        instanced(p.shrub, scatter(40, 6, 0.6, 0.36, 0.7, 24, 1.6), 1, 0.35);
+        instanced(p.rocks, scatter(30, 4, 0.55, 0.17, 0.7, 24, 1.2), 1, 0.2);
+        const put = (obj: T.Object3D, x: number, z: number, rot: number, tile: number) => {
+          obj.position.set(x, land(x, z), z);
+          obj.rotation.y = rot;
+          scene.add(obj);
+          stone(obj, tile);
+        };
+        put(fit(p.temple.clone(), 1.9, "xz"), -3.8, 8.5, 0.4, 0.5);
+        put(fit(p.temple.clone(), 1.6, "xz"), 0, -7.2, 1.2, 0.5);
+        for (const i of [1, 5, 8]) {
+          const c = spokes[i], at = c.getPointAt(0.5), t = c.getTangentAt(0.5);
+          put(fit(p.arch.clone(), 1.25, "xz"), at.x, at.z, Math.atan2(t.x, t.z) + Math.PI / 2, 0.45);
+        }
+      }).catch((err) => console.warn("Rome: the scenery models didn't load", err));
 
       // The board in the arena, and its pieces from the FEN.
       const byName = (n: string) => chess.scene.getObjectByName(n)!;
@@ -301,6 +464,20 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
 
       // Camera: drifting high over the city at the top, diving to the side road as you scroll through the dive.
       const cam = new THREE.PerspectiveCamera(30, 2, 0.1, 80);
+      // Contact shading (ambient occlusion) so trees, walls and pieces sit on the ground instead of floating: GTAO
+      // through a half-float composer, then OutputPass for tone mapping. Phones skip it and render straight.
+      const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+        import("three/addons/postprocessing/EffectComposer.js"), import("three/addons/postprocessing/RenderPass.js"),
+        import("three/addons/postprocessing/GTAOPass.js"), import("three/addons/postprocessing/OutputPass.js"),
+      ]);
+      if (!live) return;
+      const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+      composer.addPass(new RenderPass(scene, cam));
+      const ao = new GTAOPass(scene, cam, 1, 1);
+      ao.blendIntensity = 0.9;
+      composer.addPass(ao);
+      composer.addPass(new OutputPass());
+      let size = "";
       const tmp = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), look = new THREE.Vector3();
       const hero = document.querySelector<HTMLElement>(".hero-full");
       const dive = document.querySelector<HTMLElement>(".dive");
@@ -309,7 +486,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       let ps = -1, last = 0;
       const frame = (now: number) => {
         const w = innerWidth, h = innerHeight;
-        renderer.setSize(w, h, false);
+        if (size !== `${w}x${h}`) (size = `${w}x${h}`), renderer.setSize(w, h, false), composer.setSize(w, h);
         cam.aspect = w / h;
         const narrow = w < 700;
         // Scroll progress through the hero and the dive together.
@@ -355,12 +532,17 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         cam.fov = 30 + 8 * a;
         cam.lookAt(look);
         cam.updateProjectionMatrix();
+        sky.position.copy(cam.position);
+        // Thick haze at the top, so the far side melts behind the words and the near city stays crisp; it thins as the
+        // camera dives.
+        fog.near = 12 + 4 * a, fog.far = 36 + 12 * a;
 
-        renderer.render(scene, cam);
+        if (narrow) renderer.render(scene, cam);
+        else composer.render();
       };
       renderer.setAnimationLoop(frame);
       setReady(true);
-      stop = () => (renderer.setAnimationLoop(null), renderer.dispose());
+      stop = () => (renderer.setAnimationLoop(null), ao.dispose(), composer.dispose(), renderer.dispose());
     })();
     return () => ((live = false), stop());
   }, [yours.join(), theirs.join(), flip]);
