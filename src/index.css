@@ -259,12 +259,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 @media (hover: hover) and (pointer: fine) { .site-head .graphics:hover { border-color: var(--route); } }
 @media (max-width: 700px) { .site-head .graphics { display: none; } } /* a phone already draws the light version */
 /* On a phone the three links take the row on their own: ROME is right below them in the hero. */
-@media (max-width: 560px) {
-  .site-head .wordmark { display: none; }
-  .site-head { justify-content: center; padding-inline: 12px; }
-  .site-head nav { flex-wrap: nowrap; gap: 16px; }
-  .site-head nav a { font-size: 13.5px; white-space: nowrap; }
-}
+/* Below this the row wraps to two lines and the bar eats the screen: small screens go without a header. */
+@media (max-width: 1279px) { .site-head { display: none; } }
 .hero-full { padding-top: calc(6vh + 48px); }
 .site-foot {
   position: relative; z-index: 2; min-height: 95vh; box-sizing: border-box; display: grid; align-content: space-between;
