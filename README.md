@@ -1,4 +1,4 @@
-![Rome: stone roads into the Colosseum, 874 in red and the moves 1.d4 · c6 · 2.c4 · d5 carved on a Roman tablet above the red road](submission/shots/hero.jpg)
+![Rome: the name in bronze over a 3D Rome at dusk, stone roads running into the floodlit Colosseum](submission/shots/hero.jpg)
 
 # Rome
 
@@ -27,7 +27,7 @@ order real players used to get into them, most played first, so you can learn th
 
 ## What it does
 
-![Try it: 41 other move orders reach your Queen's Gambit. Your line (pale) and their road (red) run into a ring road round the board, with Relate's numbers beside the heading](submission/shots/try-it.jpg)
+![Try it: 41 other move orders reach your Queen's Gambit. Your line (pale) and their road (red setts) run into a ring road round the board, with Relate's numbers under the heading](submission/shots/try-it.jpg)
 
 1. Scroll the first screen. Three short steps over a 3D Rome explain the problem with one real example.
 2. Under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
