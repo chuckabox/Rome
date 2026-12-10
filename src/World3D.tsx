@@ -21,7 +21,7 @@ const fens = (moves: string[]) => {
 };
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 // The land: flat where the city and its roads are, rising into low hills beyond, so the horizon has a shape that
-// catches the low sun (.claude/skills/threejs-scene, "Ground with height").
+// catches the low sun.
 const CITY = 18;
 const wave = (x: number, z: number) =>
   Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17 - 0.4) * 0.55 + Math.sin((x + z) * 0.11 + 2) * 0.3 + Math.sin(x * 0.53 - z * 0.41) * 0.15;

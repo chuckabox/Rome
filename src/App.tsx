@@ -15,7 +15,7 @@ import { Waking, type WakeStatus } from "./Waking.tsx";
 
 const GIVE_UP_AFTER = 180; // seconds: a wake takes about 60
 
-// The first screen's choices: openings a judge has heard of, not the data's top picks. Each is every named line
+// The first screen's choices: openings most people have heard of, not the data's top picks. Each is every named line
 // whose name contains `match`, played as `side`; the Queen's Gambit is the sample player.
 type Preset = { name: string; side: Side; q?: string; match?: string };
 const PRESETS: Preset[] = [

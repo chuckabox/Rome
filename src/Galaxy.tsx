@@ -211,7 +211,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
     let best = -1, bd = reach * reach;
     for (let a = c0; a <= c1; a++) for (let b = r0; b <= r1; b++) for (const i of paths.cells.get(a * 4096 + b) ?? []) {
       const d = (L!.x[i] - gx) ** 2 + (L!.y[i] - gy) ** 2;
-      // lit boards win near-ties: they're what a judge is looking for
+      // lit boards win near-ties: they're what you're looking for
       if (d < bd * (lit2(i) && !lit2(best) ? 2 : 1)) bd = d, best = i;
     }
     return best;
