@@ -68,7 +68,7 @@ const loadModels = async () => {
   const [c, col, cy] = await Promise.all(["chess", "colosseum", "cypress"].map((n) => loader.loadAsync(`/models/${n}.glb`)));
   return [c.scene, col.scene, cy.scene] as [T.Object3D, T.Object3D, T.Object3D];
 };
-// Set dressing, as in the film (video/src/world.js): loaded after the main models and added when it arrives, so the
+// Set dressing, as in the film: loaded after the main models and added when it arrives, so the
 // world never waits for it.
 type Prop = "pine" | "temple" | "arch" | "rocks" | "shrub";
 let props: Promise<Record<Prop, T.Object3D>> | null = null;
