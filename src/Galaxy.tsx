@@ -235,8 +235,8 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
     <section className="galaxy" aria-labelledby="galaxy-title">
       <div className="galaxy-words">
         <h2 id="galaxy-title">The whole graph</h2>
-        <p>Every board Relate holds, {boards.toLocaleString("en-AU")} of them, in rings by how many moves they are from the
-          starting position in the middle, joined by {moves.toLocaleString("en-AU")} moves.</p>
+        <p>All {boards.toLocaleString("en-AU")} boards Relate holds, joined by {moves.toLocaleString("en-AU")} moves. The
+          starting position is in the middle, and each ring out is one more move into the game.</p>
       </div>
       <div className="galaxy-draw">
         <canvas ref={ref} role="img" style={{ cursor: view.s > 1 ? "grab" : "pointer" }}

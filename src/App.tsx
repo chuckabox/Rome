@@ -220,7 +220,7 @@ export function App() {
           </filter>
         </svg>
         <p className="saying"><span>All roads lead to Rome.</span> <span>We show you the ones you didn't take.</span></p>
-        <p className="for-who">For chess players learning their openings: see every other move order that reaches the ones you play.</p>
+        <p className="for-who">Rome shows chess players every other move order into the openings they play.</p>
       </section>
       {/* How it works, told in three steps while the camera follows the two pieces in. Every move and count is the
           sample road the graph found (src/sample.json), or the top road of the opening you pick. */}
@@ -290,7 +290,7 @@ export function App() {
       {doors && mine.length > 0 && (
         <div className="results" aria-busy={asking}>
           {doors.sideRoads.length === 0 ? (
-            <p className="empty">No other move orders found: no order played in 20 or more club games reaches these lines from outside them.</p>
+            <p className="empty">No move order played in 20 or more club games reaches these lines from outside them.</p>
           ) : (
             <section className="viewer">
               {/* The answer, then what Relate did to find it, in one row. */}
@@ -341,8 +341,8 @@ export function App() {
               {n > 3 && (() => {
                 const all = doors.sideRoads.reduce((t, r) => t + r.theirs.games, 0);
                 const top = doors.sideRoads.slice(0, 3).reduce((t, r) => t + r.theirs.games, 0);
-                return <p className="orders-plan">Learn the top three first: they cover <b>{top.toLocaleString("en-AU")}</b> of
-                  these {all.toLocaleString("en-AU")} games.</p>;
+                return <p className="orders-plan">The top three cover <b>{top.toLocaleString("en-AU")}</b> of
+                  these {all.toLocaleString("en-AU")} games, so learn those first.</p>;
               })()}
               <input type="search" className="orders-find" value={find} onChange={(e) => setFind(e.target.value)}
                 placeholder="Search by opening or move, like Slav or Nf3" aria-label="Search the move orders" />
@@ -401,10 +401,10 @@ export function App() {
             <section className="graph" id="graph" aria-labelledby="graph-title">
               <div className="graph-words">
                 <h2 id="graph-title">How Relate found them</h2>
-                <p>Relate by Neo4j is a graph database that runs inside the server and keeps the whole graph in one file. Rome
-                  stores every board as a node, and every move as a link between two boards with the number
-                  of games that played it. Another move order counts when 20 or more games played a move from a board outside your
-                  opening onto a board inside it. This is the Cypher query that finds them.</p>
+                <p>Relate by Neo4j is a graph database that runs inside the server and keeps the whole graph in one file (it's in
+                  the repo, if you want to open it yourself). Rome stores every board as a node and every move as a link between
+                  two boards, with the number of games that played it. A move order counts when 20 or more games made a move from
+                  a board outside your opening onto a board inside it. Here's the Cypher query that finds them.</p>
                 {/* Relate's own mascot, from relatedb.ai, unmodified (CREDITS.md): the same hello as the film. */}
                 <figure className="archie">
                   <img src="/relate/archie-laptop.webp" width="200" height="200" alt="Archie, Relate's mascot, typing on a laptop" />

@@ -1,4 +1,4 @@
-// Openings you nearly know: the named openings that run through the most boards you already know,
+// Similar openings: the named openings that run through the most boards you already know,
 // one per family, from queries/extras.cypher. The bar shows how much of each you know already against what's new, so
 // an all-known bar is an opening you already play without knowing its name. One click adds it to your openings.
 import { useState } from "react";
@@ -16,12 +16,12 @@ export function Extras({ extras, cypher, mine, add, roads }: {
   return (
     <section className="extras" aria-labelledby="extras-title">
       <div className="extras-words">
-        <h2 id="extras-title">Openings you nearly know</h2>
-        <p>Named openings that mostly follow moves you already play, so each takes only a few new moves to learn. In the
-          bar, pale stone is moves you already play and red is new. Add one and Rome finds the move orders into it too.</p>
+        <h2 id="extras-title">Similar openings</h2>
+        <p>These named openings share most of their moves with yours, so each one needs only a few new moves. The red
+          part of each bar is what you'd still have to learn. Add one and Rome looks for the move orders into it as well.</p>
         {added && (
           <p className="added" aria-live="polite">Added {added.name} to your openings.{" "}
-            {roads < 0 ? null : more > 0 ? <>That added {more} more move {more === 1 ? "order" : "orders"}, {roads} in total. </> : <>It didn't add any new move orders. </>}
+            {roads < 0 ? null : more > 0 ? <>Rome found {more} more move {more === 1 ? "order" : "orders"} for it, {roads} in total. </> : <>Rome found no new move orders for it. </>}
             <a href="#try">See them</a></p>
         )}
         <details>
@@ -30,7 +30,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
         </details>
       </div>
       {extras.length === 0 ? (
-        <p>None: no other named opening shares moves with these lines.</p>
+        <p>No other named opening shares moves with these lines.</p>
       ) : (
         <>
         <ol className={all ? "extra-list open" : "extra-list"} id="extra-list">

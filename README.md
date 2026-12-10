@@ -47,7 +47,7 @@ order real players used to get into them, most played first, so you can learn th
    a Lichess study (each move order becomes a chapter) or load it on the chess.com Analysis board (each one is
    listed under Games), then play through them.
 6. "How Relate found them" shows the Cypher that ran.
-7. "Openings you nearly know" lists named openings that share most of their boards with yours, with how many new
+7. "Similar openings" lists named openings that share most of their boards with yours, with how many new
    moves each needs. "Add it to my openings" adds one and Rome finds the move orders into it too.
 
 It doesn't import your games from Lichess or Chess.com yet: you pick openings from the named list.
@@ -95,7 +95,7 @@ WITH p, prev, mv, yours, road ORDER BY [r IN reverse(relationships(road)) | r.ga
 The side to move on the outside board says who plays the move into your opening, so the page can tell you whether
 your opponent can take you there or you can choose it.
 
-`queries/extras.cypher` finds the openings you nearly know: named openings outside yours that pass through the most
+`queries/extras.cypher` finds the similar openings: named openings outside yours that pass through the most
 of your boards. Every move order, count and opening in the Try it section comes from these two queries. There's no
 AI in the app.
 
@@ -130,7 +130,7 @@ theirs really end on the same board. It also checks that bad requests get an err
 ### Query the graph yourself
 
 `openings.rl` is an ordinary Relate store, so you can open it and run your own Cypher. This prints every other move
-order into the openings whose names contain what you type, with the openings you nearly know:
+order into the openings whose names contain what you type, with the similar openings:
 
 ```
 node scripts/doors.ts "French Defense"

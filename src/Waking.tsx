@@ -18,7 +18,7 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
         {status === "asking" && <p className="waking-note">Relate is searching for the other move orders...</p>}
         {status === "waking" && (
           <>
-            <p className="waking-note">Waking the server, up to a minute. {seconds > 0 && `${seconds} s so far.`}</p>
+            <p className="waking-note">The server is waking up, which can take a minute. {seconds > 0 && `${seconds} s so far.`}</p>
             <progress max={60} value={Math.min(seconds, 60)} aria-label="Waking the server" />
           </>
         )}
