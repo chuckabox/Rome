@@ -4,13 +4,16 @@
 
 All roads lead to Rome. We show you the ones you didn't take.
 
-Try it at [rome-ix1r.onrender.com](https://rome-ix1r.onrender.com). There's no sign-up and no keys.
+Try it at [rome-ix1r.onrender.com](https://rome-ix1r.onrender.com). There's no sign-up and no keys. The
+[90-second film](https://youtu.be/GJNZLCu7Uck) shows it in use.
+
+[![Tests](https://github.com/chuckabox/Rome/actions/workflows/test.yml/badge.svg)](https://github.com/chuckabox/Rome/actions/workflows/test.yml)
 
 ## Use case
 
 Chess players learn an opening as moves in one order. Say you play the Queen's Gambit as 1.d4 d5 2.c4 c6. On
-Lichess, <!--claim:topGames-->874<!--/claim--> club games reached that exact board by 1.d4 c6 2.c4 d5: Black
-swapped their first two moves and the board came out the same. If you only studied your order, you can end up in
+Lichess, <!--claim:topGames-->874<!--/claim--> club games reached that exact board with 2...d5 after 1.d4 c6
+2.c4: Black swapped their first two moves and the board came out the same. If you only studied your order, you can end up in
 your own opening and not notice.
 
 Players already know this problem. Chess.com has [an article on using transpositions](https://www.chess.com/article/view/bamboozle-with-chess-transpositions)
@@ -34,8 +37,8 @@ order real players used to get into them, most played first, so you can learn th
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
    <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
 3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
-   round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the boards
-   and moves it searched and how long it took.
+   round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the size
+   of the graph it searched (boards and moves) and how long the query took.
 4. Under "Their road", the arrows step through the other move orders, most played first. Each says whose choice it
    is. "They can steer you here" means your opponent makes the last move into your opening, so you need to know it.
    "You can choose it" means you make it. "See all move orders" opens the full list with names and a search, and
@@ -46,6 +49,11 @@ order real players used to get into them, most played first, so you can learn th
 6. "How Relate found them" shows the Cypher that ran.
 7. "Similar openings" lists named openings that share most of their boards with yours, with how many new
    moves each needs. "Add it to my openings" adds one and Rome finds the move orders into it too.
+8. "The whole graph" draws every board in the store, in rings by how many moves each is from the start, with your
+   openings and their other move orders lit up. Zoom and drag it, hover a board for its name, and click one to see
+   every move into and out of it, with the game counts. Each click runs a Cypher query on that board.
+
+![The whole graph: all 14,604 boards in rings around the starting board, with the Queen's Gambit and its 41 other move orders lit up](submission/shots/graph.jpg)
 
 It doesn't import your games from Lichess or Chess.com yet: you pick openings from the named list.
 
@@ -62,7 +70,8 @@ What the graph holds:
 
 - `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. Rome ignores the move counters and en
   passant, the way players count a transposition. <!--claim:positions-->14,604<!--/claim--> of them.
-- `(:Position)-[:MOVE {san, games}]->(:Position)`: a move and how many club games played it.
+- `(:Position)-[:MOVE {san, games}]->(:Position)`: a move and how many club games played it from that board,
+  whichever order they took to get there.
   <!--claim:moves-->16,197<!--/claim--> of them. Real moves are kept once <!--claim:minGames-->20<!--/claim--> or
   more games played them; every move of a named line is kept.
 - `(:Opening)-[:PASSES {ply}]->(:Position)`: each of the <!--claim:openings-->3,865<!--/claim--> named Lichess
@@ -98,15 +107,16 @@ The side to move on the outside board says who plays the move into your opening,
 your opponent can take you there or you can choose it.
 
 `queries/extras.cypher` finds the similar openings: named openings outside yours that pass through the most
-of your boards. Every move order, count and opening in the Try it section comes from these two queries.
+of your boards. Every move order and count in the Try it section comes from these two queries, and the opening
+search from the full-text index.
 
 Rome asks the graph one question: where do other players' move orders merge into the openings you play? Only the
 merges answer it, so it only works as a graph.
 
 ```mermaid
 flowchart LR
-  page["Page (React, three.js)<br/>Render static site"] -- "POST /api/doors<br/>your opening ids" --> api["server/api.js<br/>Node, Docker on Render"]
-  api -- "queries/side-roads.cypher<br/>queries/extras.cypher" --> relate["Relate by Neo4j<br/>@relate/relate, read-only"]
+  page["Page (React, three.js)<br/>Render static site"] -- "POST /api/doors: your opening ids<br/>GET /api/openings: search<br/>GET /api/graph, /api/board: the whole graph" --> api["server/api.js<br/>Node, Docker on Render"]
+  api -- "queries/side-roads.cypher<br/>queries/extras.cypher<br/>full-text index, board queries" --> relate["Relate by Neo4j<br/>@relate/relate, read-only"]
   relate --> file[("openings.rl<br/>one committed file")]
   build["npm run graph<br/>scripts/build-graph.ts"] -. "writes, once" .-> file
 ```
@@ -126,7 +136,8 @@ Then open http://localhost:3000. `npm run dev` runs the same thing with hot relo
 
 To check it works without a browser, run `npm test`. It asks the API what the page asks for each of the five
 openings on the first screen, and replays every move order it gets back with chess.js to check that yours and
-theirs really end on the same board. It also checks that bad requests get an error instead of a crash.
+theirs really end on the same board. It also checks that bad requests get an error instead of a crash. GitHub
+Actions runs it on every push (the badge at the top).
 
 ### Query the graph yourself
 
@@ -158,7 +169,8 @@ To rebuild the graph from scratch, `npm run graph`. It downloads the games slice
   first <!--claim:plies-->16<!--/claim--> moves (plies) of each game with both players' average rating between
   1400 and 2300: <!--claim:games-->216,857<!--/claim--> games.
 - `queries/`: the Cypher the API runs.
-- `server/api.js`: the three API routes. `src/`: the page.
+- `server/api.js`: the five API routes (health, the opening search, the move orders, the whole graph and one board).
+  `src/`: the page.
 
 ## How it's built
 

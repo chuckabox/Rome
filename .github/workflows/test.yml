@@ -1,0 +1,15 @@
+# npm test on every push: opens the committed openings.rl and checks every move order the API returns.
+# Ubuntu 24.04 because Relate's native library needs glibc 2.39.
+name: test
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
