@@ -27,7 +27,11 @@ export type DoorsResponse = {
 };
 // GET /api/graph: every board (by number) with its distance in moves from the start, every move as two numbers, and
 // the club games on each move (games[i] is the move edges[2i] to edges[2i+1]).
-export type GraphResponse = { depth: number[]; edges: number[]; games: number[] };
+// names: the named boards as [board, name, board, name, ...].
+export type GraphResponse = { depth: number[]; edges: number[]; games: number[]; names: (number | string)[] };
+// GET /api/board?n=<board>: one board from the map, with every move into and out of it, most played first.
+export type BoardMove = { n: number; san: string; games: number; name: string | null };
+export type BoardResponse = { n: number; fen: string; name: string | null; depth: number; ins: BoardMove[]; outs: BoardMove[]; cypher: string };
 export type ApiError = { error: string };
 
 // Where the API lives: empty means the same origin (local); the Render static site sets VITE_API_URL.
@@ -46,6 +50,7 @@ export const api = {
   openings: (q: string, all = false) =>
     call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}${all ? "&all=1" : ""}`),
   graph: () => call<GraphResponse>("/api/graph"),
+  board: (n: number) => call<BoardResponse>(`/api/board?n=${n}`),
   doors: (mine: string[]) =>
     call<DoorsResponse>("/api/doors", {
       method: "POST",

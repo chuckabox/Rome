@@ -32,8 +32,18 @@ const GRAPH = (() => {
   const depth = keys.map(() => -1), queue = [at.get(START)];
   depth[queue[0]] = 0;
   for (let q = 0; q < queue.length; q++) for (const b of out[queue[q]]) if (depth[b] < 0) depth[b] = depth[queue[q]] + 1, queue.push(b);
-  return { at, body: { depth, edges, games } };
+  // names: the named boards (an opening ends there), as [board, name] pairs, for the map's labels
+  const names = rows("MATCH (p:Position) WHERE p.opening IS NOT NULL RETURN p.key AS k, p.opening AS n").flatMap((r) => [at.get(r.k), r.n]);
+  return { at, keys, body: { depth, edges, games, names } };
 })();
+// One board, when it's clicked on the map: the board itself and the most played moves into and out of it.
+const BOARD = {
+  board: "MATCH (p:Position {key: $k}) RETURN p.fen AS fen, p.opening AS name",
+  ins: `MATCH (a:Position)-[m:MOVE]->(p:Position {key: $k})
+RETURN a.key AS key, m.san AS san, m.games AS games, a.opening AS name ORDER BY m.games DESC`,
+  outs: `MATCH (p:Position {key: $k})-[m:MOVE]->(b:Position)
+RETURN b.key AS key, m.san AS san, m.games AS games, b.opening AS name ORDER BY m.games DESC`,
+};
 const yoursKeys = "MATCH (o:Opening)-[:PASSES]->(p:Position) WHERE o.id IN $mine RETURN DISTINCT p.key AS k";
 
 // Run both queries once on the Queen's Gambit (the page's first pick) before answering anyone, so the first visitor
@@ -60,6 +70,15 @@ export async function handle(request) {
     if (url.pathname === "/api/health") return json({ ok: true, openings: OPENINGS });
 
     if (url.pathname === "/api/graph" && request.method === "GET") return json(GRAPH.body);
+
+    if (url.pathname === "/api/board" && request.method === "GET") {
+      const n = Number(url.searchParams.get("n")), k = GRAPH.keys[n];
+      if (!Number.isInteger(n) || !k) return json({ error: "n must be a board number from /api/graph" }, 400);
+      const move = (r) => ({ n: GRAPH.at.get(r.key), san: r.san, games: r.games, name: r.name ?? null });
+      const { fen, name } = rows(BOARD.board, { k })[0];
+      return json({ n, fen, name: name ?? null, depth: GRAPH.body.depth[n], ins: rows(BOARD.ins, { k }).map(move),
+        outs: rows(BOARD.outs, { k }).map(move), cypher: BOARD.ins });
+    }
 
     if (url.pathname === "/api/openings" && request.method === "GET") {
       const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
