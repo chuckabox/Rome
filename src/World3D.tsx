@@ -196,8 +196,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
               sea += 0.7 * exp(-dot(p - vec2(0.05, -0.05), p - vec2(0.05, -0.05)) * 12.0);
               sea += 0.6 * exp(-dot(p - vec2(-0.45, -0.25), p - vec2(-0.45, -0.25)) * 16.0);
               sea += 0.5 * exp(-dot(p - vec2(0.4, -0.35), p - vec2(0.4, -0.35)) * 20.0);
-              vec3 face = vec3(1.0, 0.96, 0.88) * (1.3 - 0.38 * clamp(sea, 0.0, 1.0)) * (1.0 - 0.2 * r * r);
-              float halo = exp(-ang / 0.08) * 0.22 + exp(-ang / 0.014) * 0.45;
+              vec3 face = vec3(0.93, 0.94, 0.97) * (0.86 - 0.3 * clamp(sea, 0.0, 1.0)) * (1.0 - 0.18 * r * r);
+              float halo = exp(-ang / 0.05) * 0.06 + exp(-ang / 0.01) * 0.1;
               c = mix(c + vec3(0.62, 0.7, 0.9) * halo, face, disc);
             }
             gl_FragColor = vec4(c, 1.0);
@@ -710,8 +710,24 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // The camera glides after the scroll rather than jumping with each wheel step: progress chases the scroll with a
       // short exponential damping, so a flick of the wheel becomes one smooth move.
       let ps = -1, last = 0;
+      // Two savings for slower machines. While the product covers the whole screen (the night ground is opaque from
+      // 22vh into .after), nothing of the world shows, so nothing is drawn. And if frames run slow (median over 24 ms
+      // across two seconds), drop to the phone path: no contact shading or bloom, one pixel per CSS pixel.
+      const after = document.querySelector<HTMLElement>(".after");
+      let lite = false;
+      const times: number[] = [];
       const frame = (now: number) => {
         const w = innerWidth, h = innerHeight;
+        const r = after?.getBoundingClientRect();
+        if (r && r.top + 0.22 * h <= 0 && r.bottom >= h) { last = 0; return; }
+        if (!lite && last && !document.hidden) {
+          times.push(now - last);
+          if (times.length >= 120) {
+            const mid = [...times].sort((x, y) => x - y)[60];
+            times.length = 0;
+            if (mid > 24) lite = true, renderer.setPixelRatio(1), size = "";
+          }
+        }
         if (size !== `${w}x${h}`) {
           size = `${w}x${h}`;
           renderer.setSize(w, h, false), composer.setSize(w, h);
@@ -771,7 +787,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // camera dives.
         fog.near = 12 + 2 * a, fog.far = 38 + 8 * a;
 
-        if (narrow) renderer.render(scene, cam);
+        if (narrow || lite) renderer.render(scene, cam);
         else composer.render();
       };
       renderer.setAnimationLoop(frame);
