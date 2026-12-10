@@ -403,7 +403,9 @@ export function App() {
                 <h2 id="graph-title">How Relate found them</h2>
                 <p>Relate by Neo4j is a graph database that runs inside the server and keeps the whole graph in one file (it's in
                   the repo, if you want to open it yourself). Rome stores every board as a node and every move as a link between
-                  two boards, with the number of games that played it. A move order counts when 20 or more games made a move from
+                  two boards, with the number of games that played it. Each board has a unique key, so two move orders that
+                  reach it always meet at one node (and the search in Your own openings runs on a full-text index of the
+                  names). A move order counts when 20 or more games made a move from
                   a board outside your opening onto a board inside it. Here's the Cypher query that finds them.</p>
                 {/* Relate's own mascot, from relatedb.ai, unmodified (CREDITS.md): the same hello as the film. */}
                 <figure className="archie">

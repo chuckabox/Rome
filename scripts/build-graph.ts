@@ -146,6 +146,8 @@ const batched = (cypher: string, rows: object[]) => {
 };
 run("CREATE CONSTRAINT position_key FOR (p:Position) REQUIRE p.key IS UNIQUE");
 run("CREATE CONSTRAINT opening_id FOR (o:Opening) REQUIRE o.id IS UNIQUE");
+// The opening search on the page (server/api.js) looks names and ECO codes up through this index.
+run("CREATE FULLTEXT INDEX opening_names FOR (o:Opening) ON EACH [o.name, o.eco]");
 batched(
   "UNWIND $rows AS r CREATE (:Position {key: r.key, fen: r.fen})",
   [...depth.keys()].map((key) => ({ key, fen: fens.get(key) })),

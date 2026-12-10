@@ -83,14 +83,20 @@ export async function handle(request) {
     if (url.pathname === "/api/openings" && request.method === "GET") {
       const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
       if (q.length < 2) return json({ openings: [], total: 0 });
-      const match = "MATCH (o:Opening) WHERE toLower(o.name) CONTAINS $q OR toLower(o.eco) = $q";
+      // The full-text index (built in scripts/build-graph.ts) finds every opening with all the typed words; the
+      // WHERE keeps them in the typed order, so "add all" for "queen's gambit" stays one family.
+      const words = q.match(/[\p{L}\p{N}]{2,}/gu);
+      if (!words) return json({ openings: [], total: 0 });
+      const terms = words.map((w) => `${w}*`).join(" AND ");
+      const match = `CALL db.index.fulltext.queryNodes('opening_names', $terms) YIELD node AS o
+        WITH o WHERE toLower(o.name) CONTAINS $q OR toLower(o.eco) = $q`;
       const limit = url.searchParams.get("all") === "1" ? 2000 : 30;
       const openings = rows(
         `${match} RETURN o.id AS id, o.eco AS eco, o.name AS name, o.pgn AS pgn
          ORDER BY size(o.name), o.plies LIMIT ${limit}`,
-        { q },
+        { q, terms },
       );
-      const total = rows(`${match} RETURN count(o) AS n`, { q })[0].n;
+      const total = rows(`${match} RETURN count(o) AS n`, { q, terms })[0].n;
       return json({ openings, total });
     }
 

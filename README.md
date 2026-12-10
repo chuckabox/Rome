@@ -68,6 +68,11 @@ What the graph holds:
 - `(:Opening)-[:PASSES {ply}]->(:Position)`: each of the <!--claim:openings-->3,865<!--/claim--> named Lichess
   openings and the boards its line passes through.
 
+Unique constraints on each board's key and each opening's id mean the build can never make the same board twice.
+That matters here: a transposition only shows up when both move orders land on the same node. The opening search on
+the page goes through a full-text index on the names and ECO codes (`opening_names`), so typing "najdorf" or "d06"
+finds the line without reading every opening.
+
 Because two move orders that reach the same board share one node, the opening tree becomes a graph with merges, and
 those merges are what Rome looks for. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
 outside your openings into a board inside them:
