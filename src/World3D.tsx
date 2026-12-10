@@ -702,11 +702,12 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const at: Record<Lane, number[]> = { yours: stops("yours"), theirs: stops("theirs") };
       const u: Record<Lane, number> = { yours: 0, theirs: 0 };
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const place = (g: T.Group, c: T.Curve<T.Vector3>, uu: number, now: number, hop: boolean) => {
-        const p = c.getPointAt(uu), t = c.getTangentAt(uu);
-        const beat = hop && !reduce ? Math.abs(Math.sin(now / 160 + uu * 40)) : 0;
+      // hop: how much the piece bobs as it goes, 0 (still) to 1 (a full walking hop)
+      const place = (g: T.Group, c: T.Curve<T.Vector3>, uu: number, now: number, hop: number) => {
+        const p = c.getPointAt(uu), t = c.getTangentAt(uu), k = reduce ? 0 : hop;
+        const beat = k * Math.abs(Math.sin(now / 160 + uu * 40));
         g.position.set(p.x, height(p.x, p.z) + LIFT + 0.02 + beat * 0.07, p.z);
-        g.rotation.set(0, Math.atan2(t.x, t.z), hop && !reduce ? Math.sin(now / 160 + uu * 40) * 0.08 : 0);
+        g.rotation.set(0, Math.atan2(t.x, t.z), k * Math.sin(now / 160 + uu * 40) * 0.08);
       };
 
       // Camera: drifting high over the city at the top, diving to the side road as you scroll through the dive.
@@ -735,7 +736,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const dive = document.querySelector<HTMLElement>(".dive");
       // The camera glides after the scroll rather than jumping with each wheel step: progress chases the scroll with a
       // short exponential damping, so a flick of the wheel becomes one smooth move.
-      let ps = -1, last = 0, heroEnd = 0.71;
+      let ps = -1, last = 0, heroEnd = 0.71, stir = 0, lastY = scrollY; // stir: how hard you're scrolling, eased
       const fw = hero?.querySelector<HTMLElement>(".for-who");
       // Two savings for slower machines. While the product covers the whole screen (the night ground is opaque from
       // 22vh into .after), nothing of the world shows, so nothing is drawn. And on the Graphics setting's auto (quality.ts),
@@ -772,6 +773,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         const end = dive ? dive.offsetTop + dive.offsetHeight - h : h;
         const target = reduce ? 1 : clamp(scrollY / Math.max(1, end));
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+        stir += (Math.min(1, Math.abs(scrollY - lastY) / 12) - stir) * (1 - Math.exp(-dt / 0.12)), lastY = scrollY;
         last = now;
         ps = ps < 0 || reduce ? target : ps + (target - ps) * (1 - Math.exp(-dt / 0.35));
         const p = ps;
@@ -784,14 +786,15 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
 
         for (const wk of walkers) {
           const uu = reduce ? wk.phase : (wk.phase + (now / 1000) * wk.speed) % 1;
-          place(wk.g, wk.c, uu, now, true);
+          place(wk.g, wk.c, uu, now, 1);
           wk.g.scale.setScalar(WALKER * clamp((1 - uu) * 12)); // they shrink into the ring as they arrive
         }
         // The side road's two walk in with the scroll.
         for (const l of ["yours", "theirs"] as const) {
           const end = at[l].at(-1)! - 0.06 / paths[l].getLength();
           u[l] = end * b;
-          const moving = b > 0 && b < 1;
+          // on the road they hop as they walk; once at the arena they keep bobbing in place while you scroll on
+          const moving = b > 0 && b < 1 ? 1 : b >= 1 ? stir : 0;
           place(lead[l], paths[l], Math.max(0, u[l] - 0.1 / paths[l].getLength()), now, moving);
         }
 
@@ -803,7 +806,11 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         tmp.set(0, 0, fz - 1.8 + (0.6 - (fz - 1.8)) * sb); // looks ahead up the road, then at the arena
         // Top of the page: a low camera tilted up, so the name and saying sit on clean sky and the city (the
         // Colosseum, the roads, the walking pieces) runs along the bottom of the screen, like a film poster.
-        from.set(Math.sin(drift) * 10.5, narrow ? 3.4 : 3.3, Math.cos(drift) * 10.5);
+        // As you scroll, the camera first swings back round the circle (the short way) to the side road's end, then comes
+        // in: a straight line from wherever the drift had taken it would cut across the city, looking straight down and
+        // flipping over, after a few minutes on the page.
+        const home = Math.atan2(Math.sin(drift), Math.cos(drift)) * (1 - easeInOut(clamp(a * 1.6)));
+        from.set(Math.sin(home) * 10.5, narrow ? 3.4 : 3.3, Math.cos(home) * 10.5);
         cam.position.lerpVectors(from, to, a);
         // A slow sway that never stops, so the world always feels alive, even mid-dive.
         if (!reduce) cam.position.x += Math.sin(now / 6000) * 0.22, cam.position.y += Math.sin(now / 4700) * 0.08;
@@ -819,7 +826,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         sky.position.copy(cam.position);
         // The moon keeps its place in the first screen as the camera drifts round (left of the name, clear of the words).
         // It drops by as much as the first screen's camera tilts down, so it stays clear of the header.
-        if (DARK) sky.material.uniforms.moonDir.value.copy(MOON).applyAxisAngle(moonSide, -Math.atan2(3.4 - ly, 10.5)).applyAxisAngle(UP, drift);
+        if (DARK) sky.material.uniforms.moonDir.value.copy(MOON).applyAxisAngle(moonSide, -Math.atan2(3.4 - ly, 10.5)).applyAxisAngle(UP, home);
         // Thick haze at the top, so the far side melts behind the words and the near city stays crisp; it thins as the
         // camera dives.
         fog.near = 12 + 2 * a, fog.far = 38 + 8 * a;

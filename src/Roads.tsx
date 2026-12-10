@@ -12,7 +12,8 @@ const W = 1300, H = 540, CY = 270, START = 36, TRUNK_STEP = 92;
 const B = 380; // the board's size
 const HS = B / 2 + 38, RX = W - 24 - HS, RC = 56; // the ring road: half its size, its centre x, its corner radius
 const SPLIT = 140; // how far each road runs above or below the middle
-const LABEL_X = 330; // where the road names start: fixed, so stepping through move orders never moves the arrows
+const LABEL_X = 140; // where the road names start: fixed, so stepping through move orders never moves the arrows; far
+// enough left that a long line name (the Carlsen Variation) fits on one line before the ring
 
 const fens = (moves: string[]) => {
   const c = new Chess();

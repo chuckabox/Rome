@@ -49,6 +49,9 @@
 body { margin: 0; }
 /* The scrollbar in the night's own blue and gilded bronze, not the browser's grey. */
 html { scrollbar-gutter: stable; } /* the page never shifts sideways when the scrollbar comes and goes */
+/* In-page links (See the query it ran, the header's sections) glide down the page instead of jumping, so you see where
+   you went; with reduced motion they jump as before. */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 html::-webkit-scrollbar { width: 14px; }
 html::-webkit-scrollbar-track { background: var(--paper); }
 html::-webkit-scrollbar-thumb { background: #C9A46A; border: 3px solid var(--paper); border-radius: 7px; }
