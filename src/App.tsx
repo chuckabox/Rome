@@ -5,6 +5,7 @@ import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
 import { Galaxy } from "./Galaxy.tsx";
 import { World3D } from "./World3D.tsx";
+import { quality, type Quality } from "./quality.ts";
 import { Cypher } from "./Cypher.tsx";
 import { Picker, type Side } from "./Picker.tsx";
 import { FootMap } from "./FootMap.tsx";
@@ -61,6 +62,20 @@ const Chevron = ({ left = false }: { left?: boolean }) => (
 const Cross = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
 );
+
+// The Graphics setting in the header: auto steps down by itself on a slow machine; one click moves to high, then low.
+function Graphics() {
+  const [, redraw] = useState(0);
+  useEffect(() => quality.on(() => redraw((n) => n + 1)), []);
+  const next: Record<Quality, Quality> = { auto: "high", high: "low", low: "auto" };
+  const now = quality.pick === "auto" ? (quality.lowered ? "Auto, lowered" : "Auto") : quality.pick === "high" ? "High" : "Low";
+  return (
+    <button className="graphics" onClick={() => quality.set(next[quality.pick])}
+      title="Auto lowers the 3D and the graph by itself if your computer struggles. Click to choose high or low.">
+      Graphics: {now}
+    </button>
+  );
+}
 
 export function App() {
   const [awake, setAwake] = useState(false);
@@ -174,6 +189,7 @@ export function App() {
           <a href="#story">How it works</a>
           <a href="#try">Try it</a>
           <a href="#graph">How Relate works</a>
+          <Graphics />
         </nav>
       </header>
       <section className="hero-full" id="top">

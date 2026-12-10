@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type BoardResponse, type DoorsResponse, type GraphResponse } from "./api.ts";
 import { Board } from "./Board.tsx";
+import { quality } from "./quality.ts";
 
 type Lit = DoorsResponse["lit"];
 type Layout = { x: Float32Array; y: Float32Array; ok: Uint8Array };
@@ -41,12 +42,51 @@ function layout(g: GraphResponse): Layout {
 const HOME: View = { s: 1, x: 0, y: 0 };
 const moveNo = (depth: number) => (depth === 0 ? "Every game starts here" : `${depth} ${depth === 1 ? "move" : "moves"} in`);
 
+// A move as a soft bend: out along the parent's ring, then in to the child, like a road between two rings. Built once,
+// in graph units, so a redraw is one stroke per layer under a transform, not 16,000 curves worked out in JavaScript.
+function bends(L: Layout, pairs: Iterable<[number, number]>) {
+  const p = new Path2D();
+  for (const [a, b] of pairs) {
+    if (!L.ok[a] || !L.ok[b]) continue;
+    const ra = Math.hypot(L.x[a], L.y[a]), rb = Math.hypot(L.x[b], L.y[b]), t = Math.atan2(L.y[b], L.x[b]), m = (ra + rb) / 2;
+    p.moveTo(L.x[a], L.y[a]); p.quadraticCurveTo(Math.cos(t) * m, Math.sin(t) * m, L.x[b], L.y[b]);
+  }
+  return p;
+}
+function* pairsOf(E: number[], keep: (a: number, b: number) => boolean = () => true): Generator<[number, number]> {
+  for (let i = 0; i < E.length; i += 2) if (keep(E[i], E[i + 1])) yield [E[i], E[i + 1]];
+}
+// Every move, in tiles by where it is, each with its box: zoomed in, only the tiles on screen are drawn.
+function tiles(L: Layout, E: number[]) {
+  const T = 10, by = new Map<number, { p: Path2D; box: number[]; pairs: [number, number][] }>();
+  for (const [a, b] of pairsOf(E)) {
+    if (!L.ok[a] || !L.ok[b]) continue;
+    const key = Math.min(T - 1, Math.floor(((L.x[a] + L.x[b]) / 2 + 1.3) / 2.6 * T)) * T + Math.min(T - 1, Math.floor(((L.y[a] + L.y[b]) / 2 + 1.3) / 2.6 * T));
+    const t = by.get(key) ?? by.set(key, { p: new Path2D(), box: [9, 9, -9, -9], pairs: [] }).get(key)!;
+    t.pairs.push([a, b]);
+    // the bend's control point stays inside the box of its ends and the circle between them, so pad by a little
+    for (const i of [a, b]) t.box = [Math.min(t.box[0], L.x[i]), Math.min(t.box[1], L.y[i]), Math.max(t.box[2], L.x[i]), Math.max(t.box[3], L.y[i])];
+  }
+  return [...by.values()].map((t) => ({ p: bends(L, t.pairs), box: [t.box[0] - 0.08, t.box[1] - 0.08, t.box[2] + 0.08, t.box[3] + 0.08] }));
+}
+// Boards in buckets of a grid over the graph, so finding the one under the pointer looks at a few, not 14,000.
+const CELL = 0.02;
+function grid(L: Layout) {
+  const g = new Map<number, number[]>();
+  for (let i = 0; i < L.ok.length; i++) if (L.ok[i]) {
+    const key = Math.floor(L.x[i] / CELL) * 4096 + Math.floor(L.y[i] / CELL);
+    (g.get(key) ?? g.set(key, []).get(key)!).push(i);
+  }
+  return g;
+}
+
 export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: number; moves: number; roads: number; fam: string }) {
   const [graph, setGraph] = useState<GraphResponse | null>(null);
   const [view, setView] = useState<View>(HOME);
   const [hover, setHover] = useState<{ n: number; px: number; py: number } | null>(null);
   const [picked, setPicked] = useState<BoardResponse | null>(null);
-  const ref = useRef<HTMLCanvasElement>(null), card = useRef<HTMLElement>(null);
+  const [size, setSize] = useState({ W: 0, H: 0, side: 0 });
+  const ref = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), card = useRef<HTMLElement>(null);
   useEffect(() => { api.graph().then(setGraph, () => {}); }, []);
   const L = useMemo(() => (graph ? layout(graph) : null), [graph]);
   const names = useMemo(() => {
@@ -55,99 +95,115 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
     return m;
   }, [graph]);
   const sets = useMemo(() => ({ mine: new Set(lit.yours), road: new Set(lit.roads.flat()), ends: new Set(lit.roads.map((r) => r.at(-1)!)) }), [lit]);
-
   const lit2 = (i: number) => sets.mine.has(i) || sets.road.has(i);
-  // The graph sits in the room the panel leaves, when the panel floats over the drawing (not on a phone).
-  const side = () => (card.current && getComputedStyle(card.current).position === "absolute" ? card.current.offsetWidth + 24 : 0);
-  const mid = (W: number) => (W - side()) / 2;
-  // Graph point to drawing pixel (CSS pixels), for a view.
-  const unit = (W: number, H: number) => (Math.min(W - side(), H) / 2) * 0.94;
-  const toPx = (i: number, W: number, H: number, v: View) => {
-    const k = unit(W, H) * v.s;
-    return [mid(W) + (L!.x[i] - v.x) * k, H / 2 + (L!.y[i] - v.y) * k];
-  };
+  // Names in the order they claim room: your line's and the roads' first.
+  const named = useMemo(() => [...names].sort(([a], [b]) => Number(lit2(b)) - Number(lit2(a))), [names, sets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const paths = useMemo(() => {
+    if (!L || !graph) return null;
+    const E = graph.edges;
+    return {
+      all: tiles(L, E),
+      mine: bends(L, pairsOf(E, (a, b) => sets.mine.has(a) && sets.mine.has(b))),
+      roads: bends(L, lit.roads.flatMap((r) => r.slice(1).map((n, j) => [r[j], n] as [number, number]))),
+      cells: grid(L),
+    };
+  }, [L, graph, lit, sets]);
 
+  // The drawing's size and the room the panel takes, read on resize only (reading styles per board froze the page).
   useEffect(() => {
     const cv = ref.current;
-    if (!cv || !L || !graph) return;
-    let raf = 0;
-    const draw = () => {
-      const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(devicePixelRatio, 2);
-      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) cv.width = Math.round(W * dpr), cv.height = Math.round(H * dpr);
-      const c = cv.getContext("2d")!, v = view, k = unit(W, H) * v.s, cx = mid(W);
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.clearRect(0, 0, W, H);
-      const P = (i: number) => toPx(i, W, H, v);
-      const on = (px: number, py: number) => px > -60 && px < W + 60 && py > -60 && py < H + 60;
-      // A move as a soft bend: out along the parent's ring, then in to the child, like a road between two rings.
-      const bend = (a: number, b: number) => {
-        const [ax, ay] = P(a), [bx, by] = P(b);
-        if (!on(ax, ay) && !on(bx, by)) return;
-        const ra = Math.hypot(L.x[a], L.y[a]), rb = Math.hypot(L.x[b], L.y[b]), t = Math.atan2(L.y[b], L.x[b]), m = (ra + rb) / 2;
-        c.moveTo(ax, ay); c.quadraticCurveTo(cx + (Math.cos(t) * m - v.x) * k, H / 2 + (Math.sin(t) * m - v.y) * k, bx, by);
-      };
-      const z = Math.min(1.8, Math.pow(v.s, 0.3)), E = graph.edges;
+    if (!cv) return;
+    const read = () => setSize({ W: cv.clientWidth, H: cv.clientHeight,
+      side: card.current && getComputedStyle(card.current).position === "absolute" ? card.current.offsetWidth + 24 : 0 });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(cv);
+    return () => ro.disconnect();
+  }, []);
+  const { W, H, side } = size;
+  const unit = Math.min(W - side, H) / 2 * 0.94, cx = (W - side) / 2;
+  const toPx = (i: number, v: View = view) => [cx + (L!.x[i] - v.x) * unit * v.s, H / 2 + (L!.y[i] - v.y) * unit * v.s];
+  // Never more than about 8 million pixels, so a big screen at 2x doesn't make every stroke four times the work; on low
+  // graphics, one pixel per CSS pixel.
+  const [low, setLow] = useState(quality.low);
+  useEffect(() => quality.on(() => setLow(quality.low)), []);
+  const dprOf = () => Math.min(low ? 1 : devicePixelRatio, 2, Math.sqrt(8e6 / Math.max(1, W * H)));
+  const fit = (cv: HTMLCanvasElement, dpr: number) => {
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) cv.width = Math.round(W * dpr), cv.height = Math.round(H * dpr);
+    return cv.getContext("2d")!;
+  };
+
+  // The graph itself: redrawn only when the view, the answer or the size changes, once a frame at most.
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv || !L || !graph || !paths || !W) return;
+    const raf = requestAnimationFrame(() => {
+      const dpr = dprOf(), c = fit(cv, dpr), v = view, k = unit * v.s;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, cv.width, cv.height);
+      // graph units to device pixels; line widths are given in CSS pixels, so divided by k
+      c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (cx - v.x * k), dpr * (H / 2 - v.y * k));
+      const z = Math.min(1.8, Math.pow(v.s, 0.3)), px = 1 / k;
       c.lineCap = "round";
-      c.strokeStyle = "rgb(242 231 214 / 0.16)", c.lineWidth = 0.8 * z, c.beginPath();
-      for (let i = 0; i < E.length; i += 2) if (L.ok[E[i]] && L.ok[E[i + 1]]) bend(E[i], E[i + 1]);
-      c.stroke();
-      c.fillStyle = "rgb(242 231 214 / 0.7)";
-      const q = 1.6 * z;
-      for (let i = 0; i < L.ok.length; i++) if (L.ok[i]) { const [px, py] = P(i); if (on(px, py)) c.fillRect(px - q / 2, py - q / 2, q, q); }
-      // Your boards: pale stone, with the moves between them.
-      c.strokeStyle = "#E8DCC4", c.lineWidth = 1.8 * z, c.beginPath();
-      for (let i = 0; i < E.length; i += 2) if (sets.mine.has(E[i]) && sets.mine.has(E[i + 1])) bend(E[i], E[i + 1]);
-      c.stroke();
-      // Their roads: red, over a faint kerb so they read on the night blue.
-      for (const [w, col] of [[5, "rgb(246 238 221 / 0.25)"], [2.6, "#C4523A"]] as const) {
-        c.strokeStyle = col, c.lineWidth = w * z, c.beginPath();
-        for (const road of lit.roads) for (let j = 1; j < road.length; j++) if (L.ok[road[j - 1]] && L.ok[road[j]]) bend(road[j - 1], road[j]);
-        c.stroke();
-      }
-      const dot = (i: number, r: number, fill: string | null, ring?: string) => {
-        const [px, py] = P(i); c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2);
-        if (fill) c.fillStyle = fill, c.fill();
-        if (ring) c.strokeStyle = ring, c.lineWidth = 2, c.stroke();
-      };
-      for (const e of sets.ends) if (L.ok[e]) dot(e, 4 * z, "#F2A65A");
-      dot(graph.depth.indexOf(0), 6 * z, "#F2E7D6");
+      const q = 1.6 * z * px, x0 = v.x - (cx + 60) / k, x1 = v.x + (W - cx + 60) / k, y0 = v.y - (H / 2 + 60) / k, y1 = v.y + (H / 2 + 60) / k;
+      c.strokeStyle = "rgb(242 231 214 / 0.16)", c.lineWidth = 0.8 * z * px;
+      for (const t of paths.all) if (t.box[0] < x1 && t.box[2] > x0 && t.box[1] < y1 && t.box[3] > y0) c.stroke(t.p);
+      // every board on screen as a small square, in one fill
+      c.beginPath();
+      for (let i = 0; i < L.ok.length; i++) if (L.ok[i] && L.x[i] > x0 && L.x[i] < x1 && L.y[i] > y0 && L.y[i] < y1) c.rect(L.x[i] - q / 2, L.y[i] - q / 2, q, q);
+      c.fillStyle = "rgb(242 231 214 / 0.7)", c.fill();
+      // Your boards: pale stone. Their roads: red, over a faint kerb so they read on the night blue.
+      c.strokeStyle = "#E8DCC4", c.lineWidth = 1.8 * z * px, c.stroke(paths.mine);
+      c.strokeStyle = "rgb(246 238 221 / 0.25)", c.lineWidth = 5 * z * px, c.stroke(paths.roads);
+      c.strokeStyle = "#C4523A", c.lineWidth = 2.6 * z * px, c.stroke(paths.roads);
+      c.beginPath();
+      for (const e of sets.ends) if (L.ok[e]) c.moveTo(L.x[e] + 4 * z * px, L.y[e]), c.arc(L.x[e], L.y[e], 4 * z * px, 0, Math.PI * 2);
+      c.fillStyle = "#F2A65A", c.fill();
+      const o = graph.depth.indexOf(0);
+      c.beginPath(); c.arc(L.x[o], L.y[o], 6 * z * px, 0, Math.PI * 2); c.fillStyle = "#F2E7D6"; c.fill();
       // Names along your line and their roads once you're close enough to read them; every name closer still.
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (v.s >= 4) {
-        c.font = `400 ${Math.min(18, 10 + v.s / 2)}px Marcellus, Georgia, serif`, c.fillStyle = "#F2E7D6", c.textBaseline = "middle";
-        // the roads' and your line's names first, then the rest, and never one on top of another
-        const taken: number[][] = [], fs = Math.min(18, 10 + v.s / 2);
-        const order = [...names].sort(([a], [b]) => Number(lit2(b)) - Number(lit2(a)));
-        for (const [i, name] of order) {
+        const fs = Math.min(18, 10 + v.s / 2), taken: number[][] = [];
+        c.font = `400 ${fs}px Marcellus, Georgia, serif`, c.fillStyle = "#F2E7D6", c.textBaseline = "middle";
+        for (const [i, name] of named) {
           if (!L.ok[i] || !(lit2(i) || v.s >= 12)) continue;
-          const [px, py] = P(i);
-          if (px < 0 || px > W || py < 0 || py > H) continue;
-          const t = name.length > 40 ? name.slice(0, 39) + "…" : name, w = c.measureText(t).width, r = [px + 6, py - fs / 2 - 3, px + 14 + w, py + fs / 2 + 3];
-          if (taken.some((o) => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) continue;
-          taken.push(r), c.fillText(t, px + 8, py);
+          const [x, y] = toPx(i, v);
+          if (x < 0 || x > W - side || y < 0 || y > H) continue;
+          const t = name.length > 40 ? name.slice(0, 39) + "…" : name, w = c.measureText(t).width, r = [x + 6, y - fs / 2 - 3, x + 14 + w, y + fs / 2 + 3];
+          if (taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1])) continue;
+          taken.push(r), c.fillText(t, x + 8, y);
         }
       }
-      if (hover && L.ok[hover.n]) dot(hover.n, 8, null, "#F2A65A");
-      if (picked && L.ok[picked.n]) dot(picked.n, 9, null, "#FBF5EA");
-    };
-    raf = requestAnimationFrame(draw);
-    const ro = new ResizeObserver(() => (cancelAnimationFrame(raf), (raf = requestAnimationFrame(draw))));
-    ro.observe(cv);
-    return () => (cancelAnimationFrame(raf), ro.disconnect());
-  }, [L, lit, graph, view, hover, picked, names, sets]);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [L, graph, paths, view, W, H, side, named, sets, low]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The rings round the hovered and the open board, on their own layer: hovering never redraws the graph.
+  useEffect(() => {
+    const cv = top.current;
+    if (!cv || !L || !W) return;
+    const dpr = dprOf(), c = fit(cv, dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const ring = (i: number, r: number, col: string) => { const [x, y] = toPx(i); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); };
+    if (hover && L.ok[hover.n]) ring(hover.n, 8, "#F2A65A");
+    if (picked && L.ok[picked.n]) ring(picked.n, 9, "#FBF5EA");
+  }, [L, hover, picked, view, W, H, side]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Zoom about a point in the drawing (CSS px), keeping that point still.
   const zoomAt = (f: number, px?: number, py?: number) => setView((v) => {
-    const cv = ref.current!, W = cv.clientWidth, H = cv.clientHeight, k = unit(W, H);
-    const cx = mid(W), s = Math.min(60, Math.max(1, v.s * f)), ax = px ?? cx, ay = py ?? H / 2;
-    const gx = v.x + (ax - cx) / (k * v.s), gy = v.y + (ay - H / 2) / (k * v.s);
-    return s === 1 ? HOME : { s, x: gx - (ax - cx) / (k * s), y: gy - (ay - H / 2) / (k * s) };
+    const s = Math.min(60, Math.max(1, v.s * f)), ax = px ?? cx, ay = py ?? H / 2;
+    const gx = v.x + (ax - cx) / (unit * v.s), gy = v.y + (ay - H / 2) / (unit * v.s);
+    return s === 1 ? HOME : { s, x: gx - (ax - cx) / (unit * s), y: gy - (ay - H / 2) / (unit * s) };
   });
   const nearest = (px: number, py: number) => {
-    const cv = ref.current!, W = cv.clientWidth, H = cv.clientHeight;
-    let best = -1, bd = 14 * 14;
-    for (let i = 0; i < L!.ok.length; i++) {
-      if (!L!.ok[i]) continue;
-      const [x, y] = toPx(i, W, H, view), d = (x - px) ** 2 + (y - py) ** 2;
+    if (!paths || !unit) return -1;
+    const k = unit * view.s, gx = view.x + (px - cx) / k, gy = view.y + (py - H / 2) / k, reach = 14 / k;
+    const c0 = Math.floor((gx - reach) / CELL), c1 = Math.floor((gx + reach) / CELL), r0 = Math.floor((gy - reach) / CELL), r1 = Math.floor((gy + reach) / CELL);
+    let best = -1, bd = reach * reach;
+    for (let a = c0; a <= c1; a++) for (let b = r0; b <= r1; b++) for (const i of paths.cells.get(a * 4096 + b) ?? []) {
+      const d = (L!.x[i] - gx) ** 2 + (L!.y[i] - gy) ** 2;
       // lit boards win near-ties: they're what a judge is looking for
       if (d < bd * (lit2(i) && !lit2(best) ? 2 : 1)) bd = d, best = i;
     }
@@ -172,7 +228,6 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
   // Pointer: drag to move, a click (no drag) opens the nearest board, two fingers pinch to zoom.
   const drag = useRef<{ x: number; y: number; moved: boolean; pts: Map<number, [number, number]>; pinch: number } | null>(null);
   const local = (e: { clientX: number; clientY: number }) => { const r = ref.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
-  const k0 = () => { const cv = ref.current!; return unit(cv.clientWidth, cv.clientHeight); };
   const label = (i: number) => names.get(i) ?? (graph && graph.depth[i] === 0 ? "The starting position" : "A board with no name of its own");
   const where = (i: number) => (sets.mine.has(i) ? "on your line" : sets.ends.has(i) ? "where another move order joins your line" : sets.road.has(i) ? "on another move order's road" : "");
 
@@ -204,11 +259,12 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
                 return;
               }
               if (Math.abs(x - d.x) + Math.abs(y - d.y) > 4) d.moved = true;
-              if (d.moved) setView((v) => (v.s === 1 ? v : { ...v, x: v.x - (x - ox) / (k0() * v.s), y: v.y - (y - oy) / (k0() * v.s) }));
-              setHover(null);
+              if (d.moved) setView((v) => (v.s === 1 ? v : { ...v, x: v.x - (x - ox) / (unit * v.s), y: v.y - (y - oy) / (unit * v.s) }));
+              if (hover) setHover(null);
               return;
             }
-            if (e.pointerType === "mouse" && L) { const n = nearest(x, y); setHover(n >= 0 ? { n, px: x, py: y } : null); }
+            // only a change of board re-renders; the tip sits by the board, not the pointer
+            if (e.pointerType === "mouse" && L) { const n = nearest(x, y); if (n !== (hover?.n ?? -1)) setHover(n >= 0 ? { n, px: toPx(n)[0], py: toPx(n)[1] } : null); }
           }}
           onPointerUp={(e) => {
             const d = drag.current;
@@ -220,6 +276,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
           onPointerCancel={() => (drag.current = null)}
           onPointerLeave={() => setHover(null)}
           onDoubleClick={(e) => { const [x, y] = local(e); zoomAt(2.5, x, y); }} />
+        <canvas ref={top} className="galaxy-top" aria-hidden="true" />
         {!L && <p className="galaxy-wait">Drawing the graph...</p>}
         {hover && graph && (
           <p className="galaxy-tip" style={{ left: hover.px + 16, top: hover.py + 16 }}>

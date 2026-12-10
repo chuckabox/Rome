@@ -7,6 +7,7 @@
 import { Chess } from "chess.js";
 import { useEffect, useRef, useState } from "react";
 import type * as T from "three";
+import { quality } from "./quality.ts";
 
 type Lane = "yours" | "theirs";
 const SQ = 0.0579; // one square of the Poly Haven board, in its own units
@@ -588,12 +589,19 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
           g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
           g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // lit like the ground
+          // Grass is low, so unlike the trees it grows in the avenue between your line and their road too: it only
+          // keeps off the two roads and the trunk.
+          const sidePts = [paths.yours, paths.theirs].flatMap((c) => c.getPoints(80));
+          // It also rings the Colosseum's foot, between the walls and the ring road.
+          const ringed = (r: number) => r > COL_R + 0.12 && (r < RING - 0.42 || r > RING + 0.9);
+          const open = (x: number, z: number) => ringed(Math.hypot(x, z)) && !(Math.abs(x) < 0.45 && z > Z0 - 0.3)
+            && sidePts.every((s) => Math.hypot(s.x - x, s.z - z) > 0.45) && spokePts.every((ps) => ps.every((s) => Math.hypot(s.x - x, s.z - z) > 0.42));
           const spots: number[][] = [], want = phone ? 14000 : 38000;
           for (let tries = 0; spots.length < want && tries < want * 4; tries++) {
-            const a = rnd() * Math.PI * 2, r = RING + 0.6 + Math.sqrt(rnd()) * 15, x = Math.cos(a) * r, z = Math.sin(a) * r;
+            const a = rnd() * Math.PI * 2, r = COL_R + Math.sqrt(rnd()) * 16.4, x = Math.cos(a) * r, z = Math.sin(a) * r;
             const patch = Math.sin(x * 0.9 + 1.7) * Math.sin(z * 0.7 - 0.4) + Math.sin(x * 2.3 - z * 1.9) * 0.5;
             if (rnd() > 0.3 + 0.45 * patch) continue; // thick in patches, thin between
-            if (!free(x, z, 0.42, 0.45)) continue;
+            if (!open(x, z)) continue;
             spots.push([x, z]);
           }
           const grass = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), spots.length);
@@ -714,29 +722,33 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // short exponential damping, so a flick of the wheel becomes one smooth move.
       let ps = -1, last = 0;
       // Two savings for slower machines. While the product covers the whole screen (the night ground is opaque from
-      // 22vh into .after), nothing of the world shows, so nothing is drawn. And if frames run slow (median over 24 ms
-      // across two seconds), drop to the phone path: no contact shading or bloom, one pixel per CSS pixel.
+      // 22vh into .after), nothing of the world shows, so nothing is drawn. And on the Graphics setting's auto (quality.ts),
+      // if frames run slow (median over 24 ms across two seconds), drop to the phone path: no contact shading or bloom,
+      // one pixel per CSS pixel; still slow after that (over 40 ms), fewer pixels again. Low goes straight there.
       const after = document.querySelector<HTMLElement>(".after");
-      let lite = false;
+      let lite = quality.low, pr = 0;
       const times: number[] = [];
+      const offQ = quality.on(() => { lite = quality.low; times.length = 0; size = ""; });
       const frame = (now: number) => {
         const w = innerWidth, h = innerHeight;
         const r = after?.getBoundingClientRect();
         if (r && r.top + 0.22 * h <= 0 && r.bottom >= h) { last = 0; return; }
-        if (!lite && last && !document.hidden) {
+        if (quality.pick === "auto" && pr !== 0.75 && last && !document.hidden) {
           times.push(now - last);
           if (times.length >= 120) {
             const mid = [...times].sort((x, y) => x - y)[60];
             times.length = 0;
-            if (mid > 24) lite = true, renderer.setPixelRatio(1), size = "";
+            if (mid > 40 && lite) pr = 0.75, size = "";
+            else if (mid > 24) quality.lower();
           }
         }
         if (size !== `${w}x${h}`) {
           size = `${w}x${h}`;
+          renderer.setPixelRatio(lite ? (quality.pick === "auto" && pr ? pr : 1) : Math.min(devicePixelRatio, 1.5));
           renderer.setSize(w, h, false), composer.setSize(w, h);
           // The AO at half resolution: soft shading needs no more, and it halves the pass's cost.
-          const pr = renderer.getPixelRatio();
-          ao.setSize(Math.round((w * pr) / 2), Math.round((h * pr) / 2));
+          const ratio = renderer.getPixelRatio();
+          ao.setSize(Math.round((w * ratio) / 2), Math.round((h * ratio) / 2));
         }
         cam.aspect = w / h;
         const narrow = w < 700;
@@ -795,7 +807,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       };
       renderer.setAnimationLoop(frame);
       setReady(true);
-      stop = () => (renderer.setAnimationLoop(null), ao.dispose(), composer.dispose(), renderer.dispose());
+      stop = () => (offQ(), renderer.setAnimationLoop(null), ao.dispose(), composer.dispose(), renderer.dispose());
     })();
     return () => ((live = false), stop());
   }, [yours.join(), theirs.join(), flip]);

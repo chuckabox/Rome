@@ -235,6 +235,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .site-head nav { display: flex; flex-wrap: wrap; gap: clamp(12px, calc(1.6rem + 1vw), 40px); }
 .site-head nav a { font: 700 clamp(16px, calc(0.92rem + 0.575vw), 28px) var(--display); letter-spacing: 0.04em; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .site-head nav a:hover { text-decoration: underline; text-decoration-color: var(--route); text-decoration-thickness: 3px; } }
+/* The Graphics setting: quieter than the links, a small plaque at the end of the row. */
+.site-head .graphics { align-self: center; font: 400 clamp(14px, calc(0.78rem + 0.3vw), 19px)/1 var(--sans); color: var(--ink); padding: 0.45em 0.8em 0.4em;
+  background: rgb(8 16 40 / 0.45); border: 1px solid var(--casing); border-radius: 6px; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .site-head .graphics:hover { border-color: var(--route); } }
+@media (max-width: 700px) { .site-head .graphics { display: none; } } /* a phone already draws the light version */
 /* On a phone the three links take the row on their own: ROME is right below them in the hero. */
 @media (max-width: 560px) {
   .site-head .wordmark { display: none; }
@@ -629,6 +634,7 @@ dialog.own > .act.main { justify-self: start; }
 .galaxy-words p { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.5 var(--sans); max-width: 62ch; }
 .galaxy-draw { position: relative; width: 100%; height: min(92vh, 1400px); min-height: 420px; }
 .galaxy canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.galaxy canvas.galaxy-top { position: absolute; inset: 0; pointer-events: none; }
 .galaxy-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faded); }
 .galaxy-tip { position: absolute; pointer-events: none; display: grid; gap: 2px; max-width: 22rem; padding: 8px 12px 7px;
   background: rgb(8 16 40 / 0.92); border: 1px solid var(--casing); border-radius: 4px; font: 400 16px/1.3 var(--sans); }
