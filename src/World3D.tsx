@@ -57,10 +57,14 @@ const SKY: Record<Look, { top: number; horizon: number; glow: number; glowAmt: n
 };
 
 // The models load once per page; picking another opening rebuilds the scene from copies, so it doesn't blink.
+// The models are meshopt-compressed (npm run models): the loader needs the decoder.
+const gltf = async () => {
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js")]);
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+};
 let models: Promise<[T.Object3D, T.Object3D, T.Object3D]> | null = null;
 const loadModels = async () => {
-  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
-  const loader = new GLTFLoader();
+  const loader = await gltf();
   const [c, col, cy] = await Promise.all(["chess", "colosseum", "cypress"].map((n) => loader.loadAsync(`/models/${n}.glb`)));
   return [c.scene, col.scene, cy.scene] as [T.Object3D, T.Object3D, T.Object3D];
 };
@@ -69,8 +73,7 @@ const loadModels = async () => {
 type Prop = "pine" | "temple" | "arch" | "rocks" | "shrub";
 let props: Promise<Record<Prop, T.Object3D>> | null = null;
 const loadProps = async () => {
-  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
-  const loader = new GLTFLoader();
+  const loader = await gltf();
   const names: Prop[] = ["pine", "temple", "arch", "rocks", "shrub"];
   const p = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await loader.loadAsync(`/models/${n}.glb`)).scene])));
   // Warm Quaternius's blue-grey rocks to tufa. The temple and arches get the Colosseum's own stone where they're placed.
