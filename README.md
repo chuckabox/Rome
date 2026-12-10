@@ -163,7 +163,7 @@ flowchart LR
 ## Setup and run
 
 You need Node 24, on Windows, macOS or Linux. On Linux, Relate's native library needs glibc 2.39 or newer (Ubuntu
-24.04, Debian 13 or later).
+24.04, Debian 13 or later). Built on `@relate/relate` 1.5.0.
 
 ```
 npm install
