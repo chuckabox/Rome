@@ -19,7 +19,6 @@ const fens = (moves: string[]) => {
   const c = new Chess();
   return [c.fen(), ...moves.map((m) => (c.move(m), c.fen()))];
 };
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 // The land: flat where the city and its roads are, rising into low hills beyond, so the horizon has a shape that
 // catches the low sun (.claude/skills/threejs-scene, "Ground with height").
@@ -781,7 +780,11 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // Two beats: the top of the page leaves the drifting view for the start of the side road (a), then the camera
         // travels up the road with the two pieces as they walk in (b), ending close on the arena and its board.
         // The beats overlap (the walk starts before the descent ends) so the camera never stops between them.
-        const a = easeInOut(clamp(p / 0.34)), b = clamp((p - 0.2) / 0.72);
+        // Both on gentle curves with no corner where one hands over to the other (a sine ease for the descent; the walk
+        // speeds up from rest, runs steady, and slows to rest), checked for kinks in its turn rate over the scroll:
+        // a cubic ease here, with a second ease stacked on the swing round, packed the whole turn into a sliver.
+        const a = 0.5 - 0.5 * Math.cos(Math.PI * clamp(p / 0.46)), q = clamp((p - 0.1) / 0.82), k0 = 0.3;
+        const b = (q < k0 ? (q * q) / (2 * k0) : q > 1 - k0 ? 1 - k0 - (1 - q) ** 2 / (2 * k0) : q - k0 / 2) / (1 - k0);
         if (hero) hero.style.opacity = String(clamp(1 - p * 4));
 
         for (const wk of walkers) {
@@ -800,7 +803,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
 
         // Where the camera follows: the point on the road the pieces have reached, by scroll (not by clicks).
         const fz = Z0 - 0.4 + (paths.yours.getPointAt(at.yours.at(-1)!).z - (Z0 - 0.4)) * b;
-        const sb = b * b * (3 - 2 * b) * 0.5 + b * 0.5; // half smoothstep, half linear: no dead stop at either end
+        const sb = b; // the walk's own curve already starts and ends softly
         const height = (narrow ? 6 : 3.8) + 1.9 * sb, back = (narrow ? 6 : 4.2) + 1.6 * sb;
         to.set(0, height, fz + back);
         tmp.set(0, 0, fz - 1.8 + (0.6 - (fz - 1.8)) * sb); // looks ahead up the road, then at the arena
@@ -809,7 +812,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // As you scroll, the camera first swings back round the circle (the short way) to the side road's end, then comes
         // in: a straight line from wherever the drift had taken it would cut across the city, looking straight down and
         // flipping over, after a few minutes on the page.
-        const home = Math.atan2(Math.sin(drift), Math.cos(drift)) * (1 - easeInOut(clamp(a * 1.6)));
+        const home = Math.atan2(Math.sin(drift), Math.cos(drift)) * (1 - a); // on the descent's own curve, not a second one
         from.set(Math.sin(home) * 10.5, narrow ? 3.4 : 3.3, Math.cos(home) * 10.5);
         cam.position.lerpVectors(from, to, a);
         // A slow sway that never stops, so the world always feels alive, even mid-dive.
