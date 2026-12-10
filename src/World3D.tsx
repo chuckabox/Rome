@@ -29,6 +29,14 @@ const land = (x: number, z: number) => {
   const t = clamp((Math.hypot(x, z) - CITY) / 14);
   return t * t * (3 - 2 * t) * (0.95 + 0.85 * wave(x, z));
 };
+// Small relief everywhere, so the ground is never a table: dips and swells a few centimetres high at three sizes, flat
+// only under the Colosseum. Roads, trees and pieces all stand on height(), so nothing floats or sinks.
+const bump = (x: number, z: number) => clamp((Math.hypot(x, z) - COL_R - 0.2) / 1.2) * (
+  0.08 * Math.sin(x * 1.3 + z * 0.7 + 0.5) * Math.cos(z * 1.1 - x * 0.4)
+  + 0.04 * Math.sin(x * 2.9 - 1) * Math.sin(z * 2.3 + 2) + 0.012 * Math.sin(x * 5.3 + z * 4.1));
+const height = (x: number, z: number) => land(x, z) + bump(x, z);
+// Every road layer sits this far above the ground, more than the ground's own error between its vertices.
+const LIFT = 0.02;
 
 // The models load once per page; picking another opening rebuilds the scene from copies, so it doesn't blink.
 let models: Promise<[T.Object3D, T.Object3D, T.Object3D]> | null = null;
@@ -104,14 +112,14 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       renderer.shadowMap.type = THREE.PCFShadowMap;
       const scene = new THREE.Scene();
       // The haze at the horizon: the fog and the sky's lower edge share it, so the land melts into the sky.
-      const HAZE = 0xf1d2a4;
+      const HAZE = 0xeedcbe;
       const fog = (scene.fog = new THREE.Fog(HAZE, 16, 48));
       scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.2;
+      scene.environmentIntensity = 0.12;
       // One low warm sun carries the picture; the sky's fill stays weak so every shape keeps a lit and a shaded side,
       // and a cool back light from the other side lifts edges off the grass.
-      scene.add(new THREE.HemisphereLight(0xffe2bd, 0x3a2e20, 0.5));
-      const sun = new THREE.DirectionalLight(0xffbf73, 4.4);
+      scene.add(new THREE.HemisphereLight(0xffe2bd, 0x3a2e20, 0.3));
+      const sun = new THREE.DirectionalLight(0xffbf73, 5.4);
       sun.position.set(-11, 3.4, 5);
       sun.castShadow = true;
       sun.shadow.mapSize.set(4096, 4096);
@@ -144,11 +152,11 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       scene.add(sky);
       // The ground: flat under the city, rising into hills beyond (land()), with big soft patches of drier, darker and
       // greener grass in its vertex colours so the texture's tiling never shows as a grid.
-      const groundGeo = new THREE.PlaneGeometry(96, 96, 192, 192), gp = groundGeo.attributes.position;
+      const groundGeo = new THREE.PlaneGeometry(96, 96, 288, 288), gp = groundGeo.attributes.position;
       const tint = new Float32Array(gp.count * 3);
       for (let i = 0; i < gp.count; i++) {
         const x = gp.getX(i), z = -gp.getY(i);
-        gp.setZ(i, land(x, z));
+        gp.setZ(i, height(x, z));
         const n = Math.sin(x * 0.37 + 0.8) * Math.sin(z * 0.29 - 1.1) * 0.6 + Math.sin(x * 0.13 - z * 0.19) * 0.4;
         const lift = clamp(land(x, z) / 3);
         tint.set([0.93 + n * 0.1 - lift * 0.06, 0.92 + n * 0.08 + lift * 0.04, 0.86 + n * 0.05 - lift * 0.04], i * 3);
@@ -157,7 +165,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       groundGeo.computeVertexNormals();
       const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
         map: tex("aerial_grass_rock_diff", 18, true), normalMap: tex("aerial_grass_rock_nor_gl", 18),
-        roughnessMap: tex("aerial_grass_rock_rough", 18), vertexColors: true,
+        roughnessMap: tex("aerial_grass_rock_rough", 18), vertexColors: true, normalScale: new THREE.Vector2(1.8, 1.8),
       }));
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
@@ -171,24 +179,35 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const mats = new Map<number, T.Material>();
       const mat = (color: number) => {
         if (!mats.has(color)) mats.set(color, color === KERB
-          ? new THREE.MeshStandardMaterial({ color, normalMap: kerbStone, roughness: 0.8, side: THREE.DoubleSide })
-          : new THREE.MeshStandardMaterial({ ...setts, color, side: THREE.DoubleSide }));
+          ? new THREE.MeshStandardMaterial({ color, normalMap: kerbStone, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.8, side: THREE.DoubleSide, vertexColors: true })
+          // The setts' relief at well over full strength: under a low sun every stone throws its own little shadow.
+          : new THREE.MeshStandardMaterial({ ...setts, normalScale: new THREE.Vector2(2.4, 2.4), color, side: THREE.DoubleSide, vertexColors: true }));
         return mats.get(color)!;
       };
       const KERB = 0xe9dec8;
       // Roads: flat ribbons over a slightly wider kerb.
-      const ribbon = (curve: T.Curve<T.Vector3>, width: number, y: number, color: number, segments = 200) => {
-        const pos: number[] = [], idx: number[] = [], uv: number[] = [], len = curve.getLength();
+      const ribbon = (curve: T.Curve<T.Vector3>, width: number, y: number, color: number) => {
+        // Cut across as well as along, so the road follows every swell of the ground under it.
+        const len = curve.getLength(), segments = Math.ceil(len / 0.15), A = 2;
+        const pos: number[] = [], idx: number[] = [], uv: number[] = [], col: number[] = [];
         for (let i = 0; i <= segments; i++) {
           const u = i / segments, p = curve.getPointAt(u), t = curve.getTangentAt(u);
-          const n = new THREE.Vector3(-t.z, 0, t.x).normalize().multiplyScalar(width / 2);
-          pos.push(p.x + n.x, y, p.z + n.z, p.x - n.x, y, p.z - n.z);
-          uv.push((u * len) / width, 0, (u * len) / width, 1); // the texture runs along the road, one tile per road width
-          if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+          const n = new THREE.Vector3(-t.z, 0, t.x).normalize();
+          for (let j = 0; j <= A; j++) {
+            const s = j / A - 0.5, x = p.x + n.x * s * width, z = p.z + n.z * s * width;
+            pos.push(x, height(x, z) + LIFT + y, z);
+            uv.push((u * len) / width, j / A); // the texture runs along the road, one tile per road width
+            // Wear: worn paler down the middle where wheels ran, darker grime in patches and at the edges.
+            const grime = Math.sin(x * 1.7 + z * 0.9) * Math.sin(z * 2.1 - x * 0.6) * 0.5 + Math.sin(x * 4.3 - z * 3.7) * 0.25;
+            const v = 0.9 + 0.1 * (1 - 4 * s * s) - 0.12 * Math.max(0, grime);
+            col.push(v, v * 0.99, v * 0.97);
+            if (i && j) { const a = (i - 1) * (A + 1) + j - 1, b = i * (A + 1) + j - 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+          }
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
         g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
         g.setIndex(idx);
         g.computeVertexNormals();
         const m = new THREE.Mesh(g, mat(color));
@@ -304,7 +323,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // Groves between the spokes and out on the hills: a few trees round each centre, open grass between groves.
         const offRoad = (x: number, z: number) => spokes.every((c) => c.getPoints(30).every((q) => Math.hypot(q.x - x, q.z - z) > 0.8));
         for (let i = 0; i < 26; i++) {
-          const a = rnd() * Math.PI * 2, r = 6 + rnd() * 22, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+          const a = rnd() * Math.PI * 2, r = 6 + rnd() * 13, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
           for (let j = 0, n = 3 + Math.floor(rnd() * 6); j < n; j++) {
             const d = rnd() * 1.3, b = rnd() * Math.PI * 2, x = cx + Math.cos(b) * d, z = cz + Math.sin(b) * d;
             if (clear(x, z) && offRoad(x, z)) spots.push([x, z, (0.55 + rnd() * 0.95) * (1 - d * 0.15)]);
@@ -316,7 +335,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         spots.forEach(([x, z, h], i) => {
           const sc = (1.1 * h) / tall, wide = sc * (0.8 + rnd() * 0.45);
           q.setFromEuler(e.set((rnd() - 0.5) * 0.09, rnd() * 6.28, (rnd() - 0.5) * 0.09));
-          m4.compose(new THREE.Vector3(x, land(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
+          m4.compose(new THREE.Vector3(x, height(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
           trees.setMatrixAt(i, m4);
           trees.setColorAt(i, shade.setRGB(0.78 + rnd() * 0.3, 0.84 + rnd() * 0.24, 0.72 + rnd() * 0.28));
         });
@@ -356,7 +375,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           spots.forEach(([x, z, size, rot], i) => {
             const sc = size / h, wide = sc * squash * (0.82 + rnd() * 0.36);
             q.setFromEuler(e.set((rnd() - 0.5) * 0.07, rot, (rnd() - 0.5) * 0.07));
-            m4.compose(new THREE.Vector3(x, land(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
+            m4.compose(new THREE.Vector3(x, height(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
             im.setMatrixAt(i, m4);
             const k = 1 - hue / 2;
             im.setColorAt(i, shade.setRGB(k + rnd() * hue, k + rnd() * hue, k + rnd() * hue * 0.8));
@@ -382,11 +401,11 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           return out;
         };
         // Stone pines, the umbrella pines of the Roman roads: the acacia at its own full width, tall, in small stands.
-        instanced(p.pine, scatter(14, 3, 1.1, 1.35, 1.6, 30, 2.2).filter(([x, z]) => Math.hypot(x, z) > 9), 1, 0.3);
+        instanced(p.pine, scatter(16, 3, 1.1, 1.35, 1.6, 20, 2.2).filter(([x, z]) => Math.hypot(x, z) > 12), 1, 0.3);
         instanced(p.shrub, scatter(40, 6, 0.6, 0.36, 0.7, 24, 1.6), 1, 0.35);
         instanced(p.rocks, scatter(30, 4, 0.55, 0.17, 0.7, 24, 1.2), 1, 0.2);
         const put = (obj: T.Object3D, x: number, z: number, rot: number, tile: number) => {
-          obj.position.set(x, land(x, z), z);
+          obj.position.set(x, height(x, z), z);
           obj.rotation.y = rot;
           scene.add(obj);
           stone(obj, tile);
@@ -458,7 +477,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const place = (g: T.Group, c: T.Curve<T.Vector3>, uu: number, now: number, hop: boolean) => {
         const p = c.getPointAt(uu), t = c.getTangentAt(uu);
         const beat = hop && !reduce ? Math.abs(Math.sin(now / 160 + uu * 40)) : 0;
-        g.position.set(p.x, beat * 0.07, p.z);
+        g.position.set(p.x, height(p.x, p.z) + LIFT + 0.02 + beat * 0.07, p.z);
         g.rotation.set(0, Math.atan2(t.x, t.z), hop && !reduce ? Math.sin(now / 160 + uu * 40) * 0.08 : 0);
       };
 
@@ -474,7 +493,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
       composer.addPass(new RenderPass(scene, cam));
       const ao = new GTAOPass(scene, cam, 1, 1);
-      ao.blendIntensity = 0.9;
+      ao.blendIntensity = 1;
+      ao.updateGtaoMaterial({ radius: 0.45 }); // wider than the default, so trees and walls darken the grass round their feet
       composer.addPass(ao);
       composer.addPass(new OutputPass());
       let size = "";
@@ -486,7 +506,13 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       let ps = -1, last = 0;
       const frame = (now: number) => {
         const w = innerWidth, h = innerHeight;
-        if (size !== `${w}x${h}`) (size = `${w}x${h}`), renderer.setSize(w, h, false), composer.setSize(w, h);
+        if (size !== `${w}x${h}`) {
+          size = `${w}x${h}`;
+          renderer.setSize(w, h, false), composer.setSize(w, h);
+          // The AO at half resolution: soft shading needs no more, and it halves the pass's cost.
+          const pr = renderer.getPixelRatio();
+          ao.setSize(Math.round((w * pr) / 2), Math.round((h * pr) / 2));
+        }
         cam.aspect = w / h;
         const narrow = w < 700;
         // Scroll progress through the hero and the dive together.
@@ -535,7 +561,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         sky.position.copy(cam.position);
         // Thick haze at the top, so the far side melts behind the words and the near city stays crisp; it thins as the
         // camera dives.
-        fog.near = 12 + 4 * a, fog.far = 36 + 12 * a;
+        fog.near = 13 + 3 * a, fog.far = 40 + 8 * a;
 
         if (narrow) renderer.render(scene, cam);
         else composer.render();
