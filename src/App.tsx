@@ -195,7 +195,7 @@ export function App() {
         <div className="beat"><div className="beat-note centre">
           <p className="beat-lead">The same moves in a different order can end on exactly the same board.</p>
           <p className="big-count">{story.theirs.games.toLocaleString("en-AU")}</p>
-          <p className="beat-text">online club games did that:</p>
+          <p className="beat-text">online club games (Lichess) did that:</p>
           <Tablet moves={story.theirs.moves} tone="theirs" />
         </div></div>
         <div className="beat"><div className="beat-note both">
