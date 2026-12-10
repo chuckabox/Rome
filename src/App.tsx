@@ -184,7 +184,7 @@ export function App() {
           to the board in the arena (World3D.tsx). Nothing in it is clicked; the product below is. */}
       <World3D yours={story.yours.moves} theirs={story.theirs.moves} flip={false} />
       <header className="site-head">
-        <a className="wordmark" href="#top">Rome</a>
+        <a className="wordmark" href="#top"><img src="/coin.webp" width="160" height="160" alt="" />Rome</a>
         <nav aria-label="Sections">
           <a href="#story">How it works</a>
           <a href="#try">Try it</a>
