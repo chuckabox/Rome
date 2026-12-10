@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { handle } from "./server/api.js";
+import { mcp } from "./server/mcp.js";
 import { runWeb } from "./server/node.js";
 
 const DIST = join(import.meta.dirname, "dist");
@@ -13,6 +14,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 createServer(async (req, res) => {
   try {
     if (req.url?.startsWith("/api/")) return await runWeb(handle, req, res);
+    if (req.url === "/mcp" || req.url?.startsWith("/mcp?")) return await runWeb((r) => mcp.fetch(r), req, res); // server/mcp.js
     const path = normalize(join(DIST, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
     if (!path.startsWith(DIST)) return res.writeHead(403).end();
     const file = await readFile(path).catch(() => null);

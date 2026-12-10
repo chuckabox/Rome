@@ -11,14 +11,17 @@
     "preview": "vite preview",
     "start": "node server.js",
     "graph": "node scripts/build-graph.ts",
-    "test": "node scripts/smoke.test.ts"
+    "test": "node scripts/smoke.test.ts",
+    "mcp": "node server/mcp-stdio.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
     "@relate/relate": "^1.5.0",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

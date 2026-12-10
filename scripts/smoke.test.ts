@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { handle } from "../server/api.js";
+import { mcp } from "../server/mcp.js";
 import sample from "../src/sample.json" with { type: "json" };
 
 const ask = async (path: string, body?: object) => {
@@ -76,7 +77,27 @@ test("the whole graph and one board", async () => {
   assert.equal((await ask("/api/board?n=-1")).status, 400);
 });
 
+// The MCP server (server/mcp.js) over HTTP, as an agent would call it: a 2025-era handshake, the tool list, one call.
+test("the MCP server answers an agent", async () => {
+  const call = async (id: number, method: string, params: object = {}) => {
+    const res = await mcp.fetch(new Request("http://local/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" },
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+    }));
+    const text = await res.text();
+    return JSON.parse(text.startsWith("{") ? text : text.split("\n").find((l) => l.startsWith("data: "))!.slice(6));
+  };
+  const init = await call(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+  assert.equal(init.result.serverInfo.name, "rome");
+  const tools = (await call(2, "tools/list")).result.tools.map((t: { name: string }) => t.name);
+  assert.deepEqual(tools.sort(), ["board", "move_orders_into", "search_openings"]);
+  const board = (await call(3, "tools/call", { name: "board", arguments: { moves: "1.d4 c6 2.c4 d5" } })).result.structuredContent;
+  assert.ok(board.into.some((m: { move: string; games: number }) => m.move === "d5" && m.games === 874));
+});
+
 test("bad requests get a 400 or 404, not a crash", async () => {
+  assert.equal((await ask("/api/games?site=lichess&user=bad%20name!")).status, 400);
   assert.equal((await ask("/api/doors", { mine: "nope" })).status, 400);
   assert.equal((await ask("/api/nowhere")).status, 404);
 });

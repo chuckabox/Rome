@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { Chess } from "chess.js";
 
 const ROOT = join(import.meta.dirname, "..");
 const { Database } = createRequire(import.meta.url)("@relate/relate");
@@ -20,18 +21,19 @@ const STORE = {
   moves: rows("MATCH ()-[m:MOVE]->() RETURN count(m) AS n")[0].n,
 };
 // The whole graph, for the page's map of it: every board and every move, as numbers (a board's place in the list)
-// so it travels small. depth is each board's distance in moves from the starting board, found by walking the moves.
+// so it travels small. depth is each board's distance in moves from the starting board (its ring on the map).
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq";
+const RINGS = `MATCH (s:Position {key: $start}), (p:Position) WHERE p <> s
+MATCH path = shortestPath((s)-[:MOVE*]->(p))
+RETURN p.key AS k, length(path) AS d`;
 const GRAPH = (() => {
   const keys = rows("MATCH (p:Position) RETURN p.key AS k ORDER BY k").map((r) => r.k);
   const at = new Map(keys.map((k, i) => [k, i]));
   const moves = rows("MATCH (a:Position)-[m:MOVE]->(b:Position) RETURN a.key AS a, b.key AS b, m.games AS g");
   const edges = moves.flatMap((r) => [at.get(r.a), at.get(r.b)]), games = moves.map((r) => r.g);
-  const out = keys.map(() => []);
-  for (let i = 0; i < edges.length; i += 2) out[edges[i]].push(edges[i + 1]);
-  const depth = keys.map(() => -1), queue = [at.get(START)];
-  depth[queue[0]] = 0;
-  for (let q = 0; q < queue.length; q++) for (const b of out[queue[q]]) if (depth[b] < 0) depth[b] = depth[queue[q]] + 1, queue.push(b);
+  const depth = keys.map(() => -1);
+  depth[at.get(START)] = 0;
+  for (const r of rows(RINGS, { start: START })) depth[at.get(r.k)] = r.d;
   // names: the named boards (an opening ends there), as [board, name] pairs, for the map's labels
   const names = rows("MATCH (p:Position) WHERE p.opening IS NOT NULL RETURN p.key AS k, p.opening AS n").flatMap((r) => [at.get(r.k), r.n]);
   return { at, keys, body: { depth, edges, games, names } };
@@ -46,12 +48,65 @@ RETURN b.key AS key, m.san AS san, m.games AS games, b.opening AS name ORDER BY 
 };
 const yoursKeys = "MATCH (o:Opening)-[:PASSES]->(p:Position) WHERE o.id IN $mine RETURN DISTINCT p.key AS k";
 
+// For the MCP server (server/mcp.js): a board's number on the map from its key, and read-only Cypher on the store.
+export const boardNumber = (key) => GRAPH.at.get(key);
+export const cypher = (query, params = {}) => rows(query, params);
+
 // Run both queries once on the Queen's Gambit (the page's first pick) before answering anyone, so the first visitor
 // after a wake sees how long the search takes, not how long a cold store takes to warm up.
 {
   const mine = rows("MATCH (o:Opening) WHERE o.name STARTS WITH \"Queen's Gambit\" RETURN o.id AS id").map((r) => r.id);
   rows(CYPHER.sideRoads, { mine });
   rows(CYPHER.extras, { mine });
+}
+
+// Your games, for /api/games: the last 60 rated games as { side, name } (the opening's name), or "none" (no such
+// player) or "busy".
+// Both sites turn away requests with no User-Agent.
+const UA = { "user-agent": "Rome/1.0 (+https://rome-ix1r.onrender.com)" };
+const GAMES = 60;
+async function lichessGames(user) {
+  const res = await fetch(`https://lichess.org/api/games/user/${user}?max=${GAMES}&rated=true&moves=false&opening=true`,
+    { headers: { accept: "application/x-ndjson", ...UA }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  if (!res || res.status === 429 || res.status >= 500) return "busy";
+  if (!res.ok) return "none";
+  const id = user.toLowerCase();
+  return (await res.text()).split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l))
+    .filter((g) => g.variant === "standard" && g.opening?.name).slice(0, GAMES)
+    // Lichess names each game's opening itself, from the same list of named openings the graph is built from.
+    .map((g) => ({ side: g.players?.white?.user?.id === id ? "white" : "black", name: g.opening.name }));
+}
+async function chesscomGames(user) {
+  const get = (u) => fetch(u, { headers: UA, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  const res = await get(`https://api.chess.com/pub/player/${user.toLowerCase()}/games/archives`);
+  if (!res || res.status === 429 || res.status >= 500) return "busy";
+  if (!res.ok) return "none";
+  const games = [];
+  for (const month of ((await res.json()).archives ?? []).reverse().slice(0, 3)) { // newest months first
+    const m = await get(month);
+    if (!m?.ok) return games.length ? games : "busy";
+    games.push(...((await m.json()).games ?? []).filter((g) => g.rules === "chess" && g.rated && g.pgn).reverse());
+    if (games.length >= GAMES) break;
+  }
+  const id = user.toLowerCase();
+  return games.slice(0, GAMES).map((g) => ({
+    side: g.white?.username?.toLowerCase() === id ? "white" : "black",
+    // The moves after the PGN's headers, without clock comments, move numbers or the result.
+    name: openingOf(g.pgn.split(/\r?\n\r?\n/).slice(1).join(" ").replace(/\{[^}]*\}/g, " ").replace(/\d+\.(\.\.)?/g, " ")
+      .split(/\s+/).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t))),
+  }));
+}
+// A chess.com game's opening, named by the graph: replay its first moves and keep the last board a named line ends on.
+const NAMED = new Map();
+for (let i = 0; i < GRAPH.body.names.length; i += 2) NAMED.set(GRAPH.keys[GRAPH.body.names[i]], GRAPH.body.names[i + 1]);
+function openingOf(moves) {
+  const chess = new Chess();
+  let name = null;
+  for (const san of moves.slice(0, 24)) {
+    try { chess.move(san); } catch { break; }
+    name = NAMED.get(chess.fen().split(" ").slice(0, 3).join(" ")) ?? name;
+  }
+  return name;
 }
 
 // A public, read-only API with no cookies or keys, so any origin may call it.
@@ -98,6 +153,28 @@ export async function handle(request) {
       );
       const total = rows(`${match} RETURN count(o) AS n`, { q, terms })[0].n;
       return json({ openings, total });
+    }
+
+    // Your own openings from your games on Lichess or chess.com (their public APIs, no key): your last 60 rated games,
+    // each one's opening named (by Lichess, or for chess.com by the graph), counted by the side you played, then
+    // matched to the graph's named lines by Cypher.
+    if (url.pathname === "/api/games" && request.method === "GET") {
+      const site = url.searchParams.get("site") === "chesscom" ? "chesscom" : "lichess";
+      const where = site === "lichess" ? "Lichess" : "chess.com";
+      const user = (url.searchParams.get("user") ?? "").trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/.test(user)) return json({ error: `That isn't a ${where} username.` }, 400);
+      const found = await (site === "lichess" ? lichessGames : chesscomGames)(user);
+      if (found === "busy") return json({ error: `${where} didn't answer. Try again in a minute.` }, 503);
+      if (found === "none") return json({ error: `No ${where} player called ${user}.` }, 404);
+      const count = { white: new Map(), black: new Map() };
+      for (const { side, name } of found) if (name) count[side].set(name, (count[side].get(name) ?? 0) + 1);
+      const names = [...count.white.keys(), ...count.black.keys()];
+      const ids = new Map();
+      for (const r of rows("MATCH (o:Opening) WHERE o.name IN $names RETURN o.name AS name, o.id AS id", { names }))
+        ids.set(r.name, [...(ids.get(r.name) ?? []), r.id]);
+      const top = (m) => [...m].filter(([name]) => ids.has(name)).sort((a, b) => b[1] - a[1]).slice(0, 6)
+        .map(([name, n]) => ({ name, games: n, ids: ids.get(name) }));
+      return json({ site, user, games: found.length, white: top(count.white), black: top(count.black) });
     }
 
     if (url.pathname === "/api/doors" && request.method === "POST") {

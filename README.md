@@ -36,6 +36,9 @@ order real players used to get into them, most played first, so you can learn th
 2. Under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
    <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
+   "+ Your own openings" can read them from your games: type your Lichess or chess.com username and Rome reads your
+   last 60 rated games (through each site's public API, no key), lists the openings you played as White and as
+   Black, and "Use these as White" (or Black) makes them your openings. You can also tick named lines by search.
 3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
    round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the size
    of the graph it searched (boards and moves) and how long the query took.
@@ -51,11 +54,28 @@ order real players used to get into them, most played first, so you can learn th
    moves each needs. "Add it to my openings" adds one and Rome finds the move orders into it too.
 8. "The whole graph" draws every board in the store, in rings by how many moves each is from the start, with your
    openings and their other move orders lit up. Zoom and drag it, hover a board for its name, and click one to see
-   every move into and out of it, with the game counts. Each click runs a Cypher query on that board.
+   every move into and out of it, with the game counts. The rings come from a Cypher shortest-path query from the
+   starting board, and each click runs a Cypher query on that board.
 
 ![The whole graph: all 14,604 boards in rings around the starting board, with the Queen's Gambit and its 41 other move orders lit up](submission/shots/graph.jpg)
 
-It doesn't import your games from Lichess or Chess.com yet: you pick openings from the named list.
+## Ask it from an AI agent (MCP)
+
+Relate is a database for agents too, so Rome is also an MCP server: an agent (Claude, or any MCP client) can ask the
+same graph the page asks. It has three tools, each running the page's own Cypher:
+
+- `search_openings`: find named openings by name or code, through the full-text index.
+- `move_orders_into`: every other move order into an opening, most played first, with the similar openings.
+- `board`: play some moves and get that board, with every move into and out of it.
+
+The live one needs no install: add `https://rome-api.onrender.com/mcp` as a remote MCP server (in Claude, Settings,
+Connectors, Add custom connector). To run it on your own machine instead, add this to your MCP client's config
+(Claude Desktop: `claude_desktop_config.json`), with your path to the repo. Locally it gets a fourth tool,
+`run_cypher`, for your own read-only queries on `openings.rl`:
+
+```json
+{ "mcpServers": { "rome": { "command": "node", "args": ["C:/path/to/Rome/server/mcp-stdio.js"] } } }
+```
 
 ## How it uses Relate
 
@@ -115,7 +135,8 @@ merges answer it, so it only works as a graph.
 
 ```mermaid
 flowchart LR
-  page["Page (React, three.js)<br/>Render static site"] -- "POST /api/doors: your opening ids<br/>GET /api/openings: search<br/>GET /api/graph, /api/board: the whole graph" --> api["server/api.js<br/>Node, Docker on Render"]
+  page["Page (React, three.js)<br/>Render static site"] -- "POST /api/doors: your opening ids<br/>GET /api/openings: search<br/>GET /api/games: your Lichess or chess.com games<br/>GET /api/graph, /api/board: the whole graph" --> api["server/api.js<br/>Node, Docker on Render"]
+  agent["An AI agent<br/>(any MCP client)"] -- "/mcp: three tools" --> mcp["server/mcp.js"] --> api
   api -- "queries/side-roads.cypher<br/>queries/extras.cypher<br/>full-text index, board queries" --> relate["Relate by Neo4j<br/>@relate/relate, read-only"]
   relate --> file[("openings.rl<br/>one committed file")]
   build["npm run graph<br/>scripts/build-graph.ts"] -. "writes, once" .-> file
@@ -136,8 +157,9 @@ Then open http://localhost:3000. `npm run dev` runs the same thing with hot relo
 
 To check it works without a browser, run `npm test`. It asks the API what the page asks for each of the five
 openings on the first screen, and replays every move order it gets back with chess.js to check that yours and
-theirs really end on the same board. It also checks that bad requests get an error instead of a crash. GitHub
-Actions runs it on every push (the badge at the top).
+theirs really end on the same board. It checks the numbers in this README against the store, calls the MCP server
+the way an agent would, and checks that bad requests get an error instead of a crash. GitHub Actions runs it on every
+push (the badge at the top).
 
 ### Query the graph yourself
 
@@ -169,8 +191,8 @@ To rebuild the graph from scratch, `npm run graph`. It downloads the games slice
   first <!--claim:plies-->16<!--/claim--> moves (plies) of each game with both players' average rating between
   1400 and 2300: <!--claim:games-->216,857<!--/claim--> games.
 - `queries/`: the Cypher the API runs.
-- `server/api.js`: the five API routes (health, the opening search, the move orders, the whole graph and one board).
-  `src/`: the page.
+- `server/api.js`: the API routes (health, the opening search, your games, the move orders, the whole graph and one
+  board). `server/mcp.js`: the MCP server. `src/`: the page.
 
 ## How it's built
 

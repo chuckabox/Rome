@@ -32,6 +32,10 @@ export type GraphResponse = { depth: number[]; edges: number[]; games: number[];
 // GET /api/board?n=<board>: one board from the map, with every move into and out of it, most played first.
 export type BoardMove = { n: number; san: string; games: number; name: string | null };
 export type BoardResponse = { n: number; fen: string; name: string | null; depth: number; ins: BoardMove[]; outs: BoardMove[]; cypher: string };
+// GET /api/games?site=lichess|chesscom&user=<name>: the openings in your last 60 rated games, by the side you played,
+// most played first (at most 6 a side), each with the graph's ids for that named line.
+export type GamesOpening = { name: string; games: number; ids: string[] };
+export type GamesResponse = { site: "lichess" | "chesscom"; user: string; games: number; white: GamesOpening[]; black: GamesOpening[] };
 export type ApiError = { error: string };
 
 // Where the API lives: empty means the same origin (local); the Render static site sets VITE_API_URL.
@@ -51,6 +55,8 @@ export const api = {
     call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}${all ? "&all=1" : ""}`),
   graph: () => call<GraphResponse>("/api/graph"),
   board: (n: number) => call<BoardResponse>(`/api/board?n=${n}`),
+  games: (site: "lichess" | "chesscom", user: string) =>
+    call<GamesResponse>(`/api/games?site=${site}&user=${encodeURIComponent(user)}`),
   doors: (mine: string[]) =>
     call<DoorsResponse>("/api/doors", {
       method: "POST",

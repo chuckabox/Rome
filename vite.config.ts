@@ -9,8 +9,10 @@ const api: Plugin = {
   async configureServer(server) {
     const { handle } = await import("./server/api.js");
     const { runWeb } = await import("./server/node.js");
-    // Connect strips the mount path, so mount at the root and pick /api/ here.
-    server.middlewares.use((req, res, next) => (req.url?.startsWith("/api/") ? void runWeb(handle, req, res) : next()));
+    const { mcp } = await import("./server/mcp.js");
+    // Connect strips the mount path, so mount at the root and pick /api/ and /mcp here.
+    server.middlewares.use((req, res, next) =>
+      req.url?.startsWith("/api/") ? void runWeb(handle, req, res) : req.url === "/mcp" ? void runWeb((r: Request) => mcp.fetch(r), req, res) : next());
   },
 };
 
