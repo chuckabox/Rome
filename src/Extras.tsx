@@ -18,7 +18,7 @@ export function Extras({ extras, cypher, mine, add, roads }: {
       <div className="extras-words">
         <h2 id="extras-title">Openings you nearly know</h2>
         <p>Named openings that mostly follow moves you already play, so each takes only a few new moves to learn. In the
-          bar, grey is moves you already play and red is new. Add one and Rome finds the move orders into it too.</p>
+          bar, pale stone is moves you already play and red is new. Add one and Rome finds the move orders into it too.</p>
         {added && (
           <p className="added" aria-live="polite">Added {added.name} to your openings.{" "}
             {roads < 0 ? null : more > 0 ? <>That added {more} more move {more === 1 ? "order" : "orders"}, {roads} in total. </> : <>It didn't add any new move orders. </>}

@@ -309,7 +309,7 @@ pre.cypher {
 .extras .pgn { font-size: clamp(15px, calc(0.8rem + 0.4vw), 21px); }
 .extra-count { font-size: clamp(15px, calc(0.8rem + 0.5vw), 22px); }
 .extra-bar { height: clamp(12px, calc(0.64rem + 0.4vw), 20px); }
-.extra-bar .known { background: var(--basalt); }
+.extra-bar .known { background: #E8DCC4; }
 .extra-list button { font-size: clamp(15px, calc(0.8rem + 0.5vw), 22px); }
 .site-foot {
   align-content: end; padding-top: 30vh;
