@@ -297,6 +297,25 @@ button.act[aria-busy="true"] { animation: busy 1s ease-in-out infinite alternate
   background: linear-gradient(rgb(18 32 74 / 0) 0, var(--paper) 22vh);
 }
 
+/* The film, between the story and Try it: its own opening shot (the Roman road map) with a paved play button. The
+   YouTube player loads only on a click (App.tsx Film). */
+.film { display: grid; justify-items: center; gap: var(--s4); padding-bottom: clamp(64px, 14vh, 200px); text-align: center; }
+.film h2 { font-size: clamp(44px, 4vw, 110px); }
+.film p { margin: 0; font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.45 var(--sans); }
+.film .frame { position: relative; width: min(2000px, 100%, calc((100svh - 14rem) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 20px 60px rgb(2 6 20 / 0.6); background: var(--street); }
+.film .frame > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.film button.play { padding: 0; cursor: pointer; background: none; }
+.film .play img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.film .play span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: clamp(72px, 7vw, 140px); aspect-ratio: 1;
+  border-radius: 50%; background: var(--setts); background-blend-mode: multiply; border: 2px solid var(--main-edge);
+  box-shadow: 0 8px 30px rgb(2 6 20 / 0.6); display: grid; place-items: center; transition: scale 150ms ease-out; }
+.film .play span::after { content: ""; font-size: clamp(16px, 1.6vw, 34px); margin-left: 0.3em;
+  border-style: solid; border-width: 0.9em 0 0.9em 1.5em; border-color: transparent transparent transparent var(--on-main); }
+@media (hover: hover) and (pointer: fine) { .film .play:hover span { scale: 1.06; } }
+.film .play:focus-visible { outline: 3px solid var(--route); outline-offset: -3px; }
+#film, #try { scroll-margin-top: var(--s6); }
+
 /* Try it: the question, then the answer for the opening you picked. */
 .try-title { font-size: clamp(44px, 4vw, 110px); }
 .after .lede { margin-top: calc(-1 * var(--s2)); }

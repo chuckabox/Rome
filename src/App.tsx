@@ -59,6 +59,25 @@ const Tablet = ({ moves, tone }: { moves: string[]; tone: "yours" | "theirs" }) 
 const Chevron = ({ left = false }: { left?: boolean }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={left ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
+// The film (YouTube), behind its own opening shot: the iframe loads only on a click, so the page stays light.
+const FILM_ID = "GJNZLCu7Uck";
+function Film() {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <section className="film" id="film" aria-labelledby="film-title">
+      <h2 id="film-title">The film</h2>
+      <p>Rome in 90 seconds (turn the sound on).</p>
+      <div className="frame">
+        {playing
+          ? <iframe src={`https://www.youtube-nocookie.com/embed/${FILM_ID}?autoplay=1&rel=0`} title="Rome, the film"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          : <button className="play" onClick={() => setPlaying(true)} aria-label="Play the film">
+              <img src="/film/poster.webp" width="1600" height="900" loading="lazy" alt="" /><span aria-hidden="true" /></button>}
+      </div>
+    </section>
+  );
+}
+
 const Cross = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
 );
@@ -203,6 +222,7 @@ export function App() {
         <a className="wordmark" href="#top"><img src="/coin.webp" width="160" height="160" alt="" />Rome</a>
         <nav aria-label="Sections">
           <a href="#story">How it works</a>
+          <a href="#film">The film</a>
           <a href="#try">Try it</a>
           <a href="#graph">How Relate works</a>
           <Graphics />
@@ -271,8 +291,9 @@ export function App() {
           <p className="beat-text">Rome lists every other order real players use, most common first, so you know which ones to study.</p>
         </div></div>
       </section>
-    <main className="after" id="try">
-      <h2 className="try-title">Pick the opening you play</h2>
+    <main className="after">
+      <Film />
+      <h2 className="try-title" id="try">Pick the opening you play</h2>
 
       <div className="repertoire" role="group" aria-label="Openings">
         {PRESETS.map((p) => (
