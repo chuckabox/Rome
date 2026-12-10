@@ -255,7 +255,7 @@ export function App() {
               <div className="result-top">
                 <div className="result-words">
                   <h3 className="result-head">{roads} other move {roads === 1 ? "order reaches" : "orders reach"} your {yourFam}</h3>
-                  <p className="flow-how">Click any move on either road to see the board at that point.</p>
+                  <p className="flow-how">Pick any move on either road to see the board at that point.</p>
                 </div>
                 {doors.relate && (
                   <div className="stats" aria-label="What Relate searched">
@@ -362,7 +362,7 @@ export function App() {
               </div>
               <div className={fullQuery ? "query open" : "query"}>
                 <pre className="cypher" id="side-roads-query"><Cypher text={doors.cypher.sideRoads} /></pre>
-                <button aria-expanded={fullQuery} aria-controls="side-roads-query" onClick={() => setFullQuery(!fullQuery)}>
+                <button className="act" aria-expanded={fullQuery} aria-controls="side-roads-query" onClick={() => setFullQuery(!fullQuery)}>
                   {fullQuery ? "Show less" : "Show the whole query"}</button>
               </div>
             </section>

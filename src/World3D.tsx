@@ -301,7 +301,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       };
       const paths: Record<Lane, T.CatmullRomCurve3> = { yours: sideRoad(-1), theirs: sideRoad(1) };
       // Their road takes the page's own accent (--main in index.css), so the 3D and the 2D roads always match.
-      const accent = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--main").trim() || "#9E3B2C").getHex();
+      const accent = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--main").trim() || "#9E3B2C").multiplyScalar(DARK ? 1.3 : 1).getHex(); // a touch brighter under the moon
       road(paths.theirs, accent, ROAD, 0.008);
       road(paths.yours, 0xfff4e2, ROAD, 0.01);
       // A trunk out to the near edge, so the side road starts off the map like the rest.

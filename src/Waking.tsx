@@ -12,7 +12,7 @@ export function Waking({ example, status, seconds, onRetry }: { example: SideRoa
       <div className="waking-state">
         {status === "stuck" && (
           <p className="waking-note">
-            The server still isn't answering. <button onClick={onRetry}>Try again</button>
+            The server still isn't answering. <button className="act" onClick={onRetry}>Try again</button>
           </p>
         )}
         {status === "asking" && <p className="waking-note">Relate is searching for the other move orders...</p>}
