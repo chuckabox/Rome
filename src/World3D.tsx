@@ -37,6 +37,24 @@ const bump = (x: number, z: number) => clamp((Math.hypot(x, z) - COL_R - 0.2) / 
 const height = (x: number, z: number) => land(x, z) + bump(x, z);
 // Every road layer sits this far above the ground, more than the ground's own error between its vertices.
 const LIFT = 0.02;
+// The time of day. Day is golden hour; blue is the hour after sunset (a deep blue sky, the city's lights on); night is
+// full dark under a moon. Blue hour ships (chuckabox, 2026-12-10: "day time is boring"); ?sky=day|night shows the others.
+type Look = "day" | "blue" | "night";
+const LOOK: Look = (() => {
+  const v = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("sky");
+  return v === "blue" || v === "night" || v === "day" ? v : "blue";
+})();
+const DARK = LOOK !== "day";
+// Set at load, not when the 3D arrives: the words over the world are light after dark, so the sky behind them has to
+// be there from the first frame (index.css paints it until the canvas fades in).
+if (typeof document !== "undefined") document.documentElement.dataset.sky = LOOK;
+const SKY: Record<Look, { top: number; horizon: number; glow: number; glowAmt: number }> = {
+  day: { top: 0xf4e7d2, horizon: 0xeedcbe, glow: 0xffc37e, glowAmt: 0.85 },
+  // Blue hour, from photos of the Colosseum at dusk: a saturated royal blue, paler at the horizon, a last warm line
+  // where the sun went down.
+  blue: { top: 0x0b1a4a, horizon: 0x4466a8, glow: 0xe0906a, glowAmt: 0.55 },
+  night: { top: 0x02050d, horizon: 0x111c36, glow: 0x34466e, glowAmt: 0.35 },
+};
 
 // The models load once per page; picking another opening rebuilds the scene from copies, so it doesn't blink.
 let models: Promise<[T.Object3D, T.Object3D, T.Object3D]> | null = null;
@@ -105,29 +123,33 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const canvas = canvasRef.current;
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-      // Golden hour: a low warm sun with long shadows, a warm sky bounce, and a haze the far roads melt into.
+      // Golden hour by day; after dark a cool moon, a floodlit Colosseum and lanterns (see LOOK).
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = DARK ? 1.15 : 1.05;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       const scene = new THREE.Scene();
       // The haze at the horizon: the fog and the sky's lower edge share it, so the land melts into the sky.
-      const HAZE = 0xeedcbe;
+      const HAZE = SKY[LOOK].horizon;
       const fog = (scene.fog = new THREE.Fog(HAZE, 16, 48));
       scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.12;
+      scene.environmentIntensity = DARK ? 0.04 : 0.12;
       // One low warm sun carries the picture; the sky's fill stays weak so every shape keeps a lit and a shaded side,
       // and a cool back light from the other side lifts edges off the grass.
-      scene.add(new THREE.HemisphereLight(0xffe2bd, 0x3a2e20, 0.3));
-      const sun = new THREE.DirectionalLight(0xffbf73, 5.4);
-      sun.position.set(-11, 3.4, 5);
+      scene.add(DARK
+        ? new THREE.HemisphereLight(LOOK === "blue" ? 0x5a78c0 : 0x2a3a66, 0x07080c, LOOK === "blue" ? 0.55 : 0.35)
+        : new THREE.HemisphereLight(0xffe2bd, 0x3a2e20, 0.3));
+      // By day the low sun; after dark a cool moon from behind, so the floodlit Colosseum is the warm light in the picture.
+      const sun = DARK ? new THREE.DirectionalLight(0x9db4ff, LOOK === "blue" ? 1.1 : 0.8) : new THREE.DirectionalLight(0xffbf73, 5.4);
+      if (DARK) sun.position.set(-8, 9, -10);
+      else sun.position.set(-11, 3.4, 5);
       sun.castShadow = true;
       sun.shadow.mapSize.set(4096, 4096);
       Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 45 });
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.02;
       scene.add(sun);
-      const back = new THREE.DirectionalLight(0xc4d4ff, 0.7);
+      const back = new THREE.DirectionalLight(0xc4d4ff, DARK ? 0 : 0.7);
       back.position.set(9, 6, -8);
       scene.add(back);
       // The sky: warm gold at the horizon, paler above (the name and saying sit there), and a glow towards the sun.
@@ -135,21 +157,37 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // chunks so it matches the rest of the scene with or without the composer.
       const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, fog: false,
-        uniforms: { top: { value: new THREE.Color(0xf4e7d2) }, horizon: { value: new THREE.Color(HAZE) },
-          glow: { value: new THREE.Color(0xffc37e) }, sunDir: { value: sun.position.clone().normalize() } },
+        uniforms: { top: { value: new THREE.Color(SKY[LOOK].top) }, horizon: { value: new THREE.Color(HAZE) },
+          glow: { value: new THREE.Color(SKY[LOOK].glow) }, glowAmt: { value: SKY[LOOK].glowAmt },
+          // After dark the glow sits low in the west, where the sun went down, not round the moon.
+          sunDir: { value: (DARK ? new THREE.Vector3(-1, 0.05, 0.4) : sun.position.clone()).normalize() } },
         vertexShader: "varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: `uniform vec3 top, horizon, glow, sunDir; varying vec3 vDir;
+        fragmentShader: `uniform vec3 top, horizon, glow, sunDir; uniform float glowAmt; varying vec3 vDir;
           void main() {
             float h = clamp(vDir.y, 0.0, 1.0);
             vec3 c = mix(horizon, top, pow(h, 0.45));
             float g = pow(max(dot(normalize(vDir), sunDir), 0.0), 3.0);
-            gl_FragColor = vec4(mix(c, glow, g * 0.85 * (1.0 - h * 0.7)), 1.0);
+            gl_FragColor = vec4(mix(c, glow, g * glowAmt * (1.0 - h * 0.7)), 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
       }));
       sky.renderOrder = -1;
       scene.add(sky);
+      // Stars after dark: a few faint at blue hour, a full sky at night. They ride with the sky dome.
+      if (DARK) {
+        const n = LOOK === "night" ? 1800 : 500, sp = new Float32Array(n * 3), sc = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, y = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - y * y);
+          sp.set([Math.cos(th) * r * 66, y * 66, Math.sin(th) * r * 66], i * 3);
+          const b = 0.35 + Math.random() ** 3 * (LOOK === "night" ? 1.6 : 0.7) + u * 0.02;
+          sc.set([b * 0.92, b * 0.95, b], i * 3);
+        }
+        const sg = new THREE.BufferGeometry();
+        sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+        sg.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+        sky.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true })));
+      }
       // The ground: flat under the city, rising into hills beyond (land()), with big soft patches of drier, darker and
       // greener grass in its vertex colours so the texture's tiling never shows as a grid.
       const groundGeo = new THREE.PlaneGeometry(96, 96, 288, 288), gp = groundGeo.attributes.position;
@@ -256,6 +294,36 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       road(paths.yours, 0xfff4e2, ROAD, 0.01);
       // A trunk out to the near edge, so the side road starts off the map like the rest.
       road(new THREE.LineCurve3(V(0, 16), V(0, Z0)), 0xfff4e2, ROAD, 0.01);
+      if (DARK) {
+        const spots: T.Vector3[] = [];
+        for (const c of [...spokes, paths.yours, paths.theirs]) {
+          const len = c.getLength();
+          for (let d = 1.2, k = 0; d < len - 0.6; d += 1.7, k++) {
+            const u = d / len, q = c.getPointAt(u), t = c.getTangentAt(u), side = k % 2 ? 1 : -1;
+            const x = q.x - t.z * side * (ROAD / 2 + 0.14), z = q.z + t.x * side * (ROAD / 2 + 0.14);
+            if (Math.hypot(x, z) > RING + 0.5) spots.push(new THREE.Vector3(x, height(x, z), z));
+          }
+        }
+        const m4 = new THREE.Matrix4(), POST = 0.26;
+        const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.016, POST, 6), new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.6 }), spots.length);
+        const flames = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb35c).multiplyScalar(6), fog: false }), spots.length);
+        // The pool: a soft disc of warm light on the ground (additive, so overlapping pools add up like real light).
+        const cv = document.createElement("canvas");
+        cv.width = cv.height = 128;
+        const cx = cv.getContext("2d")!, gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gr.addColorStop(0, "rgba(255,255,255,1)"), gr.addColorStop(0.35, "rgba(255,255,255,0.45)"), gr.addColorStop(1, "rgba(255,255,255,0)");
+        cx.fillStyle = gr, cx.fillRect(0, 0, 128, 128);
+        const poolGeo = new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2);
+        const pools = new THREE.InstancedMesh(poolGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff9640, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), spots.length);
+        spots.forEach((v, i) => {
+          posts.setMatrixAt(i, m4.makeTranslation(v.x, v.y + POST / 2, v.z));
+          flames.setMatrixAt(i, m4.makeTranslation(v.x, v.y + POST + 0.02, v.z));
+          pools.setMatrixAt(i, m4.makeTranslation(v.x, v.y + LIFT + 0.03, v.z));
+        });
+        posts.castShadow = true;
+        pools.renderOrder = 1;
+        scene.add(posts, flames, pools);
+      }
 
       // The Colosseum, scaled to its radius, in the page's stone white.
       const col = colosseum.scene;
@@ -271,6 +339,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         roughnessMap: tex("large_sandstone_blocks_rough", 1), color: 0xfff3e2, // travertine, warm in the low sun
         emissive: 0x5a3c1c, emissiveIntensity: 0.1, // a trace of bounce on the shaded side, no more, so it keeps its form
       });
+      if (DARK) stoneMat.emissive.set(0x4a2a10), (stoneMat.emissiveIntensity = 0.35);
       const stone = (root: T.Object3D, tile: number) => {
         root.updateMatrixWorld(true);
         root.traverse((o) => {
@@ -294,6 +363,25 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       };
       stone(col, 1.1);
       scene.add(col);
+      if (DARK) {
+        // Floodlights at the foot of the wall, aimed up the facade, warm like the real ones (sodium amber).
+        const H = cb2.max.y - cb2.min.y;
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2 + 0.3, fl = new THREE.SpotLight(0xffa04a, 22, 4.5, 0.62, 0.85, 1.6);
+          fl.position.set(Math.cos(a) * (COL_R + 1.1), 0.08, Math.sin(a) * (COL_R + 1.1));
+          fl.target.position.set(Math.cos(a) * COL_R * 0.85, H * 0.75, Math.sin(a) * COL_R * 0.85);
+          scene.add(fl, fl.target);
+        }
+        // The arcades burn from inside: a glowing drum just inside the outer wall, seen only through the arches.
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(COL_R * 0.9, COL_R * 0.9, H * 0.82, 96, 1, true),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2e).multiplyScalar(1.35), side: THREE.DoubleSide, fog: false }));
+        drum.position.y = H * 0.41;
+        scene.add(drum);
+        // The arena's own light over the board, so the game in the middle is the brightest thing in the city.
+        const arena = new THREE.PointLight(0xffc27a, 9, 3.2, 1.4);
+        arena.position.set(0, 1.4, 0);
+        scene.add(arena);
+      }
 
       // Cypresses (Poly by Google, CC-BY): lining the roads in from the edges and the side road, and in loose groups
       // between them, the way they line the old roads out of Rome. One instanced mesh, so a hundred cost one draw.
@@ -485,9 +573,10 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const cam = new THREE.PerspectiveCamera(30, 2, 0.1, 80);
       // Contact shading (ambient occlusion) so trees, walls and pieces sit on the ground instead of floating: GTAO
       // through a half-float composer, then OutputPass for tone mapping. Phones skip it and render straight.
-      const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+      const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }, { UnrealBloomPass }] = await Promise.all([
         import("three/addons/postprocessing/EffectComposer.js"), import("three/addons/postprocessing/RenderPass.js"),
         import("three/addons/postprocessing/GTAOPass.js"), import("three/addons/postprocessing/OutputPass.js"),
+        import("three/addons/postprocessing/UnrealBloomPass.js"),
       ]);
       if (!live) return;
       const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
@@ -496,6 +585,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       ao.blendIntensity = 1;
       ao.updateGtaoMaterial({ radius: 0.45 }); // wider than the default, so trees and walls darken the grass round their feet
       composer.addPass(ao);
+      // After dark, only true lights bloom (lamps, the arcades): a high threshold keeps the stone itself crisp.
+      if (DARK) composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 0.92));
       composer.addPass(new OutputPass());
       let size = "";
       const tmp = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), look = new THREE.Vector3();

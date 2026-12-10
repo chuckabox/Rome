@@ -177,6 +177,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 /* The world (World3D.tsx): one fixed canvas behind the whole page, faded in once three.js has loaded. */
 .world canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; opacity: 0; transition: opacity 600ms ease; }
 .world.ready canvas { opacity: 1; }
+/* After dark, the sky is painted behind the canvas from the first frame, so the light words over the world always have
+   a dark ground: while three.js loads, and if WebGL never starts. Same colours as the 3D sky (World3D SKY). */
+:root[data-sky="blue"] .world::before, :root[data-sky="night"] .world::before { content: ""; position: fixed; inset: 0; z-index: 0; }
+:root[data-sky="blue"] .world::before { background: linear-gradient(#0b1a4a, #2c4c94 60%, #4466a8); }
+:root[data-sky="night"] .world::before { background: linear-gradient(#02050d, #0b1426 60%, #111c36); }
 
 /* The first screen: the name and saying high on the golden sky, the city along the bottom (the camera does that). */
 .hero-full {
@@ -573,3 +578,22 @@ dialog.own > .act.main { justify-self: start; }
 /* Openings you nearly know: the first four, the rest a click away. */
 .extra-list:not(.open) li:nth-child(n+5) { display: none; }
 .extras .more { justify-self: center; }
+
+/* After dark (World3D sets data-sky): the words that sit on the 3D world turn to paper on a night-blue wash. The
+   product below stays on paper, so the dark world and the light page meet where the world fades out. */
+:root[data-sky="blue"], :root[data-sky="night"] { --night: 8 16 40; }
+:root[data-sky="blue"] :is(.hero-full, .site-head, .site-head a, .wordmark, .beat-note),
+:root[data-sky="night"] :is(.hero-full, .site-head, .site-head a, .wordmark, .beat-note) { color: var(--paper); }
+:root[data-sky] .hero-full .for-who { text-shadow: 0 0 3px rgb(var(--night, 241 222 192) / 0.9), 0 0 18px rgb(var(--night, 241 222 192) / 0.8); }
+:root[data-sky="blue"] .beat-note::before, :root[data-sky="night"] .beat-note::before,
+:root[data-sky="blue"] .beat-note.both::before, :root[data-sky="night"] .beat-note.both::before {
+  background: linear-gradient(90deg, rgb(var(--night) / 0.9) 0%, rgb(var(--night) / 0.7) 32%, rgb(var(--night) / 0) 58%);
+}
+:root[data-sky="blue"] .beat-note.centre::before, :root[data-sky="night"] .beat-note.centre::before {
+  background: radial-gradient(ellipse 42% 60% at 50% 50%, rgb(var(--night) / 0.9) 0%, rgb(var(--night) / 0.72) 55%, rgb(var(--night) / 0) 100%);
+}
+/* Pompeian red is too dark on night blue: the count takes the lamps' amber instead. */
+:root[data-sky="blue"] .beat-note .big-count, :root[data-sky="night"] .beat-note .big-count { color: #F2A65A; }
+@media (max-width: 700px) {
+  :root[data-sky="blue"] .beat-note::before, :root[data-sky="night"] .beat-note::before { background: rgb(var(--night) / 0.8); }
+}
