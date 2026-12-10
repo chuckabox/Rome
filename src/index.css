@@ -590,7 +590,7 @@ dialog.own > .act.main { justify-self: start; }
    product below is set on the night the world fades into. ?sky=day brings back the paper page (below). */
 :root[data-sky="blue"], :root[data-sky="night"] { --night: 8 16 40; }
 :root[data-sky="blue"] :is(.hero-full, .site-head, .site-head a, .wordmark, .beat-note),
-:root[data-sky="night"] :is(.hero-full, .site-head, .site-head a, .wordmark, .beat-note) { color: var(--paper); }
+:root[data-sky="night"] :is(.hero-full, .site-head, .site-head a, .wordmark, .beat-note) { color: var(--ink); }
 :root[data-sky] :is(.hero-full .saying, .site-head nav a) { text-shadow: 0 0 3px rgb(var(--night, 241 222 192) / 0.8), 0 0 22px rgb(var(--night, 241 222 192) / 0.7); }
 :root[data-sky] .hero-full .for-who { text-shadow: 0 0 3px rgb(var(--night, 241 222 192) / 0.9), 0 0 18px rgb(var(--night, 241 222 192) / 0.8); }
 :root[data-sky="blue"] .beat-note::before, :root[data-sky="night"] .beat-note::before,
