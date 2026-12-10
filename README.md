@@ -12,7 +12,7 @@ Try it at [rome-ix1r.onrender.com](https://rome-ix1r.onrender.com). There's no s
 ## Use case
 
 Chess players learn an opening as moves in one order. Say you play the Queen's Gambit as 1.d4 d5 2.c4 c6. On
-Lichess, <!--claim:topGames-->874<!--/claim--> club games reached that exact board with 2...d5 after 1.d4 c6
+Lichess, <!--claim:topGames-->874<!--/claim--> club games played 2...d5 from the board after 1.d4 c6
 2.c4: Black swapped their first two moves and the board came out the same. If you only studied your order, you can end up in
 your own opening and not notice.
 
@@ -36,8 +36,8 @@ order real players used to get into them, most played first, so you can learn th
 2. Under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
    <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
-   "+ Your own openings" can read them from your games: type your Lichess or chess.com username and Rome reads your
-   last 60 rated games (through each site's public API, no key), lists the openings you played as White and as
+   The line under the picks reads them from your games instead: type your Lichess or chess.com username and Rome reads
+   your last 60 rated games (through each site's public API, no key), lists the openings you played as White and as
    Black, and "Use these as White" (or Black) makes them your openings. You can also tick named lines by search.
 3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
    round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the size
@@ -74,7 +74,7 @@ Connectors, Add custom connector). To run it on your own machine instead, add th
 `run_cypher`, for your own read-only queries on `openings.rl`:
 
 ```json
-{ "mcpServers": { "rome": { "command": "node", "args": ["C:/path/to/Rome/server/mcp-stdio.js"] } } }
+{ "mcpServers": { "rome": { "command": "node", "args": ["/path/to/Rome/server/mcp-stdio.js"] } } }
 ```
 
 Asked "what other move orders reach the London System?", an agent calls `move_orders_into` with
@@ -115,8 +115,8 @@ What the graph holds:
 - `(:Opening)-[:PASSES {ply}]->(:Position)`: each of the <!--claim:openings-->3,865<!--/claim--> named Lichess
   openings and the boards its line passes through.
 
-Each board's key and each opening's id has a unique constraint, so the build can't make the same board twice. I'd
-least want to lose that rule: a transposition only shows up when both move orders reach the same node. The opening
+Each board's key and each opening's id has a unique constraint, so the build can't make the same board twice.
+Without that rule a transposition wouldn't show up, because both move orders have to reach the same node. The opening
 search on the page goes through a full-text index of the names and opening codes (`opening_names`), so typing
 "najdorf" or "d06" finds the line without reading every opening.
 
@@ -148,8 +148,8 @@ your opponent can take you there or you can choose it.
 of your boards. Every move order and count in the Try it section comes from these two queries, and the opening
 search from the full-text index.
 
-Rome asks the graph one question: where do other players' move orders merge into the openings you play? Only the
-merges answer it, so it only works as a graph.
+The question Rome asks is where other players' move orders merge into the openings you play. In a table of move
+lists that means a lot of string matching. In the graph, each merge is a node with more than one move coming in.
 
 ```mermaid
 flowchart LR
@@ -230,4 +230,4 @@ Built by chuckabox for the [Relate by Neo4j hackathon](https://relate.devpost.co
 fonts and chess pieces are listed with their licences in `CREDITS.md`. Code under the MIT licence (`LICENSE`).
 
 Written with help from Claude Code (Anthropic), and the coin icon was made with Google Gemini. The app itself uses
-no AI: every answer is a Cypher query on the committed store.
+no AI: every move order and count on the page comes from a Cypher query on the committed store.
