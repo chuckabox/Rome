@@ -539,6 +539,9 @@ figure.aside { width: clamp(240px, 19vw, 480px); }
 .stepper .step { width: max(40px, 3.2cqw); height: max(40px, 3.2cqw); }
 .stepper .step:disabled { opacity: 0.4; box-shadow: none; cursor: default; }
 .step-now { margin: 0; font: 400 max(17px, 1.55cqw)/1.3 var(--sans); }
+/* Its font has a floor, so on narrow drawings it would run into the caption on the right: the label starts at about
+   11cqw (LABEL_X in Roads.tsx) and the caption at 62cqw, so wrap before it gets there. */
+.roads:not(.tall) .road-label.theirs .step-now { max-width: 48cqw; }
 .step-now b { font: 700 1.1em var(--display); color: var(--route); }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); margin-top: var(--s4); }
 

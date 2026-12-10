@@ -1,5 +1,5 @@
 // One side road drawn as real roads (references: the Ayla interactive map for the roads, Red Blob Games for poking a
-// graph; DESIGN.md). Your line and their road leave the start together, split, and both run into a ring road round
+// graph). Your line and their road leave the start together, split, and both run into a ring road round
 // the shared board. Every junction is a move tag: click one and the board shows the position after it.
 import { Chess } from "chess.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";

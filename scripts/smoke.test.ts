@@ -51,6 +51,31 @@ for (const [match, q] of [["Queen's Gambit", ""], ...PRESETS]) {
   });
 }
 
+// The numbers the README and the page quote, asked of the store itself, so a rebuild that changes them fails here.
+test("the README's numbers match the store", async () => {
+  assert.equal((await ask("/api/health")).body.openings, 3865);
+  const { body } = await ask("/api/doors", { mine: sample.mine });
+  assert.equal(body.relate.boards, 14604);
+  assert.equal(body.relate.moves, 16197);
+  assert.equal(sample.mine.length, 275, "Queen's Gambit named lines");
+  assert.equal(body.sideRoads.length, 41, "other move orders into the Queen's Gambit");
+  const top = body.sideRoads.reduce((a: { theirs: { games: number } }, b: { theirs: { games: number } }) => (b.theirs.games > a.theirs.games ? b : a));
+  assert.equal(top.theirs.games, 874);
+  assert.deepEqual(top.theirs.moves, ["d4", "c6", "c4", "d5"]);
+});
+
+test("the whole graph and one board", async () => {
+  const graph = (await ask("/api/graph")).body;
+  assert.equal(graph.depth.length, 14604, "a ring depth for every board");
+  assert.equal(graph.edges.length, 2 * 16197, "two numbers per move");
+  const start = graph.depth.indexOf(0);
+  const { status, body } = await ask(`/api/board?n=${start}`);
+  assert.equal(status, 200);
+  assert.equal(body.ins.length, 0, "nothing moves into the starting board");
+  assert.ok(body.outs.some((m: { san: string }) => m.san === "d4"));
+  assert.equal((await ask("/api/board?n=-1")).status, 400);
+});
+
 test("bad requests get a 400 or 404, not a crash", async () => {
   assert.equal((await ask("/api/doors", { mine: "nope" })).status, 400);
   assert.equal((await ask("/api/nowhere")).status, 404);

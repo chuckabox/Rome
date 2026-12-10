@@ -1,4 +1,4 @@
-// The page's moving world (DESIGN.md "Motion"): Roman roads at golden hour coming in from every edge to the Colosseum
+// The page's moving world: Roman roads at blue hour coming in from every edge to the Colosseum
 // (CreativeTrio, Poly Pizza, CC0), with real chess pieces (Poly Haven's Chess Set by Riley Queen, CC0) walking along
 // them. Scrolling through the dive brings the camera down to one side road (your line in travertine, their road in
 // Pompeian red) and travels up it with a piece on each road, ending on the board in the arena. It's the story only:

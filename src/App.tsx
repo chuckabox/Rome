@@ -39,7 +39,7 @@ function downloadPgn(roads: SideRoad[], fam: string, side: Side) {
   const text = roads.slice(0, PGN_MAX).map((r, i) => [
     `[Event "${i + 1}. Another move order into your ${fam}"]`, `[Site "https://rome-ix1r.onrender.com"]`,
     `[White "?"]`, `[Black "?"]`, `[Result "*"]`, "",
-    `${sans(r.theirs.moves)} {${r.theirs.games} club games on Lichess played this order. It ends on the same board as your line ${sans(r.yours.moves)}. ${r.theirs.by === side ? "You make the last move, so you can choose it." : "Your opponent makes the last move, so they can take you here."}} *`,
+    `${sans(r.theirs.moves)} {${r.theirs.games} club games on Lichess played its last move into your opening. It ends on the same board as your line ${sans(r.yours.moves)}. ${r.theirs.by === side ? "You make the last move, so you can choose it." : "Your opponent makes the last move, so they can take you here."}} *`,
   ].join("\n")).join("\n\n") + "\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "application/x-chess-pgn" }));
@@ -335,7 +335,7 @@ export function App() {
                       <button className="step" aria-label="Next move order" disabled={sel === n - 1} onClick={() => setSel(sel + 1)}><Chevron /></button>
                     </div>
                   )}
-                  <p className="step-now" aria-live="polite"><b>{road!.theirs.games.toLocaleString("en-AU")} games</b> played this order.{" "}
+                  <p className="step-now" aria-live="polite"><b>{road!.theirs.games.toLocaleString("en-AU")} games</b> played its last move.{" "}
                     {road!.theirs.by === answered.side ? "You can choose it." : "They can steer you here."}</p>
                 </>} />
               {/* The whole list and the download, a window each. */}

@@ -189,5 +189,5 @@ trixie.
 Built by chuckabox for the [Relate by Neo4j hackathon](https://relate.devpost.com/). Data, 3D models, textures,
 fonts and chess pieces are listed with their licences in `CREDITS.md`. Code under the MIT licence (`LICENSE`).
 
-Written with help from Claude Code (Anthropic). The app itself uses no AI: every answer is a Cypher query on the
-committed store.
+Written with help from Claude Code (Anthropic), and the coin icon was made with Google Gemini. The app itself uses
+no AI: every answer is a Cypher query on the committed store.
