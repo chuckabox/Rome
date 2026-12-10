@@ -167,19 +167,40 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // The sky: warm gold at the horizon, paler above (the name and saying sit there), and a glow towards the sun.
       // Big enough to hold the land, follows the camera, takes no fog; it includes the tone mapping and colour space
       // chunks so it matches the rest of the scene with or without the composer.
+      const MOON = new THREE.Vector3(-0.36, 0.125, -0.925).normalize(), UP = new THREE.Vector3(0, 1, 0);
       const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, fog: false,
         uniforms: { top: { value: new THREE.Color(SKY[LOOK].top) }, horizon: { value: new THREE.Color(HAZE) },
           glow: { value: new THREE.Color(SKY[LOOK].glow) }, glowAmt: { value: SKY[LOOK].glowAmt },
           // After dark the glow sits low in the west, where the sun went down, not round the moon.
-          sunDir: { value: (DARK ? new THREE.Vector3(-1, 0.05, 0.4) : sun.position.clone()).normalize() } },
+          sunDir: { value: (DARK ? new THREE.Vector3(-1, 0.05, 0.4) : sun.position.clone()).normalize() },
+          // The moon after dark: low in the open sky left of the name, where the first screen looks (-z, up a little).
+          moonDir: { value: MOON.clone() }, moonOn: { value: DARK ? 1 : 0 } },
         vertexShader: "varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: `uniform vec3 top, horizon, glow, sunDir; uniform float glowAmt; varying vec3 vDir;
+        fragmentShader: `uniform vec3 top, horizon, glow, sunDir, moonDir; uniform float glowAmt, moonOn; varying vec3 vDir;
           void main() {
-            float h = clamp(vDir.y, 0.0, 1.0);
+            vec3 d = normalize(vDir);
+            float h = clamp(d.y, 0.0, 1.0);
             vec3 c = mix(horizon, top, pow(h, 0.45));
-            float g = pow(max(dot(normalize(vDir), sunDir), 0.0), 3.0);
-            gl_FragColor = vec4(mix(c, glow, g * glowAmt * (1.0 - h * 0.7)), 1.0);
+            float g = pow(max(dot(d, sunDir), 0.0), 3.0);
+            c = mix(c, glow, g * glowAmt * (1.0 - h * 0.7));
+            if (moonOn > 0.5) {
+              // A full moon about 3 degrees across: a soft limb, darker seas (maria), a wide cool halo in the haze.
+              float R = 0.025, ang = acos(clamp(dot(d, moonDir), -1.0, 1.0));
+              vec3 T = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0))), B = cross(T, moonDir);
+              vec2 p = vec2(dot(d, T), dot(d, B)) / R;
+              float r = length(p), disc = 1.0 - smoothstep(0.96, 1.0, r);
+              float sea = 0.0;
+              sea += exp(-dot(p - vec2(-0.25, 0.3), p - vec2(-0.25, 0.3)) * 9.0);
+              sea += 0.8 * exp(-dot(p - vec2(0.2, 0.38), p - vec2(0.2, 0.38)) * 14.0);
+              sea += 0.7 * exp(-dot(p - vec2(0.05, -0.05), p - vec2(0.05, -0.05)) * 12.0);
+              sea += 0.6 * exp(-dot(p - vec2(-0.45, -0.25), p - vec2(-0.45, -0.25)) * 16.0);
+              sea += 0.5 * exp(-dot(p - vec2(0.4, -0.35), p - vec2(0.4, -0.35)) * 20.0);
+              vec3 face = vec3(1.0, 0.96, 0.88) * (1.3 - 0.38 * clamp(sea, 0.0, 1.0)) * (1.0 - 0.2 * r * r);
+              float halo = exp(-ang / 0.08) * 0.22 + exp(-ang / 0.014) * 0.45;
+              c = mix(c + vec3(0.62, 0.7, 0.9) * halo, face, disc);
+            }
+            gl_FragColor = vec4(c, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
@@ -744,6 +765,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         cam.lookAt(look);
         cam.updateProjectionMatrix();
         sky.position.copy(cam.position);
+        // The moon keeps its place in the first screen as the camera drifts round (left of the name, clear of the words).
+        if (DARK) sky.material.uniforms.moonDir.value.copy(MOON).applyAxisAngle(UP, drift);
         // Thick haze at the top, so the far side melts behind the words and the near city stays crisp; it thins as the
         // camera dives.
         fog.near = 12 + 2 * a, fog.far = 38 + 8 * a;
