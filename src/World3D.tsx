@@ -131,6 +131,25 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       renderer.toneMappingExposure = DARK ? 1.15 : 1.05;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
+      // The shadow map is drawn when the frame loop asks (every other frame, every fourth on the light version), not on
+      // every render call: with the contact shading's extra pass it used to be drawn twice a frame.
+      renderer.shadowMap.autoUpdate = false;
+      // Instances split into pieces of the city (eight slices round the Colosseum, near and far), so the ones behind
+      // the camera are skipped: one instanced mesh is drawn whole or not at all.
+      const split = (im: T.InstancedMesh) => {
+        const m = new THREE.Matrix4(), c = new THREE.Color(), p = new THREE.Vector3(), parts = new Map<number, number[]>();
+        for (let i = 0; i < im.count; i++) {
+          im.getMatrixAt(i, m), p.setFromMatrixPosition(m);
+          const key = Math.floor(((Math.atan2(p.z, p.x) / (2 * Math.PI) + 1) % 1) * 8) + (Math.hypot(p.x, p.z) > 9 ? 8 : 0);
+          (parts.get(key) ?? parts.set(key, []).get(key)!).push(i);
+        }
+        return [...parts.values()].map((ids) => {
+          const o = new THREE.InstancedMesh(im.geometry, im.material, ids.length);
+          ids.forEach((i, j) => { im.getMatrixAt(i, m), o.setMatrixAt(j, m); if (im.instanceColor) im.getColorAt(i, c), o.setColorAt(j, c); });
+          o.castShadow = im.castShadow, o.receiveShadow = im.receiveShadow;
+          return o;
+        });
+      };
       const scene = new THREE.Scene();
       // Low mist: three's fog knows only distance, so teach it height too. Far off, the lowest ground lies in a haze
       // and the hills and treetops rise out of it, the way mist settles in the Campagna's hollows at dusk.
@@ -164,9 +183,11 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.02;
       scene.add(sun);
-      const back = new THREE.DirectionalLight(0xc4d4ff, DARK ? 0 : 0.7);
-      back.position.set(9, 6, -8);
-      scene.add(back);
+      if (!DARK) { // after dark it had no light to give, and an unlit light still costs every pixel its sum
+        const back = new THREE.DirectionalLight(0xc4d4ff, 0.7);
+        back.position.set(9, 6, -8);
+        scene.add(back);
+      }
       // The sky: warm gold at the horizon, paler above (the name and saying sit there), and a glow towards the sun.
       // Big enough to hold the land, follows the camera, takes no fog; it includes the tone mapping and colour space
       // chunks so it matches the rest of the scene with or without the composer.
@@ -445,7 +466,14 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         });
       };
       stone(col, 1.1);
+      // The Colosseum's own copy of the stone: on the light version, where the floodlights are off, it glows warm
+      // instead, so the city still has its lit arena.
+      const colMat = stoneMat.clone();
+      col.traverse((o) => { if ((o as T.Mesh).isMesh) (o as T.Mesh).material = colMat; });
+      colMat.emissive.setHex(0xff9440);
       scene.add(col);
+      let redraw = () => {}; // the frame loop's: draw again after the scenery lands, even on Still
+      const floods: T.SpotLight[] = []; // off on the light version: ten lights summed on every pixel is its biggest cost
       if (DARK) {
         // Floodlights at the foot of the wall, aimed up the facade, warm like the real ones (sodium amber).
         const H = cb2.max.y - cb2.min.y;
@@ -454,6 +482,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           fl.position.set(Math.cos(a) * (COL_R + 1.1), 0.08, Math.sin(a) * (COL_R + 1.1));
           fl.target.position.set(Math.cos(a) * COL_R * 0.85, H * 0.75, Math.sin(a) * COL_R * 0.85);
           scene.add(fl, fl.target);
+          floods.push(fl);
         }
         // The arcades burn from inside: a glowing drum just inside the outer wall, seen through the arches. It is
         // painted as the inside of a real arcade (three lit storeys, dark floors between them, a pier every few metres),
@@ -525,14 +554,17 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           trees.setColorAt(i, shade.setRGB(0.78 + rnd() * 0.3, 0.84 + rnd() * 0.24, 0.72 + rnd() * 0.28));
         });
         trees.castShadow = trees.receiveShadow = true;
-        scene.add(trees);
+        scene.add(...split(trees));
       }
 
       // Set dressing (Poly Pizza, CREDITS.md): stone pines and shrubs between the roads, rocks in the grass, two
       // ruined temples beside the dive and stone arches over three spokes, so the walkers pass through them. Each is
       // sized by its own bounding box; the side road's two lanes and the dive stay clear.
-      (props ??= loadProps()).then((p) => {
+      (props ??= loadProps()).then(async (p) => {
         if (!live) return;
+        // Built off stage, its shaders compiled in the background, then added in one go: compiling on the first frame
+        // that shows them froze the page for a moment.
+        const stage = new THREE.Group();
         let seed = 11;
         const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
         const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
@@ -566,7 +598,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
             im.setColorAt(i, shade.setRGB(k + rnd() * hue, k + rnd() * hue, k + rnd() * hue * 0.8));
           });
           im.castShadow = im.receiveShadow = true;
-          scene.add(im);
+          stage.add(...split(im));
         };
         const spokePts = spokes.map((c) => c.getPoints(40));
         // Off the ring, the side road and its trunk (wider for the big trees, so the dive looks down a clear avenue),
@@ -608,8 +640,17 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           const sidePts = [paths.yours, paths.theirs].flatMap((c) => c.getPoints(80));
           // It also rings the Colosseum's foot, between the walls and the ring road.
           const ringed = (r: number) => r > COL_R + 0.12 && (r < RING - 0.42 || r > RING + 0.9);
-          const open = (x: number, z: number) => ringed(Math.hypot(x, z)) && !(Math.abs(x) < 0.45 && z > Z0 - 0.3)
-            && sidePts.every((s) => Math.hypot(s.x - x, s.z - z) > 0.45) && spokePts.every((ps) => ps.every((s) => Math.hypot(s.x - x, s.z - z) > 0.42));
+          // The road points in a grid of half-unit cells, so each tuft checks only the few points near it: checking every
+          // point for 38,000 tufts held the page for a third of a second.
+          const cell = new Map<string, [number, number, number][]>(), key = (x: number, z: number) => `${Math.floor(x * 2)},${Math.floor(z * 2)}`;
+          const put = (x: number, z: number, d: number) => (cell.get(key(x, z)) ?? cell.set(key(x, z), []).get(key(x, z))!).push([x, z, d]);
+          sidePts.forEach((s) => put(s.x, s.z, 0.45)), spokePts.forEach((ps) => ps.forEach((s) => put(s.x, s.z, 0.42)));
+          const near = (x: number, z: number) => {
+            const cx = Math.floor(x * 2), cz = Math.floor(z * 2);
+            for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [px, pz, d] of cell.get(`${cx + i},${cz + j}`) ?? []) if (Math.hypot(px - x, pz - z) <= d) return true;
+            return false;
+          };
+          const open = (x: number, z: number) => ringed(Math.hypot(x, z)) && !(Math.abs(x) < 0.45 && z > Z0 - 0.3) && !near(x, z);
           const spots: number[][] = [], want = phone ? 14000 : 38000;
           for (let tries = 0; spots.length < want && tries < want * 4; tries++) {
             const a = rnd() * Math.PI * 2, r = COL_R + Math.sqrt(rnd()) * 16.4, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -620,21 +661,22 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           }
           const grass = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), spots.length);
           const dry = new THREE.Color(0xa89a58), green = new THREE.Color(0x6a7a34), c = new THREE.Color();
+          const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
           spots.forEach(([x, z], i) => {
             const sc = 1 + rnd() * 1.2;
-            q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.25));
-            m4.compose(new THREE.Vector3(x, height(x, z) - 0.006, z), q, new THREE.Vector3(sc, sc * (0.8 + rnd() * 0.6), sc));
+            q.setFromEuler(e.set((rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.25));
+            m4.compose(v1.set(x, height(x, z) - 0.006, z), q, v2.set(sc, sc * (0.8 + rnd() * 0.6), sc));
             grass.setMatrixAt(i, m4);
             grass.setColorAt(i, c.copy(green).lerp(dry, rnd() * 0.8));
           });
           grass.receiveShadow = true;
-          scene.add(grass);
+          stage.add(...split(grass));
         }
         instanced(p.rocks, scatter(30, 4, 0.55, 0.17, 0.7, 24, 1.2), 1, 0.2);
         const put = (obj: T.Object3D, x: number, z: number, rot: number, tile: number) => {
           obj.position.set(x, height(x, z), z);
           obj.rotation.y = rot;
-          scene.add(obj);
+          stage.add(obj);
           stone(obj, tile);
         };
         put(fit(p.temple.clone(), 1.9, "xz"), -3.8, 8.5, 0.4, 0.5);
@@ -643,6 +685,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           const c = spokes[i], at = c.getPointAt(0.5), t = c.getTangentAt(0.5);
           put(fit(p.arch.clone(), 1.25, "xz"), at.x, at.z, Math.atan2(t.x, t.z) + Math.PI / 2, 0.45);
         }
+        await renderer.compileAsync(stage, new THREE.PerspectiveCamera(), scene).catch(() => {});
+        if (live) scene.add(stage), (renderer.shadowMap.needsUpdate = true), redraw();
       }).catch((err) => console.warn("Rome: the scenery models didn't load", err));
 
       // The board in the arena, and its pieces from the FEN.
@@ -701,9 +745,12 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const at: Record<Lane, number[]> = { yours: stops("yours"), theirs: stops("theirs") };
       const u: Record<Lane, number> = { yours: 0, theirs: 0 };
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // The Graphics setting's Still: the first screen's view, drawn for a moment and then left alone (no walking,
+      // no drift, no dive). calm covers both it and reduced motion.
+      let still = quality.still, calm = reduce || still;
       // hop: how much the piece bobs as it goes, 0 (still) to 1 (a full walking hop)
       const place = (g: T.Group, c: T.Curve<T.Vector3>, uu: number, now: number, hop: number) => {
-        const p = c.getPointAt(uu), t = c.getTangentAt(uu), k = reduce ? 0 : hop;
+        const p = c.getPointAt(uu), t = c.getTangentAt(uu), k = calm ? 0 : hop;
         const beat = k * Math.abs(Math.sin(now / 160 + uu * 40));
         g.position.set(p.x, height(p.x, p.z) + LIFT + 0.02 + beat * 0.07, p.z);
         g.rotation.set(0, Math.atan2(t.x, t.z), k * Math.sin(now / 160 + uu * 40) * 0.08);
@@ -742,17 +789,25 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // if frames run slow (median over 24 ms across two seconds), drop to the phone path: no contact shading or bloom,
       // one pixel per CSS pixel; still slow after that (over 40 ms), fewer pixels again. Low goes straight there.
       const after = document.querySelector<HTMLElement>(".after");
-      let lite = quality.low, pr = 0;
+      let lite = quality.low, pr = 0, shots = 0, n = 0, span = 0; // shots: frames drawn since Still was picked
       const times: number[] = [];
-      const offQ = quality.on(() => { lite = quality.low; times.length = 0; size = ""; });
+      redraw = () => void (shots = 0);
+      const light = () => (floods.forEach((f) => (f.visible = !lite)), (colMat.emissiveIntensity = lite && DARK ? 0.11 : 0));
+      light();
+      const offQ = quality.on(() => { lite = quality.low; still = quality.still; calm = reduce || still; shots = 0; times.length = 0; span = 0; size = ""; light(); });
       const frame = (now: number) => {
         const w = innerWidth, h = innerHeight;
         const r = after?.getBoundingClientRect();
         if (r && r.top + 0.22 * h <= 0 && r.bottom >= h) { last = 0; return; }
+        // Still: a second of frames (so late fonts and textures land), then nothing until the window changes size.
+        if (still && shots > 60 && size === `${w}x${h}`) return;
+        shots++;
         if (quality.pick === "auto" && pr !== 0.75 && last && !document.hidden) {
-          times.push(now - last);
-          if (times.length >= 120) {
-            const mid = [...times].sort((x, y) => x - y)[60];
+          times.push(now - last), (span += now - last);
+          // two seconds or 120 frames, whichever comes first: at 10 frames a second, 120 frames was twelve seconds of lag
+          if (times.length >= 120 || (times.length >= 8 && span >= 2000)) {
+            span = 0;
+            const mid = [...times].sort((x, y) => x - y)[times.length >> 1];
             times.length = 0;
             if (mid > 40 && lite) pr = 0.75, size = "";
             else if (mid > 24) quality.lower();
@@ -770,13 +825,13 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         const narrow = w < 700;
         // Scroll progress through the hero and the dive together.
         const end = dive ? dive.offsetTop + dive.offsetHeight - h : h;
-        const target = reduce ? 1 : clamp(scrollY / Math.max(1, end));
+        const target = reduce ? 1 : still ? 0 : clamp(scrollY / Math.max(1, end));
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
         stir += (Math.min(1, Math.abs(scrollY - lastY) / 12) - stir) * (1 - Math.exp(-dt / 0.12)), lastY = scrollY;
         last = now;
-        ps = ps < 0 || reduce ? target : ps + (target - ps) * (1 - Math.exp(-dt / 0.35));
+        ps = ps < 0 || calm ? target : ps + (target - ps) * (1 - Math.exp(-dt / 0.35));
         const p = ps;
-        const drift = reduce ? 0.6 : now / 60000;
+        const drift = reduce ? 0.6 : still ? 0 : now / 60000;
         // Two beats: the top of the page leaves the drifting view for the start of the side road (a), then the camera
         // travels up the road with the two pieces as they walk in (b), ending close on the arena and its board.
         // The beats overlap (the walk starts before the descent ends) so the camera never stops between them.
@@ -788,7 +843,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         if (hero) hero.style.opacity = String(clamp(1 - p * 4));
 
         for (const wk of walkers) {
-          const uu = reduce ? wk.phase : (wk.phase + (now / 1000) * wk.speed) % 1;
+          const uu = calm ? wk.phase : (wk.phase + (now / 1000) * wk.speed) % 1;
           place(wk.g, wk.c, uu, now, 1);
           wk.g.scale.setScalar(WALKER * clamp((1 - uu) * 12)); // they shrink into the ring as they arrive
         }
@@ -816,7 +871,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         from.set(Math.sin(home) * 10.5, narrow ? 3.4 : 3.3, Math.cos(home) * 10.5);
         cam.position.lerpVectors(from, to, a);
         // A slow sway that never stops, so the world always feels alive, even mid-dive.
-        if (!reduce) cam.position.x += Math.sin(now / 6000) * 0.22, cam.position.y += Math.sin(now / 4700) * 0.08;
+        if (!calm) cam.position.x += Math.sin(now / 6000) * 0.22, cam.position.y += Math.sin(now / 4700) * 0.08;
         // Tilted down just enough that the Colosseum's arches stand under the words: where the words end (heroEnd, a
         // fraction of the screen) sets the tilt, so on a short screen the arena sits lower, never behind the text.
         // (read while the first screen shows: the fonts can land after the first frame)
@@ -834,9 +889,26 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // camera dives.
         fog.near = 12 + 2 * a, fog.far = 38 + 8 * a;
 
+        if (n++ % (lite ? 4 : 2) === 0 || shots < 3) renderer.shadowMap.needsUpdate = true;
         if (narrow || lite) renderer.render(scene, cam);
         else composer.render();
       };
+      // Every shader compiled before the first frame (in the background where the browser can), so the page doesn't
+      // freeze for a second or two as the world first draws.
+      lite = quality.low, light();
+      await renderer.compileAsync(scene, cam).catch(() => {});
+      // Textures sent to the GPU one per frame before the world shows: all at once on the first frame was a 0.3 s freeze.
+      const texs = new Set<T.Texture>();
+      scene.traverse((o) => {
+        const mm = (o as T.Mesh).material;
+        if (mm) for (const m of Array.isArray(mm) ? mm : [mm]) for (const v of Object.values(m)) if ((v as T.Texture)?.isTexture) texs.add(v as T.Texture);
+      });
+      for (const t of texs) {
+        if (!live) return;
+        if (t.image) renderer.initTexture(t);
+        await new Promise(requestAnimationFrame);
+      }
+      if (!live) return;
       renderer.setAnimationLoop(frame);
       setReady(true);
       stop = () => (offQ(), renderer.setAnimationLoop(null), ao.dispose(), composer.dispose(), renderer.dispose());

@@ -87,7 +87,14 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
   const [picked, setPicked] = useState<BoardResponse | null>(null);
   const [size, setSize] = useState({ W: 0, H: 0, side: 0 });
   const ref = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), card = useRef<HTMLElement>(null);
-  useEffect(() => { api.graph().then(setGraph, () => {}); }, []);
+  // The whole graph is the page's biggest answer (about 450 KB): asked for only as the section comes near.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) io.disconnect(), api.graph().then(setGraph, () => {}); }, { rootMargin: "1500px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const L = useMemo(() => (graph ? layout(graph) : null), [graph]);
   const names = useMemo(() => {
     const m = new Map<number, string>();

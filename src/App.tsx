@@ -63,15 +63,15 @@ const Cross = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
 );
 
-// The Graphics setting in the header: auto steps down by itself on a slow machine; one click moves to high, then low.
+// The Graphics setting in the header: auto steps down by itself on a slow machine; clicks move to high, low, then still.
 function Graphics() {
   const [, redraw] = useState(0);
   useEffect(() => quality.on(() => redraw((n) => n + 1)), []);
-  const next: Record<Quality, Quality> = { auto: "high", high: "low", low: "auto" };
-  const now = quality.pick === "auto" ? (quality.lowered ? "Auto, lowered" : "Auto") : quality.pick === "high" ? "High" : "Low";
+  const next: Record<Quality, Quality> = { auto: "high", high: "low", low: "still", still: "auto" };
+  const now = quality.pick === "auto" ? (quality.lowered ? "Auto, lowered" : "Auto") : { high: "High", low: "Low", still: "Still" }[quality.pick];
   return (
     <button className="graphics" onClick={() => quality.set(next[quality.pick])}
-      title="Auto lowers the 3D and the graph by itself if your computer struggles. Click to choose high or low.">
+      title="Auto lowers the 3D and the graph by itself if your computer struggles. Click to choose high, low, or still (the 3D stops moving).">
       Graphics: {now}
     </button>
   );
