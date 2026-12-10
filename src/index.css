@@ -681,3 +681,8 @@ dialog.own > .act.main { justify-self: start; }
   .galaxy canvas { height: 100vw; }
   .galaxy-card { position: relative; width: 100%; margin-top: var(--s3); }
 }
+
+/* Archie, Relate's mascot, under the words of How Relate found them. */
+.archie { margin: var(--s3) 0 0; display: flex; align-items: center; gap: var(--s4); }
+.archie img { width: clamp(140px, calc(6rem + 5vw), 240px); height: auto; }
+.archie figcaption { font: 400 clamp(19px, calc(1rem + 0.4vw), 26px)/1.3 var(--sans); color: var(--ink); }

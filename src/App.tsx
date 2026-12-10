@@ -405,6 +405,11 @@ export function App() {
                   stores every board as a node, and every move as a link between two boards with the number
                   of games that played it. Another move order counts when 20 or more games played a move from a board outside your
                   opening onto a board inside it. This is the Cypher query that finds them.</p>
+                {/* Relate's own mascot, from relatedb.ai, unmodified (CREDITS.md): the same hello as the film. */}
+                <figure className="archie">
+                  <img src="/relate/archie-laptop.webp" width="200" height="200" alt="Archie, Relate's mascot, typing on a laptop" />
+                  <figcaption>Say hi to Archie, Relate's mascot.</figcaption>
+                </figure>
               </div>
               <div className={fullQuery ? "query open" : "query"}>
                 <pre className="cypher" id="side-roads-query"><Cypher text={doors.cypher.sideRoads} /></pre>
