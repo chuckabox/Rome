@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type DoorsResponse, type SideRoad } from "./api.ts";
 import { Extras } from "./Extras.tsx";
+import { Galaxy } from "./Galaxy.tsx";
 import { World3D } from "./World3D.tsx";
 import { Cypher } from "./Cypher.tsx";
 import { Picker, type Side } from "./Picker.tsx";
@@ -349,6 +350,10 @@ export function App() {
                   them all, you'll recognise your {yourFam} whichever order it comes in.</p></li>
               </ol>
             </dialog>
+          )}
+
+          {doors.sideRoads.length > 0 && doors.lit && (
+            <Galaxy lit={doors.lit} boards={doors.relate.boards} moves={doors.relate.moves} roads={roads ?? doors.sideRoads.length} fam={yourFam} />
           )}
 
           {doors.sideRoads.length > 0 && (

@@ -621,3 +621,16 @@ dialog.own > .act.main { justify-self: start; }
   .roads.tall .tag text { font-size: 20px; }
   .foot-map.narrow .f-note { font-size: 17px; }
 }
+
+/* The whole graph: its own section, the drawing as big as the screen allows, turning very slowly. */
+.galaxy { display: grid; gap: var(--s5); justify-items: center; padding-top: var(--s6); border-top: 1.5px solid var(--casing); }
+.galaxy-words { justify-self: stretch; display: grid; gap: var(--s3); }
+.galaxy h2 { font-size: clamp(36px, calc(2.4rem + 1.5vw), 80px); }
+.galaxy-words p { font: 400 clamp(19px, calc(1.04rem + 0.65vw), 30px)/1.5 var(--sans); max-width: 62ch; }
+.galaxy-draw { position: relative; width: min(100%, 92vh, 1500px); aspect-ratio: 1; }
+.galaxy canvas { width: 100%; height: 100%; display: block; }
+.galaxy-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faded); }
+@media (prefers-reduced-motion: no-preference) {
+  .galaxy canvas { animation: galaxy-turn 420s linear infinite; }
+  @keyframes galaxy-turn { to { transform: rotate(360deg); } }
+}

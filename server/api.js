@@ -19,6 +19,23 @@ const STORE = {
   boards: rows("MATCH (p:Position) RETURN count(p) AS n")[0].n,
   moves: rows("MATCH ()-[m:MOVE]->() RETURN count(m) AS n")[0].n,
 };
+// The whole graph, for the page's map of it: every board and every move, as numbers (a board's place in the list)
+// so it travels small. depth is each board's distance in moves from the starting board, found by walking the moves.
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq";
+const GRAPH = (() => {
+  const keys = rows("MATCH (p:Position) RETURN p.key AS k ORDER BY k").map((r) => r.k);
+  const at = new Map(keys.map((k, i) => [k, i]));
+  const moves = rows("MATCH (a:Position)-[m:MOVE]->(b:Position) RETURN a.key AS a, b.key AS b, m.games AS g");
+  const edges = moves.flatMap((r) => [at.get(r.a), at.get(r.b)]), games = moves.map((r) => r.g);
+  const out = keys.map(() => []);
+  for (let i = 0; i < edges.length; i += 2) out[edges[i]].push(edges[i + 1]);
+  const depth = keys.map(() => -1), queue = [at.get(START)];
+  depth[queue[0]] = 0;
+  for (let q = 0; q < queue.length; q++) for (const b of out[queue[q]]) if (depth[b] < 0) depth[b] = depth[queue[q]] + 1, queue.push(b);
+  return { at, body: { depth, edges, games } };
+})();
+const yoursKeys = "MATCH (o:Opening)-[:PASSES]->(p:Position) WHERE o.id IN $mine RETURN DISTINCT p.key AS k";
+
 // Run both queries once on the Queen's Gambit (the page's first pick) before answering anyone, so the first visitor
 // after a wake sees how long the search takes, not how long a cold store takes to warm up.
 {
@@ -42,6 +59,8 @@ export async function handle(request) {
   try {
     if (url.pathname === "/api/health") return json({ ok: true, openings: OPENINGS });
 
+    if (url.pathname === "/api/graph" && request.method === "GET") return json(GRAPH.body);
+
     if (url.pathname === "/api/openings" && request.method === "GET") {
       const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
       if (q.length < 2) return json({ openings: [], total: 0 });
@@ -61,7 +80,8 @@ export async function handle(request) {
       if (!Array.isArray(mine) || mine.length > 2000 || !mine.every((m) => typeof m === "string"))
         return json({ error: "mine must be a list of opening ids" }, 400);
       const t0 = performance.now();
-      const sideRoads = rows(CYPHER.sideRoads, { mine }).map((r) => ({
+      const found = rows(CYPHER.sideRoads, { mine });
+      const sideRoads = found.map((r) => ({
         position: { key: r.key, fen: r.fen },
         yours: { opening: { id: r.yoursId, eco: r.yoursEco, name: r.yoursName, pgn: r.yoursPgn }, moves: r.yoursMoves },
         theirs: { moves: r.theirsMoves, games: r.games, by: r.by, name: r.theirsName },
@@ -75,7 +95,12 @@ export async function handle(request) {
         family: r.family,
         games: r.games,
       }));
-      return json({ sideRoads, extras, cypher: CYPHER, relate: { ms, ...STORE } });
+      // Where the answer sits in the whole graph: your boards, and each other move order's road, as board numbers.
+      const lit = {
+        yours: rows(yoursKeys, { mine }).map((r) => GRAPH.at.get(r.k)),
+        roads: found.map((r) => r.roadKeys.map((k) => GRAPH.at.get(k))),
+      };
+      return json({ sideRoads, extras, cypher: CYPHER, relate: { ms, ...STORE }, lit });
     }
 
     return json({ error: "not found" }, 404);

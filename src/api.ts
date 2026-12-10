@@ -23,7 +23,11 @@ export type DoorsResponse = {
   extras: Extra[]; // top 10, one per family
   cypher: { sideRoads: string; extras: string }; // the exact query text, for the toggle
   relate: { ms: number; boards: number; moves: number }; // how long Relate took, and the store's size
+  lit: { yours: number[]; roads: number[][] }; // board numbers in GraphResponse: my boards, each road from the start
 };
+// GET /api/graph: every board (by number) with its distance in moves from the start, every move as two numbers, and
+// the club games on each move (games[i] is the move edges[2i] to edges[2i+1]).
+export type GraphResponse = { depth: number[]; edges: number[]; games: number[] };
 export type ApiError = { error: string };
 
 // Where the API lives: empty means the same origin (local); the Render static site sets VITE_API_URL.
@@ -41,6 +45,7 @@ export const api = {
   health: () => call<HealthResponse>("/api/health", { signal: AbortSignal.timeout(10_000) }),
   openings: (q: string, all = false) =>
     call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}${all ? "&all=1" : ""}`),
+  graph: () => call<GraphResponse>("/api/graph"),
   doors: (mine: string[]) =>
     call<DoorsResponse>("/api/doors", {
       method: "POST",
