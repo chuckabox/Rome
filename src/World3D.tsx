@@ -129,6 +129,18 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       const scene = new THREE.Scene();
+      // Low mist: three's fog knows only distance, so teach it height too. Far off, the lowest ground lies in a haze
+      // and the hills and treetops rise out of it, the way mist settles in the Campagna's hollows at dusk.
+      const C = THREE.ShaderChunk;
+      if (!C.fog_vertex.includes("vFogWorldY")) {
+        C.fog_pars_vertex = C.fog_pars_vertex.replace("varying float vFogDepth;", "varying float vFogDepth; varying float vFogWorldY;");
+        C.fog_vertex = C.fog_vertex.replace("vFogDepth = - mvPosition.z;", "vFogDepth = - mvPosition.z; vFogWorldY = (inverse(viewMatrix) * mvPosition).y;");
+        C.fog_pars_fragment = C.fog_pars_fragment.replace("varying float vFogDepth;", "varying float vFogDepth; varying float vFogWorldY; uniform float mistAmount;");
+        C.fog_fragment = C.fog_fragment.replace("float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );",
+          "float fogFactor = smoothstep( fogNear, fogFar, vFogDepth ); fogFactor = max( fogFactor, MIST * ( 1.0 - smoothstep( 0.0, 0.9, vFogWorldY ) ) * smoothstep( 7.0, 24.0, vFogDepth ) );");
+        C.fog_pars_fragment = C.fog_pars_fragment.replace(" uniform float mistAmount;", "");
+        C.fog_fragment = C.fog_fragment.replace("MIST", DARK ? "0.5" : "0.38");
+      }
       // The haze at the horizon: the fog and the sky's lower edge share it, so the land melts into the sky.
       const HAZE = SKY[LOOK].horizon;
       const fog = (scene.fog = new THREE.Fog(HAZE, 16, 48));
@@ -294,6 +306,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       road(paths.yours, 0xfff4e2, ROAD, 0.01);
       // A trunk out to the near edge, so the side road starts off the map like the rest.
       road(new THREE.LineCurve3(V(0, 16), V(0, Z0)), 0xfff4e2, ROAD, 0.01);
+      let lampify: ((root: T.Object3D) => void) | null = null;
       if (DARK) {
         const spots: T.Vector3[] = [];
         for (const c of [...spokes, paths.yours, paths.theirs]) {
@@ -304,25 +317,70 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
             if (Math.hypot(x, z) > RING + 0.5) spots.push(new THREE.Vector3(x, height(x, z), z));
           }
         }
-        const m4 = new THREE.Matrix4(), POST = 0.26;
-        const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.016, POST, 6), new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.6 }), spots.length);
-        const flames = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb35c).multiplyScalar(6), fog: false }), spots.length);
-        // The pool: a soft disc of warm light on the ground (additive, so overlapping pools add up like real light).
+        // A torch: an iron post, a bronze bowl, a flame and a soft halo in the mist.
+        const m4 = new THREE.Matrix4(), POST = 0.3;
+        const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.011, 0.016, POST, 6), new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.6 }), spots.length);
+        const bowls = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.018, 0.04, 10), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, metalness: 0.6, roughness: 0.45 }), spots.length);
+        const flames = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 10, 8).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb35c).multiplyScalar(5), fog: false }), spots.length);
         const cv = document.createElement("canvas");
-        cv.width = cv.height = 128;
-        const cx = cv.getContext("2d")!, gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
-        gr.addColorStop(0, "rgba(255,255,255,1)"), gr.addColorStop(0.35, "rgba(255,255,255,0.45)"), gr.addColorStop(1, "rgba(255,255,255,0)");
-        cx.fillStyle = gr, cx.fillRect(0, 0, 128, 128);
-        const poolGeo = new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2);
-        const pools = new THREE.InstancedMesh(poolGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff9640, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), spots.length);
+        cv.width = cv.height = 64;
+        const cx = cv.getContext("2d")!, gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        [[0, 1], [0.2, 0.55], [0.45, 0.2], [0.7, 0.05], [1, 0]].forEach(([s, a]) => gr.addColorStop(s, `rgba(255,255,255,${a})`));
+        cx.fillStyle = gr, cx.fillRect(0, 0, 64, 64);
+        const haloGeo = new THREE.BufferGeometry().setFromPoints(spots.map((v) => new THREE.Vector3(v.x, v.y + POST + 0.04, v.z)));
+        const halos = new THREE.Points(haloGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), color: 0xff9a4a, size: 0.55, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
         spots.forEach((v, i) => {
           posts.setMatrixAt(i, m4.makeTranslation(v.x, v.y + POST / 2, v.z));
-          flames.setMatrixAt(i, m4.makeTranslation(v.x, v.y + POST + 0.02, v.z));
-          pools.setMatrixAt(i, m4.makeTranslation(v.x, v.y + LIFT + 0.03, v.z));
+          bowls.setMatrixAt(i, m4.makeTranslation(v.x, v.y + POST + 0.01, v.z));
+          flames.setMatrixAt(i, m4.makeTranslation(v.x, v.y + POST + 0.05, v.z));
         });
-        posts.castShadow = true;
-        pools.renderOrder = 1;
-        scene.add(posts, flames, pools);
+        posts.castShadow = bowls.castShadow = true;
+        scene.add(posts, bowls, flames, halos);
+
+        // The light itself: every torch is baked into one map of the ground (light, and the height of the torch's foot),
+        // and the lit materials add it to their own colour. So the light falls off softly, lights the setts, grass and
+        // pieces with their real texture, and rises only a little way off the ground. Too many torches for real lights.
+        const SPAN = 52, RES = 512, px = SPAN / RES, SIG = 0.42;
+        const sumL = new Float32Array(RES * RES), sumH = new Float32Array(RES * RES);
+        for (const v of spots) {
+          const cxp = (v.x / SPAN + 0.5) * RES, czp = (v.z / SPAN + 0.5) * RES, r = Math.ceil((SIG * 3) / px);
+          for (let j = Math.max(0, Math.floor(czp - r)); j < Math.min(RES, czp + r); j++)
+            for (let i = Math.max(0, Math.floor(cxp - r)); i < Math.min(RES, cxp + r); i++) {
+              const d2 = ((i + 0.5 - cxp) ** 2 + (j + 0.5 - czp) ** 2) * px * px;
+              const w = Math.exp(-d2 / (2 * SIG * SIG)) + 0.6 * Math.exp(-d2 / (2 * 0.12 * 0.12));
+              sumL[j * RES + i] += w, sumH[j * RES + i] += w * v.y;
+            }
+        }
+        const data = new Uint16Array(RES * RES * 4);
+        for (let k = 0; k < RES * RES; k++) {
+          data[k * 4] = THREE.DataUtils.toHalfFloat(sumL[k]);
+          data[k * 4 + 1] = THREE.DataUtils.toHalfFloat(sumL[k] > 1e-4 ? sumH[k] / sumL[k] : 0);
+          data[k * 4 + 3] = THREE.DataUtils.toHalfFloat(1);
+        }
+        const lampMap = new THREE.DataTexture(data, RES, RES, THREE.RGBAFormat, THREE.HalfFloatType);
+        lampMap.magFilter = lampMap.minFilter = THREE.LinearFilter;
+        lampMap.needsUpdate = true;
+        const lampU = { value: lampMap };
+        const lit = (m: T.Material) => {
+          if (!(m as T.MeshStandardMaterial).isMeshStandardMaterial || m.userData.lamp) return;
+          m.userData.lamp = true;
+          m.onBeforeCompile = (s) => {
+            s.uniforms.lampMap = lampU;
+            s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLampW;")
+              .replace("#include <project_vertex>", "#include <project_vertex>\nvec4 lampP = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nlampP = instanceMatrix * lampP;\n#endif\nvLampW = (modelMatrix * lampP).xyz;");
+            s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vLampW;\nuniform sampler2D lampMap;")
+              .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+                vec2 lampT = texture2D(lampMap, vLampW.xz / ${SPAN.toFixed(1)} + 0.5).rg;
+                float lampUp = 1.0 - smoothstep(0.1, 0.9, vLampW.y - lampT.g);
+                reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.52, 0.2) * 1.25 * (1.0 - exp(-1.3 * lampT.r)) * lampUp;`);
+          };
+          m.customProgramCacheKey = () => "lamp";
+          m.needsUpdate = true;
+        };
+        lampify = (root) => root.traverse((o) => {
+          const mm = (o as T.Mesh).material;
+          if (mm && o !== posts && o !== bowls) (Array.isArray(mm) ? mm : [mm]).forEach(lit);
+        });
       }
 
       // The Colosseum, scaled to its radius, in the page's stone white.
@@ -421,7 +479,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         const trees = new THREE.InstancedMesh(geo, src.material, spots.length);
         const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), shade = new THREE.Color();
         spots.forEach(([x, z, h], i) => {
-          const sc = (1.1 * h) / tall, wide = sc * (0.8 + rnd() * 0.45);
+          const sc = (1.4 * h) / tall, wide = sc * (1.05 + rnd() * 0.5); // big and full, so groves read as groves
           q.setFromEuler(e.set((rnd() - 0.5) * 0.09, rnd() * 6.28, (rnd() - 0.5) * 0.09));
           m4.compose(new THREE.Vector3(x, height(x, z) - 0.02, z), q, new THREE.Vector3(wide, sc, wide));
           trees.setMatrixAt(i, m4);
@@ -489,8 +547,43 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           return out;
         };
         // Stone pines, the umbrella pines of the Roman roads: the acacia at its own full width, tall, in small stands.
-        instanced(p.pine, scatter(16, 3, 1.1, 1.35, 1.6, 20, 2.2).filter(([x, z]) => Math.hypot(x, z) > 12), 1, 0.3);
-        instanced(p.shrub, scatter(40, 6, 0.6, 0.36, 0.7, 24, 1.6), 1, 0.35);
+        const phone = innerWidth < 700;
+        instanced(p.pine, scatter(22, 3, 1.3, 1.85, 1.6, 21, 2.4).filter(([x, z]) => Math.hypot(x, z) > 11), 1, 0.3);
+        instanced(p.shrub, scatter(phone ? 45 : 62, 7, 0.55, 0.44, 0.7, 26, 1.8), 1, 0.35);
+        // Grass: tufts of thin blades over all the open ground, thick in patches and sparse between, so the ground is
+        // covered, not bare. One instanced mesh, no shadows of its own.
+        {
+          const blades = 9, pos: number[] = [], col: number[] = [];
+          for (let k = 0; k < blades; k++) {
+            const a = (k / blades) * Math.PI * 2 + k * 0.7, r = 0.02, h = 0.06 + (k % 3) * 0.022, w = 0.02;
+            const cx = Math.cos(a), cz = Math.sin(a), tx = cx * 0.06, tz = cz * 0.06;
+            pos.push(cx * r - cz * w, 0, cz * r + cx * w, cx * r + cz * w, 0, cz * r - cx * w, tx, h, tz);
+            col.push(0.7, 0.7, 0.62, 0.7, 0.7, 0.62, 1.15, 1.15, 1.02); // darker at the root, lit at the tip
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+          g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // lit like the ground
+          const spots: number[][] = [], want = phone ? 14000 : 38000;
+          for (let tries = 0; spots.length < want && tries < want * 4; tries++) {
+            const a = rnd() * Math.PI * 2, r = RING + 0.6 + Math.sqrt(rnd()) * 15, x = Math.cos(a) * r, z = Math.sin(a) * r;
+            const patch = Math.sin(x * 0.9 + 1.7) * Math.sin(z * 0.7 - 0.4) + Math.sin(x * 2.3 - z * 1.9) * 0.5;
+            if (rnd() > 0.3 + 0.45 * patch) continue; // thick in patches, thin between
+            if (!free(x, z, 0.42, 0.45)) continue;
+            spots.push([x, z]);
+          }
+          const grass = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), spots.length);
+          const dry = new THREE.Color(0xa89a58), green = new THREE.Color(0x6a7a34), c = new THREE.Color();
+          spots.forEach(([x, z], i) => {
+            const sc = 1 + rnd() * 1.2;
+            q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.25));
+            m4.compose(new THREE.Vector3(x, height(x, z) - 0.006, z), q, new THREE.Vector3(sc, sc * (0.8 + rnd() * 0.6), sc));
+            grass.setMatrixAt(i, m4);
+            grass.setColorAt(i, c.copy(green).lerp(dry, rnd() * 0.8));
+          });
+          grass.receiveShadow = true;
+          scene.add(grass);
+        }
         instanced(p.rocks, scatter(30, 4, 0.55, 0.17, 0.7, 24, 1.2), 1, 0.2);
         const put = (obj: T.Object3D, x: number, z: number, rot: number, tile: number) => {
           obj.position.set(x, height(x, z), z);
@@ -570,6 +663,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       };
 
       // Camera: drifting high over the city at the top, diving to the side road as you scroll through the dive.
+      lampify?.(scene);
       const cam = new THREE.PerspectiveCamera(30, 2, 0.1, 80);
       // Contact shading (ambient occlusion) so trees, walls and pieces sit on the ground instead of floating: GTAO
       // through a half-float composer, then OutputPass for tone mapping. Phones skip it and render straight.
@@ -652,7 +746,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         sky.position.copy(cam.position);
         // Thick haze at the top, so the far side melts behind the words and the near city stays crisp; it thins as the
         // camera dives.
-        fog.near = 13 + 3 * a, fog.far = 40 + 8 * a;
+        fog.near = 12 + 2 * a, fog.far = 38 + 8 * a;
 
         if (narrow) renderer.render(scene, cam);
         else composer.render();
