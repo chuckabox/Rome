@@ -194,6 +194,31 @@ export function App() {
       </header>
       <section className="hero-full" id="top">
         <h1 className="sign"><span>Rome</span></h1>
+        {/* ROME struck in bronze like the coin in the tab (index.css .hero-full .sign): a bevel from the letters' own
+            shape lit by one warm lamp from the upper left, a faint worn grain, a highlight, a shadow cast on the sky. */}
+        <svg width="0" height="0" className="defs" aria-hidden="true">
+          <filter id="bronze" x="-4%" y="-8%" width="108%" height="125%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="soft" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves={4} seed={3} result="noise" />
+            <feColorMatrix in="noise" type="luminanceToAlpha" result="grain" />
+            <feComposite in="soft" in2="grain" operator="arithmetic" k2={1} k3={-0.072} k4={0.036} result="height" />
+            <feDiffuseLighting in="height" surfaceScale={5} diffuseConstant={1.2} lightingColor="#fff2de" result="diff">
+              <feDistantLight azimuth={225} elevation={40} />
+            </feDiffuseLighting>
+            <feSpecularLighting in="height" surfaceScale={5} specularConstant={1} specularExponent={20} lightingColor="#ffd9a6" result="spec">
+              <feDistantLight azimuth={225} elevation={40} />
+            </feSpecularLighting>
+            <feFlood floodColor="#8a6a46" result="bronze" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves={3} seed={5} result="mn" />
+            <feColorMatrix in="mn" type="matrix" values="0.108 0 0 0 0.946  0.108 0 0 0 0.942  0.108 0 0 0 0.94  0 0 0 0 1" result="mottle" />
+            <feComposite in="bronze" in2="mottle" operator="arithmetic" k1={1} result="metal" />
+            <feComposite in="metal" in2="diff" operator="arithmetic" k1={1.35} result="lit" />
+            <feComposite in="spec" in2="SourceAlpha" operator="in" result="shine" />
+            <feComposite in="lit" in2="shine" operator="arithmetic" k2={1} k3={0.6} result="all" />
+            <feComposite in="all" in2="SourceAlpha" operator="in" result="cast" />
+            <feDropShadow in="cast" dx={4} dy={8} stdDeviation={7} floodColor="#030817" floodOpacity={0.65} />
+          </filter>
+        </svg>
         <p className="saying"><span>All roads lead to Rome.</span> <span>We show you the ones you didn't take.</span></p>
         <p className="for-who">For chess players learning their openings: see every other move order that reaches the ones you play.</p>
       </section>

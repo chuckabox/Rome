@@ -172,6 +172,7 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       // Big enough to hold the land, follows the camera, takes no fog; it includes the tone mapping and colour space
       // chunks so it matches the rest of the scene with or without the composer.
       const MOON = new THREE.Vector3(-0.36, 0.125, -0.925).normalize(), UP = new THREE.Vector3(0, 1, 0);
+      const moonSide = new THREE.Vector3().crossVectors(MOON, UP).normalize(); // the axis that tips the moon up or down
       const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, fog: false,
         uniforms: { top: { value: new THREE.Color(SKY[LOOK].top) }, horizon: { value: new THREE.Color(HAZE) },
@@ -455,9 +456,23 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
           fl.target.position.set(Math.cos(a) * COL_R * 0.85, H * 0.75, Math.sin(a) * COL_R * 0.85);
           scene.add(fl, fl.target);
         }
-        // The arcades burn from inside: a glowing drum just inside the outer wall, seen only through the arches.
+        // The arcades burn from inside: a glowing drum just inside the outer wall, seen through the arches. It is
+        // painted as the inside of a real arcade (three lit storeys, dark floors between them, a pier every few metres),
+        // so where the model's outer wall is open the gap reads as lit corridors, not a flat orange sheet.
+        const cv = document.createElement("canvas");
+        cv.width = 64, cv.height = 256;
+        const g2 = cv.getContext("2d")!, img = g2.createImageData(64, 256);
+        for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++) {
+          const sy = ((255 - y) / 256) * 3, f = sy % 1, storey = Math.sin(Math.PI * Math.min(1, f / 0.86)) ** 0.6 * (f < 0.86 ? 1 : 0);
+          const pier = Math.abs(x / 64 - 0.5) < 0.16 ? 0.35 : 1, k = storey * pier * (0.75 + 0.25 * Math.sin(sy * 1.3));
+          const i = (y * 64 + x) * 4;
+          img.data[i] = 255 * Math.min(1, k * 1.1), img.data[i + 1] = 150 * k, img.data[i + 2] = 60 * k, img.data[i + 3] = 255;
+        }
+        g2.putImageData(img, 0, 0);
+        const arcade = new THREE.CanvasTexture(cv);
+        arcade.colorSpace = THREE.SRGBColorSpace, arcade.wrapS = THREE.RepeatWrapping, arcade.repeat.set(40, 1);
         const drum = new THREE.Mesh(new THREE.CylinderGeometry(COL_R * 0.9, COL_R * 0.9, H * 0.82, 96, 1, true),
-          new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2e).multiplyScalar(1.35), side: THREE.DoubleSide, fog: false }));
+          new THREE.MeshBasicMaterial({ map: arcade, color: new THREE.Color(0xffffff).multiplyScalar(1.3), side: THREE.DoubleSide, fog: false }));
         drum.position.y = H * 0.41;
         scene.add(drum);
         // The arena's own light over the board, so the game in the middle is the brightest thing in the city.
@@ -720,7 +735,8 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
       const dive = document.querySelector<HTMLElement>(".dive");
       // The camera glides after the scroll rather than jumping with each wheel step: progress chases the scroll with a
       // short exponential damping, so a flick of the wheel becomes one smooth move.
-      let ps = -1, last = 0;
+      let ps = -1, last = 0, heroEnd = 0.71;
+      const fw = hero?.querySelector<HTMLElement>(".for-who");
       // Two savings for slower machines. While the product covers the whole screen (the night ground is opaque from
       // 22vh into .after), nothing of the world shows, so nothing is drawn. And on the Graphics setting's auto (quality.ts),
       // if frames run slow (median over 24 ms across two seconds), drop to the phone path: no contact shading or bloom,
@@ -791,13 +807,19 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         cam.position.lerpVectors(from, to, a);
         // A slow sway that never stops, so the world always feels alive, even mid-dive.
         if (!reduce) cam.position.x += Math.sin(now / 6000) * 0.22, cam.position.y += Math.sin(now / 4700) * 0.08;
-        look.set(0, narrow ? 3.4 : 3.4, 0).lerp(tmp, a);
+        // Tilted down just enough that the Colosseum's arches stand under the words: where the words end (heroEnd, a
+        // fraction of the screen) sets the tilt, so on a short screen the arena sits lower, never behind the text.
+        // (read while the first screen shows: the fonts can land after the first frame)
+        if (p < 0.4 && fw && hero) heroEnd = (hero.offsetTop + fw.offsetTop + fw.offsetHeight) / h;
+        const ly = narrow ? 3.4 : 2.55 + clamp((heroEnd - 0.71) * 5) * 0.85;
+        look.set(0, ly, 0).lerp(tmp, a);
         cam.fov = 30 + 8 * a;
         cam.lookAt(look);
         cam.updateProjectionMatrix();
         sky.position.copy(cam.position);
         // The moon keeps its place in the first screen as the camera drifts round (left of the name, clear of the words).
-        if (DARK) sky.material.uniforms.moonDir.value.copy(MOON).applyAxisAngle(UP, drift);
+        // It drops by as much as the first screen's camera tilts down, so it stays clear of the header.
+        if (DARK) sky.material.uniforms.moonDir.value.copy(MOON).applyAxisAngle(moonSide, -Math.atan2(3.4 - ly, 10.5)).applyAxisAngle(UP, drift);
         // Thick haze at the top, so the far side melts behind the words and the near city stays crisp; it thins as the
         // camera dives.
         fog.near = 12 + 2 * a, fog.far = 38 + 8 * a;

@@ -197,8 +197,12 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 }
 .hero-full .sign { justify-self: center; }
 .hero-full .sign span { font-size: clamp(96px, 21vw, 640px); font-weight: 700; letter-spacing: 0.02em; }
-.hero-full .saying { font-size: clamp(22px, calc(2.32rem + 1.45vw), 88px); font-weight: 600; line-height: 1.25; max-width: none; }
-.hero-full .saying span { display: block; }
+/* ROME in bronze, struck like the coin in the tab: the filter is drawn in App.tsx. */
+.hero-full .sign { filter: url(#bronze); }
+.hero-full .defs { position: absolute; }
+.hero-full .saying { font-size: clamp(22px, calc(1.2rem + 2.6vw), 88px); font-weight: 600; line-height: 1.25; max-width: none; }
+.hero-full .saying span { display: block; text-wrap: balance; } /* sized so each half fits one line down to about 1280 wide */
+@media (max-width: 700px) { .hero-full .saying { font-size: calc(2.32rem + 1.45vw); } .hero-full .saying span { text-wrap: wrap; } } /* the phone keeps its size and wrapping from before */
 
 /* How it works: three steps over the dive, one per screen, each on a haze wash fixed to the screen (so it has no
    edge) that fades in and out with its own step. */
