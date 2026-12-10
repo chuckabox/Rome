@@ -96,6 +96,20 @@ export function App() {
   const listRef = useRef<HTMLDialogElement>(null);
   const ownRef = useRef<HTMLDialogElement>(null);
   const practiceRef = useRef<HTMLDialogElement>(null);
+  // The header hides while you scroll down and comes back on the way up, so the links and Graphics are always one
+  // flick away without covering the story or the drawing (index.css .site-head[data-bar]).
+  const headRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    let last = scrollY;
+    const onScroll = () => {
+      const head = headRef.current, y = scrollY;
+      if (!head || Math.abs(y - last) < 6) return;
+      head.dataset.bar = y < head.offsetHeight ? "" : y > last ? "hidden" : "shown";
+      last = y;
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
 
   // Poll /api/health until the server answers.
   useEffect(() => {
@@ -183,7 +197,7 @@ export function App() {
       {/* The story: Rome at golden hour behind the whole page, the name on its sky, then a scroll dive up one side road
           to the board in the arena (World3D.tsx). Nothing in it is clicked; the product below is. */}
       <World3D yours={story.yours.moves} theirs={story.theirs.moves} flip={false} />
-      <header className="site-head">
+      <header className="site-head" ref={headRef}>
         <a className="wordmark" href="#top"><img src="/coin.webp" width="160" height="160" alt="" />Rome</a>
         <nav aria-label="Sections">
           <a href="#story">How it works</a>

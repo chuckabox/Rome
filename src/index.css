@@ -239,9 +239,14 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 
 /* Header and footer: the name and the way round the page; who made it, from what. */
 .site-head {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between;
   gap: var(--s4); padding: var(--s3) clamp(16px, 4vw, 80px);
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1), background-color 200ms ease;
 }
+/* Set by App.tsx: hidden while scrolling down, back on the night ground while scrolling up, bare on the first screen. */
+.site-head[data-bar="hidden"] { transform: translateY(-100%); }
+.site-head[data-bar="shown"] { background-color: color-mix(in srgb, var(--paper) 94%, transparent); box-shadow: 0 1px 0 rgb(255 255 255 / 0.08); }
+@media (prefers-reduced-motion: reduce) { .site-head { transition: none; } }
 .wordmark { display: inline-flex; align-items: center; gap: 0.4em; font: 700 clamp(22px, calc(1.28rem + 0.8vw), 40px)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
 /* The favicon's bronze coin beside the name, the same knight as the tab. */
 .wordmark img { width: 1.7em; height: 1.7em; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.45)); }
