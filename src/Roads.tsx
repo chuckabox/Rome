@@ -141,7 +141,7 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
         {/* Anchored by its bottom just above the road, and kept clear of the ring, so a long name wraps upward. */}
         <div className="road-label" style={{ left: `${(LABEL_X / W) * 100}%`, bottom: `${((H - (CY - SPLIT - 34)) / H) * 100}%`,
           maxWidth: `${((RX - HS - 40 - LABEL_X) / W) * 100}%` }}>
-          <p>Your line</p>{yourName && <p className="road-note">{yourName}, drawn up to the board both roads reach</p>}
+          <p>Your line</p>{yourName && <p className="road-note">{yourName}</p>}
         </div>
         <div className="road-label theirs" style={at(LABEL_X, CY + SPLIT + 36)}><p>Their road</p>{stepper}</div>
       </>}

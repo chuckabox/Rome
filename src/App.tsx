@@ -158,8 +158,7 @@ export function App() {
   const count = (
     <span className="pick-count">
       {!awake && (pending || preset !== PRESETS[0].name) ? `Waiting for the server, ${seconds} s`
-        : asking || (awake && !doors) ? " "
-        : <>{mine.length} {mine.length === 1 ? "line" : "lines"}{roads !== null && <>, <b>{roads}</b> other {roads === 1 ? "order" : "orders"}</>}</>}
+        : " " /* the heading under the picks says how many; the pick only says when it is waiting */}
     </span>
   );
 
@@ -252,12 +251,11 @@ export function App() {
             <p className="empty">No other move orders found: no order played in 20 or more club games reaches these lines from outside them.</p>
           ) : (
             <section className="viewer">
-              {/* The answer on the left, what Relate did to find it on the right. */}
+              {/* The answer, then what Relate did to find it, in one row. */}
               <div className="result-top">
                 <div className="result-words">
                   <h3 className="result-head">{roads} other move {roads === 1 ? "order reaches" : "orders reach"} your {yourFam}</h3>
-                  <p className="flow-how">The pale road is your own line. The red road is another order real players used.
-                    Both end on the board in the middle of the ring. Click a move on either road to see the board at that point.</p>
+                  <p className="flow-how">Click any move on either road to see the board at that point.</p>
                 </div>
                 {doors.relate && (
                   <div className="stats" aria-label="What Relate searched">
@@ -267,7 +265,7 @@ export function App() {
                       <p><b>{doors.relate.moves.toLocaleString("en-AU")}</b> <span>moves</span></p>
                       <p><b className="time">{doors.relate.ms.toLocaleString("en-AU")} ms</b> <span>to find them</span></p>
                     </div>
-                    <p className="stats-note">All in one file, <code>openings.rl</code>. <a href="#graph">See the query it ran</a></p>
+                    <p className="stats-note"><a href="#graph">See the query it ran</a></p>
                   </div>
                 )}
               </div>
