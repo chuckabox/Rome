@@ -39,14 +39,14 @@ function layout(g: GraphResponse): Layout {
 }
 
 const HOME: View = { s: 1, x: 0, y: 0 };
-const moveNo = (depth: number) => (depth === 0 ? "the starting position" : `${depth} ${depth === 1 ? "move" : "moves"} in`);
+const moveNo = (depth: number) => (depth === 0 ? "Every game starts here" : `${depth} ${depth === 1 ? "move" : "moves"} in`);
 
 export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: number; moves: number; roads: number; fam: string }) {
   const [graph, setGraph] = useState<GraphResponse | null>(null);
   const [view, setView] = useState<View>(HOME);
   const [hover, setHover] = useState<{ n: number; px: number; py: number } | null>(null);
   const [picked, setPicked] = useState<BoardResponse | null>(null);
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null), card = useRef<HTMLElement>(null);
   useEffect(() => { api.graph().then(setGraph, () => {}); }, []);
   const L = useMemo(() => (graph ? layout(graph) : null), [graph]);
   const names = useMemo(() => {
@@ -57,11 +57,14 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
   const sets = useMemo(() => ({ mine: new Set(lit.yours), road: new Set(lit.roads.flat()), ends: new Set(lit.roads.map((r) => r.at(-1)!)) }), [lit]);
 
   const lit2 = (i: number) => sets.mine.has(i) || sets.road.has(i);
+  // The graph sits in the room the panel leaves, when the panel floats over the drawing (not on a phone).
+  const side = () => (card.current && getComputedStyle(card.current).position === "absolute" ? card.current.offsetWidth + 24 : 0);
+  const mid = (W: number) => (W - side()) / 2;
   // Graph point to drawing pixel (CSS pixels), for a view.
-  const unit = (W: number, H: number) => (Math.min(W, H) / 2) * 0.94;
+  const unit = (W: number, H: number) => (Math.min(W - side(), H) / 2) * 0.94;
   const toPx = (i: number, W: number, H: number, v: View) => {
     const k = unit(W, H) * v.s;
-    return [W / 2 + (L!.x[i] - v.x) * k, H / 2 + (L!.y[i] - v.y) * k];
+    return [mid(W) + (L!.x[i] - v.x) * k, H / 2 + (L!.y[i] - v.y) * k];
   };
 
   useEffect(() => {
@@ -71,7 +74,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
     const draw = () => {
       const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(devicePixelRatio, 2);
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) cv.width = Math.round(W * dpr), cv.height = Math.round(H * dpr);
-      const c = cv.getContext("2d")!, v = view, k = unit(W, H) * v.s;
+      const c = cv.getContext("2d")!, v = view, k = unit(W, H) * v.s, cx = mid(W);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, W, H);
       const P = (i: number) => toPx(i, W, H, v);
@@ -81,7 +84,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
         const [ax, ay] = P(a), [bx, by] = P(b);
         if (!on(ax, ay) && !on(bx, by)) return;
         const ra = Math.hypot(L.x[a], L.y[a]), rb = Math.hypot(L.x[b], L.y[b]), t = Math.atan2(L.y[b], L.x[b]), m = (ra + rb) / 2;
-        c.moveTo(ax, ay); c.quadraticCurveTo(W / 2 + (Math.cos(t) * m - v.x) * k, H / 2 + (Math.sin(t) * m - v.y) * k, bx, by);
+        c.moveTo(ax, ay); c.quadraticCurveTo(cx + (Math.cos(t) * m - v.x) * k, H / 2 + (Math.sin(t) * m - v.y) * k, bx, by);
       };
       const z = Math.min(1.8, Math.pow(v.s, 0.3)), E = graph.edges;
       c.lineCap = "round";
@@ -135,9 +138,9 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
   // Zoom about a point in the drawing (CSS px), keeping that point still.
   const zoomAt = (f: number, px?: number, py?: number) => setView((v) => {
     const cv = ref.current!, W = cv.clientWidth, H = cv.clientHeight, k = unit(W, H);
-    const s = Math.min(60, Math.max(1, v.s * f)), ax = px ?? W / 2, ay = py ?? H / 2;
-    const gx = v.x + (ax - W / 2) / (k * v.s), gy = v.y + (ay - H / 2) / (k * v.s);
-    return s === 1 ? HOME : { s, x: gx - (ax - W / 2) / (k * s), y: gy - (ay - H / 2) / (k * s) };
+    const cx = mid(W), s = Math.min(60, Math.max(1, v.s * f)), ax = px ?? cx, ay = py ?? H / 2;
+    const gx = v.x + (ax - cx) / (k * v.s), gy = v.y + (ay - H / 2) / (k * v.s);
+    return s === 1 ? HOME : { s, x: gx - (ax - cx) / (k * s), y: gy - (ay - H / 2) / (k * s) };
   });
   const nearest = (px: number, py: number) => {
     const cv = ref.current!, W = cv.clientWidth, H = cv.clientHeight;
@@ -178,9 +181,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
       <div className="galaxy-words">
         <h2 id="galaxy-title">The whole graph</h2>
         <p>Every board Relate holds, {boards.toLocaleString("en-AU")} of them, in rings by how many moves they are from the
-          starting position in the middle, joined by {moves.toLocaleString("en-AU")} moves. Your {fam} is the pale stone. The
-          {" "}{roads} red roads are the other move orders into it, each ending on an amber board. Zoom in and click any board to
-          see it.</p>
+          starting position in the middle, joined by {moves.toLocaleString("en-AU")} moves.</p>
       </div>
       <div className="galaxy-draw">
         <canvas ref={ref} role="img" style={{ cursor: view.s > 1 ? "grab" : "pointer" }}
@@ -225,16 +226,23 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
             <b>{label(hover.n)}</b><span>{moveNo(graph.depth[hover.n])}{where(hover.n) && `, ${where(hover.n)}`}</span>
           </p>
         )}
-        <div className="galaxy-tools">
-          <button className="step" aria-label="Zoom in" onClick={() => zoomAt(2)}>+</button>
-          <button className="step" aria-label="Zoom out" onClick={() => zoomAt(0.5)}>−</button>
-          <button className="act quiet" onClick={() => (setView(HOME), setPicked(null))} disabled={view.s === 1 && !picked}>See it all</button>
-          <p className="galaxy-how">Double-click, pinch, or ctrl and scroll to zoom. Drag to move. Click a board to open it.</p>
-        </div>
-        {picked && (
-          <aside className="galaxy-card" aria-live="polite">
-            <button className="close" aria-label="Close" onClick={() => setPicked(null)}>×</button>
-            <h3>{label(picked.n)}</h3>
+        <aside ref={card} className="galaxy-card" aria-live="polite">
+          <div className="galaxy-tools">
+            <button className="step" aria-label="Zoom in" onClick={() => zoomAt(2)}>+</button>
+            <button className="step" aria-label="Zoom out" onClick={() => zoomAt(0.5)}>−</button>
+            <button className="act quiet" onClick={() => setView(HOME)} disabled={view.s === 1}>Reset zoom</button>
+          </div>
+          <ul className="galaxy-key" aria-label="What the lines mean">
+            <li><i className="k-all" />Every other move</li>
+            <li><i className="k-mine" />Your {fam}</li>
+            <li><i className="k-road" />{roads} other move orders into it</li>
+            <li><i className="k-join" />Where each one joins your line</li>
+          </ul>
+          {picked ? (<>
+            <div className="galaxy-head">
+              <h3>{label(picked.n)}</h3>
+              <button className="close" aria-label="Close the board" onClick={() => setPicked(null)}>×</button>
+            </div>
             <p className="galaxy-sub">{moveNo(picked.depth)}{where(picked.n) && `, ${where(picked.n)}`}</p>
             <Board fen={picked.fen} size={240} />
             {([["Moves into it", picked.ins], ["Moves out of it", picked.outs]] as const).map(([title, list]) => list.length > 0 && (
@@ -252,8 +260,12 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
               </div>
             ))}
             <details className="galaxy-q"><summary>The Cypher behind it</summary><pre className="cypher">{picked.cypher}</pre></details>
-          </aside>
-        )}
+          </>) : (<>
+            <h3>Click any board</h3>
+            <p className="galaxy-sub">It opens here, with every move into it and out of it.</p>
+            <p className="galaxy-how">Double-click, pinch, or ctrl and scroll to zoom. Drag to move.</p>
+          </>)}
+        </aside>
       </div>
     </section>
   );
