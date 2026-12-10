@@ -100,9 +100,9 @@ export function Picker({ mine, setMine, side, setSide, games, setGames }: {
 // Your openings from your own games: your last 60 rated games on Lichess or chess.com, the openings in them by the
 // side you played, and a button per side that makes those your openings. The state lives in App, so the line under
 // the picks (compact) and the "Your own openings" window show the same games.
-export type Games = { site: "lichess" | "chesscom"; user: string; busy: boolean; got: GamesResponse | null; error: string };
+export type Games = { site: "lichess" | "chesscom"; user: string; busy: boolean; count: number; got: GamesResponse | null; error: string };
 export type SetGames = (f: (g: Games) => Games) => void;
-export const NO_GAMES: Games = { site: "lichess", user: "", busy: false, got: null, error: "" };
+export const NO_GAMES: Games = { site: "lichess", user: "", busy: false, count: 0, got: null, error: "" };
 const siteName = (s: Games["site"]) => (s === "lichess" ? "Lichess" : "chess.com");
 
 export function GamesForm({ games: g, setGames, compact = false, onRead }: {
@@ -112,9 +112,11 @@ export function GamesForm({ games: g, setGames, compact = false, onRead }: {
     e.preventDefault();
     const user = g.user.trim();
     if (!user || g.busy) return;
-    setGames((x) => ({ ...x, busy: true, error: "" }));
+    // the same player read again: their games are already here, so just open them
+    if (g.got && g.got.site === g.site && g.got.user.toLowerCase() === user.toLowerCase()) return onRead?.();
+    setGames((x) => ({ ...x, busy: true, count: 0, error: "" }));
     try {
-      const got = await api.games(g.site, user);
+      const got = await api.games(g.site, user, (count) => setGames((x) => ({ ...x, count })));
       setGames((x) => ({ ...x, busy: false, got }));
       onRead?.();
     } catch (err) {
@@ -135,6 +137,14 @@ export function GamesForm({ games: g, setGames, compact = false, onRead }: {
           onChange={(e) => setGames((x) => ({ ...x, user: e.target.value }))} autoComplete="off" spellCheck={false} />
         <button className="act" type="submit" disabled={!g.user.trim()} aria-busy={g.busy}>Read my games</button>
       </div>
+      {/* Reading: a thin road under the box that fills as Lichess sends each game (chess.com sends no count, so its
+          road runs until the answer comes). Nothing on the page is rewritten while it reads. */}
+      {g.busy && (
+        <div className="reading" role="status">
+          <p>Reading {g.user.trim()}'s last 60 games on {siteName(g.site)}{g.count > 0 && <>: <b>{g.count}</b> so far</>}</p>
+          <span className={g.site === "lichess" && g.count > 0 ? "road" : "road wait"} style={{ "--done": Math.min(1, g.count / 60) } as React.CSSProperties} />
+        </div>
+      )}
       {g.error && <p role="alert">{g.error}</p>}
     </form>
   );

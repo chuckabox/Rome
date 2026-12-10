@@ -65,6 +65,7 @@ export const cypher = (query, params = {}) => rows(query, params);
 // Both sites turn away requests with no User-Agent.
 const UA = { "user-agent": "Rome/1.0 (+https://rome-ix1r.onrender.com)" };
 const GAMES = 60;
+const GAMES_KEPT = new Map(); // "site:user" -> { at, body }: each player's answer, kept 30 minutes
 async function lichessGames(user) {
   const res = await fetch(`https://lichess.org/api/games/user/${user}?max=${GAMES}&rated=true&moves=false&opening=true`,
     { headers: { accept: "application/x-ndjson", ...UA }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
@@ -158,14 +159,28 @@ export async function handle(request) {
     // Your own openings from your games on Lichess or chess.com (their public APIs, no key): your last 60 rated games,
     // each one's opening named (by Lichess, or for chess.com by the graph), counted by the side you played, then
     // matched to the graph's named lines by Cypher.
-    if (url.pathname === "/api/games" && request.method === "GET") {
-      const site = url.searchParams.get("site") === "chesscom" ? "chesscom" : "lichess";
+    // The page reads Lichess itself (Lichess allows it, and sends 60 games in about 3 s to a browser but 12 s to this
+    // server) and POSTs { site, user, played: [{ side, name }] } here; chess.com, and any page whose own read fails,
+    // GET it read here, and that answer is kept for 30 minutes; the page keeps its own answers too, so a second read is instant.
+    if (url.pathname === "/api/games" && (request.method === "GET" || request.method === "POST")) {
+      const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+      const site = (body.site ?? url.searchParams.get("site")) === "chesscom" ? "chesscom" : "lichess";
       const where = site === "lichess" ? "Lichess" : "chess.com";
-      const user = (url.searchParams.get("user") ?? "").trim();
+      const user = String(body.user ?? url.searchParams.get("user") ?? "").trim();
       if (!/^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/.test(user)) return json({ error: `That isn't a ${where} username.` }, 400);
-      const found = await (site === "lichess" ? lichessGames : chesscomGames)(user);
-      if (found === "busy") return json({ error: `${where} didn't answer. Try again in a minute.` }, 503);
-      if (found === "none") return json({ error: `No ${where} player called ${user}.` }, 404);
+      const key = `${site}:${user.toLowerCase()}`, kept = GAMES_KEPT.get(key);
+      if (kept && Date.now() - kept.at < 30 * 60_000) return json(kept.body);
+      let found;
+      if (request.method === "POST") {
+        const ok = Array.isArray(body.played) && body.played.length <= GAMES && body.played.every((g) =>
+          (g?.side === "white" || g?.side === "black") && typeof g.name === "string" && g.name.length < 200);
+        if (!ok) return json({ error: "played must be up to 60 { side, name } games" }, 400);
+        found = body.played;
+      } else {
+        found = await (site === "lichess" ? lichessGames : chesscomGames)(user);
+        if (found === "busy") return json({ error: `${where} didn't answer. Try again in a minute.` }, 503);
+        if (found === "none") return json({ error: `No ${where} player called ${user}.` }, 404);
+      }
       const count = { white: new Map(), black: new Map() };
       for (const { side, name } of found) if (name) count[side].set(name, (count[side].get(name) ?? 0) + 1);
       const names = [...count.white.keys(), ...count.black.keys()];
@@ -174,7 +189,12 @@ export async function handle(request) {
         ids.set(r.name, [...(ids.get(r.name) ?? []), r.id]);
       const top = (m) => [...m].filter(([name]) => ids.has(name)).sort((a, b) => b[1] - a[1]).slice(0, 6)
         .map(([name, n]) => ({ name, games: n, ids: ids.get(name) }));
-      return json({ site, user, games: found.length, white: top(count.white), black: top(count.black) });
+      const out = { site, user, games: found.length, white: top(count.white), black: top(count.black) };
+      if (request.method === "GET") { // only what this server read itself is kept: a POST could say anything
+        if (GAMES_KEPT.size >= 500) GAMES_KEPT.delete(GAMES_KEPT.keys().next().value); // ponytail: oldest out, no LRU
+        GAMES_KEPT.set(key, { at: Date.now(), body: out });
+      }
+      return json(out);
     }
 
     if (url.pathname === "/api/doors" && request.method === "POST") {

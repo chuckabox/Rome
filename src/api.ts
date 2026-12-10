@@ -32,7 +32,8 @@ export type GraphResponse = { depth: number[]; edges: number[]; games: number[];
 // GET /api/board?n=<board>: one board from the map, with every move into and out of it, most played first.
 export type BoardMove = { n: number; san: string; games: number; name: string | null };
 export type BoardResponse = { n: number; fen: string; name: string | null; depth: number; ins: BoardMove[]; outs: BoardMove[]; cypher: string };
-// GET /api/games?site=lichess|chesscom&user=<name>: the openings in your last 60 rated games, by the side you played,
+// GET /api/games?site=lichess|chesscom&user=<name> (or POST { site, user, played: [{ side, name }] } when the page has
+// read the games itself): the openings in your last 60 rated games, by the side you played,
 // most played first (at most 6 a side), each with the graph's ids for that named line.
 export type GamesOpening = { name: string; games: number; ids: string[] };
 export type GamesResponse = { site: "lichess" | "chesscom"; user: string; games: number; white: GamesOpening[]; black: GamesOpening[] };
@@ -50,6 +51,36 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+// Your Lichess games, read by the page itself: Lichess allows it, and sends 60 games to a browser in about 3 s (12 s to
+// our server). They stream in one per line, so the count goes up as they arrive. Only { side, name } goes to the API,
+// which matches the names to the graph by Cypher.
+const KEPT = new Map<string, Promise<GamesResponse>>();
+class NoPlayer extends Error {}
+async function lichessHere(user: string, onCount?: (n: number) => void): Promise<GamesResponse> {
+  const res = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=60&rated=true&moves=false&opening=true`,
+    { headers: { accept: "application/x-ndjson" }, signal: AbortSignal.timeout(20_000) });
+  if (res.status === 404) throw new NoPlayer(`No Lichess player called ${user}.`);
+  if (!res.ok || !res.body) throw new Error(`Lichess ${res.status}`);
+  const id = user.toLowerCase(), played: { side: "white" | "black"; name: string }[] = [];
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "", n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    const lines = (rest + (value ?? "")).split("\n");
+    rest = done ? "" : lines.pop()!;
+    for (const l of lines.filter((l) => l.trim())) {
+      const g = JSON.parse(l);
+      onCount?.(++n);
+      if (g.variant === "standard" && g.opening?.name)
+        played.push({ side: g.players?.white?.user?.id === id ? "white" : "black", name: g.opening.name });
+    }
+    if (done) break;
+  }
+  return call<GamesResponse>("/api/games", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site: "lichess", user, played }),
+  });
+}
+
 export const api = {
   // A sleeping Render service holds the request open while it wakes, so give up after 10 s and ask again.
   health: () => call<HealthResponse>("/api/health", { signal: AbortSignal.timeout(10_000) }),
@@ -57,8 +88,18 @@ export const api = {
     call<OpeningsResponse>(`/api/openings?q=${encodeURIComponent(q)}${all ? "&all=1" : ""}`),
   graph: () => call<GraphResponse>("/api/graph"),
   board: (n: number) => call<BoardResponse>(`/api/board?n=${n}`),
-  games: (site: "lichess" | "chesscom", user: string) =>
-    call<GamesResponse>(`/api/games?site=${site}&user=${encodeURIComponent(user)}`),
+  // Each player's answer is kept for the visit, so reading the same name again is instant.
+  games: (site: "lichess" | "chesscom", user: string, onCount?: (n: number) => void) => {
+    const key = `${site}:${user.toLowerCase()}`;
+    let got = KEPT.get(key);
+    if (!got) {
+      const server = () => call<GamesResponse>(`/api/games?site=${site}&user=${encodeURIComponent(user)}`);
+      got = site === "lichess" ? lichessHere(user, onCount).catch((e) => (e instanceof NoPlayer ? Promise.reject(e) : server())) : server();
+      KEPT.set(key, got);
+      got.catch(() => KEPT.delete(key));
+    }
+    return got;
+  },
   doors: (mine: string[]) =>
     call<DoorsResponse>("/api/doors", {
       method: "POST",
