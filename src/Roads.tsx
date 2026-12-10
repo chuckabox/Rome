@@ -98,6 +98,13 @@ function RoadPair({ yours, theirs, flip = false, loading = false, stepper, yourN
       <div className="roads-draw">
       <svg viewBox={tall ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`} role="img"
         aria-label={`Two roads to one board. Your line: ${yours.map(moveLabel).join(" ")}. Their road: ${theirs.map(moveLabel).join(" ")}.`}>
+        {/* Their road is paved in the 3D world's own setts with Pompeian red laid over them, as in the film. */}
+        <defs>
+          <pattern id="setts" patternUnits="userSpaceOnUse" width={150} height={150}>
+            <image href="/textures/cobblestone_floor_08_diff_1k.webp" width={150} height={150} />
+            <rect width={150} height={150} fill="#9E3B2C" fillOpacity={0.8} style={{ mixBlendMode: "multiply" }} />
+          </pattern>
+        </defs>
         <g transform={tall ? `translate(${H} 0) rotate(90)` : undefined}>
         {/* The ring road round the board: both roads run into it. */}
         <path className="road-edge" d={ring} />

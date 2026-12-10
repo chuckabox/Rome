@@ -38,6 +38,10 @@
   --paper: #12204A; --street: #1C2E62; --lift: #26397A; --casing: #3B4C80;
   --ink: #F2E7D6; --faded: #C9BFAE;
   --main: #9E3B2C; --main-edge: #7A2A1F; --on-main: #FBF5EA; --route: #F2A65A; --key: #9DB4FF;
+  /* Red surfaces are paved, not painted: the 3D world's setts with Pompeian red laid over them (multiply), as in the
+     film. Thin lines and red words stay plain red, where stones would only be noise. */
+  --setts: linear-gradient(rgb(158 59 44 / 0.8), rgb(158 59 44 / 0.8)), url("/textures/cobblestone_floor_08_diff_1k.webp") 0 0 / 120px;
+  --setts-dark: linear-gradient(rgb(122 42 31 / 0.85), rgb(122 42 31 / 0.85)), url("/textures/cobblestone_floor_08_diff_1k.webp") 0 0 / 120px;
   --basalt: #6F6963; --shade: rgb(2 6 20 / 0.45);
   --display: "Cinzel", Georgia, serif; --sans: "Marcellus", Georgia, serif; --mono: "Overpass Mono", ui-monospace, monospace;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px;
@@ -129,7 +133,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ink); width: 1
 .pick:last-child::after { border-radius: 0 9px 9px 0; }
 .pick:hover, .pick:active { background: none; transform: none; }
 @media (hover: hover) and (pointer: fine) { .pick:not([aria-pressed="true"]):hover::after { background: #F6EEDD; } }
-.pick[aria-pressed="true"]::after { background: var(--main); border-color: #C4614C; }
+.pick[aria-pressed="true"]::after { background: var(--setts); background-size: auto, 90px; background-blend-mode: multiply; border-color: #C4614C; }
 .pick:focus-visible { outline-offset: -2px; }
 .pick-side, .pick-count { font: 400 clamp(16px, calc(0.76rem + 0.475vw), 22px)/1.3 var(--sans); color: var(--faded); }
 .pick-count b { color: var(--route); font: 700 1.1em var(--display); }
@@ -385,7 +389,7 @@ pre.cypher {
 .roads .road-edge { stroke: #E9DEC8; stroke-width: 40; }
 .roads .road-top { stroke: var(--basalt); stroke-width: 32; }
 .roads .way.yours .road-top { stroke: #E8DCC4; }
-.roads .way.theirs .road-top { stroke: var(--main); }
+.roads .way.theirs .road-top { stroke: url(#setts); }
 .roads .centre-line { display: none; }
 .roads .island { fill: var(--paper); stroke: #E9DEC8; stroke-width: 3; }
 .roads .road-name { font: 800 28px var(--display); fill: var(--ink); }
@@ -394,7 +398,7 @@ pre.cypher {
 .roads .tag text { font: 700 16px var(--mono); text-anchor: middle; fill: var(--ink); }
 .roads .tag.on rect { fill: var(--ink); }
 .roads .tag.on text { fill: var(--street); }
-@media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: var(--main); } .roads .tag:hover text { fill: var(--on-main); } }
+@media (hover: hover) and (pointer: fine) { .roads .tag:hover rect { fill: url(#setts); } .roads .tag:hover text { fill: var(--on-main); } }
 .roads .tag:focus-visible { outline: none; }
 .roads .tag:focus-visible rect { stroke: var(--route); stroke-width: 3; }
 .roads .car rect:first-child { stroke: #231E18; stroke-width: 2; }
@@ -406,8 +410,10 @@ pre.cypher {
 .roads .tag text { font: 400 17px var(--sans); }
 .roads .walker path { fill: #231E18; stroke: #FBF5EA; stroke-width: 40; paint-order: stroke; stroke-linejoin: round; }
 .roads .tag:focus { outline: none; }
-.roads .tag.on rect { fill: var(--main); stroke: var(--ink); stroke-width: 2.5; }
+.roads .tag.on rect { fill: url(#setts); stroke: var(--ink); stroke-width: 2.5; }
 .roads .tag.on text { fill: var(--on-main); }
+/* Words on the setts get a dark edge so they read over the stones. */
+.roads .tag.on text, .roads .tag:hover text { paint-order: stroke; stroke: rgb(40 10 6 / 0.7); stroke-width: 3px; stroke-linejoin: round; }
 .roads.tall .road-name { font-size: 22px; }
 /* While Relate searches, the old answer's roads march like traffic instead of the page just fading. */
 /* Only the two roads march, never the roundabout ring. */
@@ -543,8 +549,9 @@ button.act {
 }
 @media (hover: hover) and (pointer: fine) { button.act:hover { background: var(--lift); box-shadow: 0 6px 14px rgb(2 6 20 / 0.55); transform: translateY(-2px); } }
 button.act:active { transform: translateY(1px); }
-button.act.main { background: var(--main); border-color: var(--main-edge); color: var(--on-main); }
-@media (hover: hover) and (pointer: fine) { button.act.main:hover { background: var(--main-edge); } }
+button.act.main { background: var(--setts); background-blend-mode: multiply; border-color: var(--main-edge); color: var(--on-main);
+  text-shadow: 0 1px 2px rgb(40 10 6 / 0.9), 0 0 6px rgb(40 10 6 / 0.6); }
+@media (hover: hover) and (pointer: fine) { button.act.main:hover { background: var(--setts-dark); background-blend-mode: multiply; } }
 button.act.quiet { font-size: clamp(14px, calc(0.76rem + 0.4vw), 18px); padding: 0.4em 0.8em 0.3em; box-shadow: none; }
 .empty button.act { font-size: inherit; padding: 0.2em 0.6em 0.1em; vertical-align: baseline; }
 
