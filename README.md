@@ -6,6 +6,7 @@ All roads lead to Rome. We show you the ones you didn't take.
 
 Try it at [rome-ix1r.onrender.com](https://rome-ix1r.onrender.com). There's no sign-up and no keys. The
 [film](https://youtu.be/wMkBgwg7RVM) (under two minutes) shows it in use.
+To run it on your own computer, see [Setup and run](#setup-and-run) (two commands).
 
 [![Tests](https://github.com/chuckabox/Rome/actions/workflows/test.yml/badge.svg)](https://github.com/chuckabox/Rome/actions/workflows/test.yml)
 
@@ -25,7 +26,7 @@ that shows which moves transpose back into their own study.
 
 ![A Lichess forum post asking for a feature that highlights moves leading to a transposition into a line already in your study (username blurred)](submission/shots/lichess-post.png)
 
-Rome is for club players building an opening repertoire. Pick the openings you play and it finds every other move
+Rome is for club players learning their openings. Pick the openings you play and it finds every other move
 order real players used to get into them, most played first, so you can learn those before a game.
 
 ## What it does
