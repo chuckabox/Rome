@@ -65,9 +65,6 @@ same graph the page asks. It has three tools, each running the page's own Cypher
 The live server needs nothing installed. Add `https://rome-api.onrender.com/mcp` as a remote MCP server (in Claude, Settings,
 Connectors, Add custom connector).
 
-<details>
-<summary>Run the MCP server on your own machine</summary>
-
 To run it on your own machine instead, add this to your MCP client's config
 (Claude Desktop: `claude_desktop_config.json`), with your path to the repo. Locally it gets a fourth tool,
 `run_cypher`, for your own read-only queries on `openings.rl`:
@@ -75,8 +72,6 @@ To run it on your own machine instead, add this to your MCP client's config
 ```json
 { "mcpServers": { "rome": { "command": "node", "args": ["/path/to/Rome/server/mcp-stdio.js"] } } }
 ```
-
-</details>
 
 <details>
 <summary>An example: what an agent gets back</summary>
