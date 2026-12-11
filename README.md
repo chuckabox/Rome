@@ -248,7 +248,7 @@ trixie.
 
 ## Credits
 
-Built by chuckabox for the [Relate by Neo4j hackathon](https://relate.devpost.com/). Data, 3D models, textures,
+Built by Peter Ma for the [Relate by Neo4j hackathon](https://relate.devpost.com/). Data, 3D models, textures,
 fonts and chess pieces are listed with their licences in `CREDITS.md`. Code under the MIT licence (`LICENSE`).
 
 Written with help from Claude Code (Anthropic), and the coin icon was made with Google Gemini. The app itself uses
