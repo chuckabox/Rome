@@ -158,28 +158,24 @@ flowchart LR
 
 ## Setup and run
 
-You need Node 24, on Windows, macOS or Linux. On Linux, Relate's native library needs glibc 2.39 or newer (Ubuntu
-24.04, Debian 13 or later). Built on `@relate/relate` 1.5.0.
+You need Node 24 (Windows, macOS or Linux). Built on `@relate/relate` 1.5.0.
 
 ```
 npm install
 npm start
 ```
 
-On an older Linux, run it in Debian 13's Node 24 image instead, from the repo folder:
+Then open http://localhost:3000. The graph is already in the repo, so there's nothing to download or build first.
+
+To check it works, run `npm test` (GitHub runs it on every push, the badge at the top). It replays every move order
+the API sends back to check both roads end on the same board, and checks this README's numbers against the store.
+
+On Linux, Relate needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13). On an older one, run it in Docker from the repo
+folder:
 
 ```
 docker run --rm -it -p 3000:3000 -v "$PWD":/app -w /app node:24-trixie-slim sh -c "npm install && npm start"
 ```
-
-`npm start` builds the page first, then serves it. Open http://localhost:3000. `npm run dev` runs the same thing with hot reload, on http://localhost:5173.
-
-To check it works without a browser, run `npm test`. It asks the API what the page asks for each of the five
-openings on the first screen, and replays every move order it gets back with chess.js to check that yours and
-theirs really end on the same board. It reads the numbers out of this README and checks each one against the
-store or the build script (all but the 216,857 games, which only the build saw), calls the MCP server the way an agent
-would, and checks that bad requests get an error instead of a crash. GitHub Actions runs it on every
-push (the badge at the top).
 
 ### Query the graph yourself
 
