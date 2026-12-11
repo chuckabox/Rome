@@ -165,12 +165,12 @@ Rome asks where other players' move orders merge into the openings you play. Wit
 a lot of string matching. In the graph, each merge is a node with more than one move coming in.
 
 ```mermaid
-flowchart LR
-  page["Page (React, three.js)<br/>Render static site"] -- "POST /api/doors: your opening ids<br/>GET /api/openings: search<br/>GET /api/games: your Lichess or chess.com games<br/>GET /api/graph, /api/board: the whole graph" --> api["server/api.js<br/>Node, Docker on Render"]
-  agent["An AI agent<br/>(any MCP client)"] -- "/mcp: three tools" --> mcp["server/mcp.js"] --> api
-  api -- "queries/side-roads.cypher<br/>queries/extras.cypher<br/>full-text index, board queries" --> relate["Relate by Neo4j<br/>@relate/relate, read-only"]
-  relate --> file[("openings.rl<br/>one committed file")]
-  build["npm run graph<br/>scripts/build-graph.ts"] -. "writes, once" .-> file
+flowchart TD
+  page["The page<br/>React and three.js"] -- "your openings" --> api["The API<br/>Node, on Render"]
+  agent["An AI agent<br/>any MCP client"] -- "MCP" --> api
+  api -- "Cypher" --> relate["Relate<br/>read-only"]
+  relate --> file[("openings.rl<br/>one file in the repo")]
+  build["The build script<br/>npm run graph"] -. "writes it once" .-> file
 ```
 
 ## Setup and run
