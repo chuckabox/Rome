@@ -32,31 +32,23 @@ order real players used to get into them, most played first, so you can learn th
 
 ![Try it: 41 other move orders reach your Queen's Gambit. Your line (pale) and their road (red setts) run into a ring road round the board, with Relate's numbers under the heading](submission/shots/try-it.jpg)
 
-1. Scroll the first screen. Three short steps over a 3D Rome explain the problem with one real example.
-2. Under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
-   Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
-   <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other move orders that reach them.
-   The line under the picks reads them from your games instead: type your Lichess or chess.com username and Rome reads
-   your last 60 rated games (through each site's public API, no key), lists the openings you played as White and as
-   Black, and "Use these as White" (or Black) makes them your openings. You can also tick named lines by search.
-3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
-   round one board. Click any move to see the board at that point. Beside the heading, Relate shows how big a graph
-   it searched (boards and moves) and how long the query took.
-4. Under "Their road", the arrows step through the other move orders, most played first. Each says whose choice it
-   is: "They can steer you here" when your opponent makes the last move into your opening (so you need to know it),
-   and "You can choose it" when you make that move yourself. "See all move orders" opens the full list with names and a search, and
-   marks the moves played at a different point.
-5. "Practise them on Lichess or chess.com" opens three steps: download the move orders as a PGN file (the 20 most
-   played, since a Lichess study takes at most 20 games per import), import it into
-   a Lichess study (each move order becomes a chapter) or load it on the chess.com Analysis board (each one is
-   listed under Games), then play through them.
-6. "How Relate found them" shows the Cypher that ran.
-7. "Similar openings" lists named openings that share most of their boards with yours, with how many new
-   moves each needs. "Add it to my openings" adds one and Rome finds the move orders into it too.
-8. "The whole graph" draws every board in the store, in rings by how many moves each is from the start, with your
-   openings and their other move orders lit up. Zoom and drag it, hover a board for its name, and click one to see
-   every move into and out of it, with the game counts. The rings come from a Cypher shortest-path query from the
-   starting board, and each click runs a Cypher query on that board.
+1. Scroll the first screen. Three short steps over a 3D Rome explain the problem.
+2. Pick an opening under "Pick the opening you play". The Queen's Gambit has
+   <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other move orders
+   that reach them. Or type your Lichess or chess.com username, and Rome reads your last 60 rated games and uses the
+   openings you played.
+3. Your line shows as a pale road and the other move order as a red one, both ending on the same board. Click any
+   move to see the board at that point. The arrows step through the other move orders, most played first, and each
+   one says whether your opponent can steer you there or you choose it yourself.
+4. "Practise them on Lichess or chess.com" downloads the 20 most played as a PGN file, to import into a Lichess
+   study or the chess.com Analysis board.
+5. "Similar openings" lists named openings that share most of their boards with yours, and how many new moves each
+   needs.
+6. "The whole graph" draws every board in rings by how many moves it is from the start, with your openings lit up
+   (the rings come from a Cypher shortest-path query). Zoom, drag, and click a board to see every move into and out
+   of it.
+7. "How Relate found them" shows the Cypher that ran, and the numbers by the heading say how big a graph Relate
+   searched and how long it took.
 
 ![The whole graph: all 14,604 boards in rings around the starting board, with the Queen's Gambit and its 41 other move orders lit up](submission/shots/graph.jpg)
 
