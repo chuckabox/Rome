@@ -98,14 +98,16 @@ The Cypher comes back with every answer, so the agent (and you) can see how the 
 
 ## How it uses Relate
 
-Rome uses Relate in single-file mode. The whole graph is one committed file, `openings.rl`.
+- Mode: single file. The whole graph is one committed file, `openings.rl`.
+- Why this mode: the graph is built once from Lichess data that doesn't change, so nothing writes to it while the app
+  runs. One file means you get the real store when you clone, and you can open it and query it yourself. The server
+  opens it read-only with `Database.open("openings.rl", { readOnly: true })`, so there's no database server to start
+  and nothing to download first.
+- What the graph models: chess boards and the moves between them, each move counted by how many club games played
+  it, plus Lichess's named openings and the boards their lines pass through. Two move orders that reach the same
+  board share one node.
 
-We picked it because the graph is built once from Lichess data that doesn't change, so nothing writes to it while
-the app runs. One file means you get the real store when you clone, and you can open it and query it yourself. The
-server opens it read-only with `Database.open("openings.rl", { readOnly: true })`, so there's no database server to
-start and nothing to download first.
-
-What the graph holds:
+In detail:
 
 - `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. Rome ignores the move counters and en
   passant, the way players count a transposition. <!--claim:positions-->14,604<!--/claim--> of them.
