@@ -63,13 +63,23 @@ same graph the page asks. It has three tools, each running the page's own Cypher
 - `board`: play some moves and get that board, with every move into and out of it.
 
 The live server needs nothing installed. Add `https://rome-api.onrender.com/mcp` as a remote MCP server (in Claude, Settings,
-Connectors, Add custom connector). To run it on your own machine instead, add this to your MCP client's config
+Connectors, Add custom connector).
+
+<details>
+<summary>Run the MCP server on your own machine</summary>
+
+To run it on your own machine instead, add this to your MCP client's config
 (Claude Desktop: `claude_desktop_config.json`), with your path to the repo. Locally it gets a fourth tool,
 `run_cypher`, for your own read-only queries on `openings.rl`:
 
 ```json
 { "mcpServers": { "rome": { "command": "node", "args": ["/path/to/Rome/server/mcp-stdio.js"] } } }
 ```
+
+</details>
+
+<details>
+<summary>An example: what an agent gets back</summary>
 
 Asked "what other move orders reach the London System?", an agent calls `move_orders_into` with
 `{ "opening": "London System", "limit": 3 }` and gets back (cut down):
@@ -87,6 +97,8 @@ Asked "what other move orders reach the London System?", an agent calls `move_or
 }
 ```
 
+</details>
+
 The Cypher comes back with every answer, so the agent (and you) can see how the graph found it.
 
 ## How it uses Relate
@@ -100,7 +112,8 @@ The Cypher comes back with every answer, so the agent (and you) can see how the 
   it, plus Lichess's named openings and the boards their lines pass through. Two move orders that reach the same
   board share one node.
 
-In detail:
+<details>
+<summary>The graph in detail: nodes, links and indexes</summary>
 
 - `(:Position {key, fen})`: a board, keyed by pieces, side to move and castling rights. Rome ignores the move counters and en
   passant, the way players count a transposition. <!--claim:positions-->14,604<!--/claim--> of them.
@@ -116,8 +129,15 @@ Without that rule a transposition wouldn't show up, because both move orders hav
 search on the page goes through a full-text index of the names and opening codes (`opening_names`), so typing
 "najdorf" or "d06" finds the line without reading every opening.
 
+</details>
+
 Because two move orders that reach the same board share one node, the opening tree becomes a graph with merges, and
-Rome looks for those merges. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
+Rome looks for those merges.
+
+<details>
+<summary>The Cypher that finds them</summary>
+
+`queries/side-roads.cypher` finds them in two steps. First, every real move from a board
 outside your openings into a board inside them:
 
 ```cypher
@@ -143,6 +163,8 @@ your opponent can take you there or you can choose it.
 `queries/extras.cypher` finds the similar openings: named openings outside yours that pass through the most
 of your boards. Every move order and count in the Try it section comes from these two queries, and the opening
 search from the full-text index.
+
+</details>
 
 Rome asks where other players' move orders merge into the openings you play. With a table of move lists that takes
 a lot of string matching. In the graph, each merge is a node with more than one move coming in.
@@ -192,6 +214,9 @@ node scripts/doors.ts "French Defense"
 node scripts/doors.ts "Queen's Gambit Declined" "Slav Defense"
 ```
 
+<details>
+<summary>Or open it in a few lines of Node</summary>
+
 Or open it in a few lines of Node (save this as `try.mjs` in the repo folder, then `node try.mjs`):
 
 ```js
@@ -201,8 +226,15 @@ const conn = Database.open("openings.rl", { readOnly: true }).connect();
 console.log(conn.query("MATCH (p:Position)<-[m:MOVE]-() RETURN m.san AS move, m.games AS games ORDER BY games DESC LIMIT 5").rows);
 ```
 
+</details>
+
+<details>
+<summary>Rebuild the graph from scratch</summary>
+
 To rebuild the graph from scratch, `npm run graph`. It downloads the games slice (about 100 MB) and rewrites
 `openings.rl` and `src/sample.json`. You don't need to, because the built store is committed.
+
+</details>
 
 ## Where the data lives
 
