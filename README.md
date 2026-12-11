@@ -164,15 +164,6 @@ search from the full-text index.
 Rome asks where other players' move orders merge into the openings you play. With a table of move lists that takes
 a lot of string matching. In the graph, each merge is a node with more than one move coming in.
 
-```mermaid
-flowchart TD
-  page["The page<br/>React and three.js"] -- "your openings" --> api["The API<br/>Node, on Render"]
-  agent["An AI agent<br/>any MCP client"] -- "MCP" --> api
-  api -- "Cypher" --> relate["Relate<br/>read-only"]
-  relate --> file[("openings.rl<br/>one file in the repo")]
-  build["The build script<br/>npm run graph"] -. "writes it once" .-> file
-```
-
 ## Setup and run
 
 You need Node 24. Then:
