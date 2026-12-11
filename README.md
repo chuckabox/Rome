@@ -100,7 +100,7 @@ The Cypher comes back with every answer, so the agent (and you) can see how the 
 
 Rome uses Relate in single-file mode. The whole graph is one committed file, `openings.rl`.
 
-I picked it because the graph is built once from Lichess data that doesn't change, so nothing writes to it while
+We picked it because the graph is built once from Lichess data that doesn't change, so nothing writes to it while
 the app runs. One file means you get the real store when you clone, and you can open it and query it yourself. The
 server opens it read-only with `Database.open("openings.rl", { readOnly: true })`, so there's no database server to
 start and nothing to download first.
@@ -225,8 +225,8 @@ React and Vite for the page, three.js for the 3D story, chess.js to replay moves
 and `@relate/relate` in a small Node server. The page is a free Render static site; the API runs in Docker on a
 free Render web service.
 
-My first graph used the named openings only, and most 1.e4 openings had no other ways in at all. Named lines are
-written to avoid each other and real games aren't, so I added Lichess club games and kept the moves that 20 or more
+Our first graph used the named openings only, and most 1.e4 openings had no other ways in at all. Named lines are
+written to avoid each other and real games aren't, so we added Lichess club games and kept the moves that 20 or more
 of them played. After that every common opening had ways in, with counts. Then Render's Node
 runtime couldn't load Relate's native library (it needs glibc 2.39), so the API moved to a Docker image on Debian
 trixie.
