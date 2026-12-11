@@ -46,7 +46,8 @@ order real players used to get into them, most played first, so you can learn th
    is. "They can steer you here" means your opponent makes the last move into your opening, so you need to know it.
    "You can choose it" means you make it. "See all move orders" opens the full list with names and a search, and
    marks the moves played at a different point.
-5. "Practise them on Lichess or chess.com" opens three steps: download the move orders as a PGN file, import it into
+5. "Practise them on Lichess or chess.com" opens three steps: download the move orders as a PGN file (the 20 most
+   played, since a Lichess study takes at most 20 games per import), import it into
    a Lichess study (each move order becomes a chapter) or load it on the chess.com Analysis board (each one is
    listed under Games), then play through them.
 6. "How Relate found them" shows the Cypher that ran.
@@ -168,6 +169,12 @@ You need Node 24, on Windows, macOS or Linux. On Linux, Relate's native library 
 ```
 npm install
 npm start
+```
+
+On an older Linux, run it in Debian 13's Node 24 image instead, from the repo folder:
+
+```
+docker run --rm -it -p 3000:3000 -v "$PWD":/app -w /app node:24-trixie-slim sh -c "npm install && npm start"
 ```
 
 `npm start` builds the page first, then serves it. Open http://localhost:3000. `npm run dev` runs the same thing with hot reload, on http://localhost:5173.

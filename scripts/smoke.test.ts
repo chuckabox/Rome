@@ -107,6 +107,11 @@ test("the MCP server answers an agent", async () => {
   assert.deepEqual(tools.sort(), ["board", "move_orders_into", "search_openings"]);
   const board = (await call(3, "tools/call", { name: "board", arguments: { moves: "1.d4 c6 2.c4 d5" } })).result.structuredContent;
   assert.ok(board.into.some((m: { move: string; games: number }) => m.move === "d5" && m.games === 874));
+  // An agent asking for the Queen's Gambit gets the same lines and move orders as the page's sample.
+  const qg = (await call(4, "tools/call", { name: "move_orders_into", arguments: { opening: "Queen's Gambit" } })).result.structuredContent;
+  assert.equal(qg.namedLines, sample.mine.length);
+  const page = await ask("/api/doors", { mine: sample.mine });
+  assert.equal(qg.moveOrders, page.body.sideRoads.length);
 });
 
 test("bad requests get a 400 or 404, not a crash", async () => {

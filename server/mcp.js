@@ -46,7 +46,7 @@ RETURN o.name AS name, o.eco AS eco, o.pgn AS moves ORDER BY score DESC, size(o.
 
   server.registerTool("move_orders_into", {
     title: "Other move orders into an opening",
-    description: "Every move order real club players (20+ games) used to reach the boards of an opening from outside its own lines, most played first, and the named openings that share most of its boards. The opening is every named line whose name contains the text, so 'Queen's Gambit' means all 275 Queen's Gambit lines.",
+    description: "Every move order real club players (20+ games) used to reach the boards of an opening from outside its own lines, most played first, and the named openings that share most of its boards. The opening is every named line whose name starts with the text (or, if none do, contains it), so 'Queen's Gambit' means all 275 Queen's Gambit lines.",
     inputSchema: z.object({
       opening: z.string().min(3).describe("An opening name, or the start of one, as Lichess names it (for example 'London System', 'Caro-Kann Defense')"),
       limit: z.number().int().min(1).max(100).default(20).describe("How many move orders to return"),
@@ -54,7 +54,11 @@ RETURN o.name AS name, o.eco AS eco, o.pgn AS moves ORDER BY score DESC, size(o.
     annotations: READ,
   }, async ({ opening, limit }) => {
     const found = await ask(`/api/openings?q=${encodeURIComponent(opening)}&all=1`);
-    const lines = found.openings.filter((o) => o.name.toLowerCase().includes(opening.toLowerCase()));
+    // Names that start with the text, as the page picks them ("Queen's Gambit" leaves out the Zukertort's "Queen's
+    // Gambit Invitation"); names that only contain it when none start with it (the London is "Queen's Pawn Game: London System").
+    const q = opening.toLowerCase();
+    const starts = found.openings.filter((o) => o.name.toLowerCase().startsWith(q));
+    const lines = starts.length ? starts : found.openings.filter((o) => o.name.toLowerCase().includes(q));
     if (!lines.length) return fail(`No named opening contains "${opening}". Try search_openings first.`);
     const body = await ask("/api/doors", { mine: lines.map((o) => o.id) });
     const orders = [...body.sideRoads].sort((a, b) => b.theirs.games - a.theirs.games);
