@@ -110,7 +110,7 @@ function Lag() {
         <h2 id="lag-title">Running slowly?</h2>
         <button className="close" aria-label="Close" onClick={close}><Cross /></button>
       </div>
-      <p>The 3D is heavy for this computer. Low draws a lighter world, and Still stops it moving.</p>
+      <p>The 3D is heavy for this device. Low draws a lighter world, and Still stops it moving.</p>
       <div className="lag-picks">
         {GFX.map(([q, name]) => (
           <button key={q} className="graphics" aria-pressed={quality.pick === q} onClick={() => (quality.set(q), close())}>{name}</button>
