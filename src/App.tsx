@@ -60,13 +60,13 @@ const Chevron = ({ left = false }: { left?: boolean }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={left ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 // The film (YouTube), behind its own opening shot: the iframe loads only on a click, so the page stays light.
-const FILM_ID = "GJNZLCu7Uck";
+const FILM_ID = "5A883FTxR5k";
 function Film() {
   const [playing, setPlaying] = useState(false);
   return (
     <section className="film" id="film" aria-labelledby="film-title">
       <h2 id="film-title">The film</h2>
-      <p>Rome in 90 seconds (turn the sound on).</p>
+      <p>Rome in under two minutes (turn the sound on).</p>
       <div className="frame">
         {playing
           ? <iframe src={`https://www.youtube-nocookie.com/embed/${FILM_ID}?autoplay=1&rel=0`} title="Rome, the film"
