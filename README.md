@@ -35,16 +35,16 @@ order real players used to get into them, most played first, so you can learn th
 1. Scroll the first screen. Three short steps over a 3D Rome explain the problem with one real example.
 2. Under "Pick the opening you play", choose one (Queen's Gambit, London System, Sicilian,
    Caro-Kann, Italian Game, or your own lines). The Queen's Gambit has
-   <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other ways in.
+   <!--claim:sampleLines-->275<!--/claim--> named lines and <!--claim:sampleRoads-->41<!--/claim--> other move orders that reach them.
    The line under the picks reads them from your games instead: type your Lichess or chess.com username and Rome reads
    your last 60 rated games (through each site's public API, no key), lists the openings you played as White and as
    Black, and "Use these as White" (or Black) makes them your openings. You can also tick named lines by search.
 3. The road drawing shows your line as a pale road and the other order as a red one, both running into a ring road
-   round one board. Click any move to see the board at that point. Beside the heading, Relate's numbers: the size
-   of the graph it searched (boards and moves) and how long the query took.
+   round one board. Click any move to see the board at that point. Beside the heading, Relate shows how big a graph
+   it searched (boards and moves) and how long the query took.
 4. Under "Their road", the arrows step through the other move orders, most played first. Each says whose choice it
-   is. "They can steer you here" means your opponent makes the last move into your opening, so you need to know it.
-   "You can choose it" means you make it. "See all move orders" opens the full list with names and a search, and
+   is: "They can steer you here" when your opponent makes the last move into your opening (so you need to know it),
+   and "You can choose it" when you make that move yourself. "See all move orders" opens the full list with names and a search, and
    marks the moves played at a different point.
 5. "Practise them on Lichess or chess.com" opens three steps: download the move orders as a PGN file (the 20 most
    played, since a Lichess study takes at most 20 games per import), import it into
@@ -69,7 +69,7 @@ same graph the page asks. It has three tools, each running the page's own Cypher
 - `move_orders_into`: every other move order into an opening, most played first, with the similar openings.
 - `board`: play some moves and get that board, with every move into and out of it.
 
-The live one needs no install: add `https://rome-api.onrender.com/mcp` as a remote MCP server (in Claude, Settings,
+The live server needs nothing installed. Add `https://rome-api.onrender.com/mcp` as a remote MCP server (in Claude, Settings,
 Connectors, Add custom connector). To run it on your own machine instead, add this to your MCP client's config
 (Claude Desktop: `claude_desktop_config.json`), with your path to the repo. Locally it gets a fourth tool,
 `run_cypher`, for your own read-only queries on `openings.rl`:
@@ -124,7 +124,7 @@ search on the page goes through a full-text index of the names and opening codes
 "najdorf" or "d06" finds the line without reading every opening.
 
 Because two move orders that reach the same board share one node, the opening tree becomes a graph with merges, and
-those merges are what Rome looks for. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
+Rome looks for those merges. `queries/side-roads.cypher` finds them in two steps. First, every real move from a board
 outside your openings into a board inside them:
 
 ```cypher
@@ -151,8 +151,8 @@ your opponent can take you there or you can choose it.
 of your boards. Every move order and count in the Try it section comes from these two queries, and the opening
 search from the full-text index.
 
-The question Rome asks is where other players' move orders merge into the openings you play. In a table of move
-lists that means a lot of string matching. In the graph, each merge is a node with more than one move coming in.
+Rome asks where other players' move orders merge into the openings you play. With a table of move lists that takes
+a lot of string matching. In the graph, each merge is a node with more than one move coming in.
 
 ```mermaid
 flowchart LR
@@ -208,7 +208,7 @@ console.log(conn.query("MATCH (p:Position)<-[m:MOVE]-() RETURN m.san AS move, m.
 ```
 
 To rebuild the graph from scratch, `npm run graph`. It downloads the games slice (about 100 MB) and rewrites
-`openings.rl` and `src/sample.json`. You don't need to: the built store is committed.
+`openings.rl` and `src/sample.json`. You don't need to, because the built store is committed.
 
 ## Where the data lives
 
@@ -227,9 +227,10 @@ React and Vite for the page, three.js for the 3D story, chess.js to replay moves
 and `@relate/relate` in a small Node server. The page is a free Render static site; the API runs in Docker on a
 free Render web service.
 
-Our first graph used the named openings only, and most 1.e4 openings had no other ways in at all. Named lines are
+Our first graph used only Lichess's named openings, and most openings that start 1.e4 had no other move orders
+into them at all. Named lines are
 written to avoid each other and real games aren't, so we added Lichess club games and kept the moves that 20 or more
-of them played. After that every common opening had ways in, with counts. Then Render's Node
+of them played. After that every common opening had other move orders into it, each with a game count. Then Render's Node
 runtime couldn't load Relate's native library (it needs glibc 2.39), so the API moved to a Docker image on Debian
 trixie.
 
