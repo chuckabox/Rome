@@ -158,24 +158,29 @@ flowchart LR
 
 ## Setup and run
 
-You need Node 24 (Windows, macOS or Linux). Built on `@relate/relate` 1.5.0.
+You need Node 24. Then:
 
 ```
 npm install
 npm start
 ```
 
-Then open http://localhost:3000. The graph is already in the repo, so there's nothing to download or build first.
+Open http://localhost:3000. The graph is already in the repo, so there's nothing else to download or build.
 
-To check it works, run `npm test` (GitHub runs it on every push, the badge at the top). It replays every move order
-the API sends back to check both roads end on the same board, and checks this README's numbers against the store.
+<details>
+<summary>Checking it works, and older Linux</summary>
 
-On Linux, Relate needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13). On an older one, run it in Docker from the repo
-folder:
+Run `npm test` (GitHub runs it on every push, the badge at the top). It replays every move order the API sends back
+to check both roads end on the same board, and checks this README's numbers against the store.
+
+Rome is built on `@relate/relate` 1.5.0. On Linux, Relate needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13). On an
+older one, run it in Docker from the repo folder:
 
 ```
 docker run --rm -it -p 3000:3000 -v "$PWD":/app -w /app node:24-trixie-slim sh -c "npm install && npm start"
 ```
+
+</details>
 
 ### Query the graph yourself
 
