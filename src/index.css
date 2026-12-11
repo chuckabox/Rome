@@ -283,6 +283,19 @@ button.act[aria-busy="true"] { animation: busy 1s ease-in-out infinite alternate
 /* On a phone the three links take the row on their own: ROME is right below them in the hero. */
 /* Below this the row wraps to two lines and the bar eats the screen: small screens go without a header. */
 @media (max-width: 1279px) { .site-head { display: none; } }
+/* The lag window: top right, under the Graphics button it points to; not modal, the page stays usable. */
+dialog.window.lag { position: fixed; z-index: 4; inset: auto clamp(16px, 4vw, 80px) auto auto; top: calc(var(--s3) * 2 + 56px); margin: 0;
+  width: min(26rem, calc(100vw - 32px)); padding: var(--s4); gap: var(--s2); }
+dialog.window.lag h2 { font-size: clamp(22px, calc(1.1rem + 0.6vw), 32px); }
+.lag p { margin: 0; font: 400 clamp(16px, calc(0.85rem + 0.3vw), 20px)/1.4 var(--sans); }
+.lag-picks { display: flex; gap: var(--s2); }
+.lag-picks .graphics { flex: 1; font: 400 clamp(15px, calc(0.8rem + 0.3vw), 19px)/1 var(--sans); color: var(--ink); padding: 0.6em 0.4em;
+  background: rgb(8 16 40 / 0.45); border: 1px solid var(--casing); border-radius: 6px; cursor: pointer; }
+.lag-picks .graphics[aria-pressed="true"] { border-color: var(--route); color: var(--route); }
+@media (hover: hover) and (pointer: fine) { .lag-picks .graphics:hover { border-color: var(--route); } }
+.lag .lag-later { color: var(--faded); font-size: clamp(14px, calc(0.78rem + 0.25vw), 17px); }
+/* no header under 1280, so nothing top right to point to: the window sits low and keeps the choice to itself */
+@media (max-width: 1279px) { dialog.window.lag { top: auto; bottom: 16px; } .lag .lag-later { display: none; } }
 .hero-full { padding-top: calc(6vh + 48px); }
 .site-foot {
   position: relative; z-index: 2; min-height: 95vh; box-sizing: border-box; display: grid; align-content: space-between;

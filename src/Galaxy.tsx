@@ -40,7 +40,7 @@ function layout(g: GraphResponse): Layout {
 }
 
 const HOME: View = { s: 1, x: 0, y: 0 };
-const moveNo = (depth: number) => (depth === 0 ? "Every game starts here" : `${depth} ${depth === 1 ? "move" : "moves"} in`);
+const moveNo = (depth: number) => (depth === 0 ? "Every game starts here" : `${depth} ${depth === 1 ? "move" : "moves"} from the start`);
 
 // A move as a soft bend: out along the parent's ring, then in to the child, like a road between two rings. Built once,
 // in graph units, so a redraw is one stroke per layer under a transform, not 16,000 curves worked out in JavaScript.
@@ -243,7 +243,8 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
       <div className="galaxy-words">
         <h2 id="galaxy-title">The whole graph</h2>
         <p>All {boards.toLocaleString("en-AU")} boards Relate holds, joined by {moves.toLocaleString("en-AU")} moves. The
-          starting position is in the middle, and each ring out is one more move into the game.</p>
+          starting position is in the middle, and each ring out is one more move into the game. Each first move gets its own
+          wedge of the circle, so your {fam} sits in one part of it, and the other move orders loop in from other wedges.</p>
       </div>
       <div className="galaxy-draw">
         <canvas ref={ref} role="img" style={{ cursor: view.s > 1 ? "grab" : "pointer" }}
@@ -309,7 +310,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
             </div>
             <p className="galaxy-sub">{moveNo(picked.depth)}{where(picked.n) && `, ${where(picked.n)}`}</p>
             <Board fen={picked.fen} size={240} />
-            {([["Moves into it", picked.ins], ["Moves out of it", picked.outs]] as const).map(([title, list]) => list.length > 0 && (
+            {([["Moves into this board", picked.ins], ["Moves out of this board", picked.outs]] as const).map(([title, list]) => list.length > 0 && (
               <div key={title} className="galaxy-moves">
                 <p className="galaxy-mt">{title} <span>({list.length})</span></p>
                 <ul>
@@ -326,7 +327,7 @@ export function Galaxy({ lit, boards, moves, roads, fam }: { lit: Lit; boards: n
             <details className="galaxy-q"><summary>The Cypher behind it</summary><pre className="cypher">{picked.cypher}</pre></details>
           </>) : (<>
             <h3>Click any board</h3>
-            <p className="galaxy-sub">It opens here, with every move into it and out of it.</p>
+            <p className="galaxy-sub">The board opens here, with every move into and out of it.</p>
             <p className="galaxy-how">Double-click, pinch, or ctrl and scroll to zoom. Drag to move.</p>
           </>)}
         </aside>

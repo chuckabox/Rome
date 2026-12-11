@@ -802,15 +802,16 @@ export function World3D({ yours, theirs, flip = false }: { yours: string[]; thei
         // Still: a second of frames (so late fonts and textures land), then nothing until the window changes size.
         if (still && shots > 60 && size === `${w}x${h}`) return;
         shots++;
-        if (quality.pick === "auto" && pr !== 0.75 && last && !document.hidden) {
+        if (!still && last && !document.hidden) {
           times.push(now - last), (span += now - last);
           // two seconds or 120 frames, whichever comes first: at 10 frames a second, 120 frames was twelve seconds of lag
           if (times.length >= 120 || (times.length >= 8 && span >= 2000)) {
             span = 0;
             const mid = [...times].sort((x, y) => x - y)[times.length >> 1];
             times.length = 0;
-            if (mid > 40 && lite) pr = 0.75, size = "";
-            else if (mid > 24) quality.lower();
+            // slow on any setting: tell the viewer (App's pop-up); on auto also step down by itself
+            if (mid > 24) quality.lag();
+            if (quality.pick === "auto" && pr !== 0.75) { if (mid > 40 && lite) pr = 0.75, size = ""; else if (mid > 24) quality.lower(); }
           }
         }
         if (size !== `${w}x${h}`) {

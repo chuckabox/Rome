@@ -96,6 +96,31 @@ function Graphics() {
   );
 }
 
+// When frames run slow, a small window by the Graphics button offers the same four choices, once a visit.
+const GFX: [Quality, string][] = [["auto", "Auto"], ["high", "High"], ["low", "Low"], ["still", "Still"]];
+function Lag() {
+  const [, redraw] = useState(0);
+  const [shut, setShut] = useState(() => { try { return sessionStorage.getItem("rome-lag") === "1"; } catch { return false; } });
+  useEffect(() => quality.on(() => redraw((n) => n + 1)), []);
+  if (shut || !quality.slow) return null;
+  const close = () => { setShut(true); try { sessionStorage.setItem("rome-lag", "1"); } catch { /* private mode */ } };
+  return (
+    <dialog open className="window lag" aria-labelledby="lag-title">
+      <div className="window-head">
+        <h2 id="lag-title">Running slowly?</h2>
+        <button className="close" aria-label="Close" onClick={close}><Cross /></button>
+      </div>
+      <p>The 3D is heavy for this computer. Low draws a lighter world, and Still stops it moving.</p>
+      <div className="lag-picks">
+        {GFX.map(([q, name]) => (
+          <button key={q} className="graphics" aria-pressed={quality.pick === q} onClick={() => (quality.set(q), close())}>{name}</button>
+        ))}
+      </div>
+      <p className="lag-later">You can change it again any time with Graphics, top right.</p>
+    </dialog>
+  );
+}
+
 export function App() {
   const [awake, setAwake] = useState(false);
   const [status, setStatus] = useState<WakeStatus>("waking");
@@ -228,6 +253,7 @@ export function App() {
           <Graphics />
         </nav>
       </header>
+      <Lag />
       <section className="hero-full" id="top">
         <h1 className="sign"><span>Rome</span></h1>
         {/* ROME struck in bronze like the coin in the tab (index.css .hero-full .sign): a bevel from the letters' own
