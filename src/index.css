@@ -279,6 +279,9 @@ button.act[aria-busy="true"] { animation: busy 1s ease-in-out infinite alternate
 .site-head .graphics { align-self: center; font: 400 clamp(14px, calc(0.78rem + 0.3vw), 19px)/1 var(--sans); color: var(--ink); padding: 0.45em 0.8em 0.4em;
   background: rgb(8 16 40 / 0.45); border: 1px solid var(--casing); border-radius: 6px; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .site-head .graphics:hover { border-color: var(--route); } }
+.site-head .graphics { display: inline-grid; justify-items: center; }
+.site-head .graphics > span { grid-area: 1 / 1; white-space: nowrap; }
+.site-head .graphics > span[aria-hidden] { visibility: hidden; }
 @media (max-width: 700px) { .site-head .graphics { display: none; } } /* a phone already draws the light version */
 /* On a phone the three links take the row on their own: ROME is right below them in the hero. */
 /* Below this the row wraps to two lines and the bar eats the screen: small screens go without a header. */

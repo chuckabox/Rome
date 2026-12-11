@@ -91,7 +91,8 @@ function Graphics() {
   return (
     <button className="graphics" onClick={() => quality.set(next[quality.pick])}
       title="Auto lowers the 3D and the graph by itself if your computer struggles. Click to choose high, low, or still (the 3D stops moving).">
-      Graphics: {now}
+      {/* every label in one grid cell, the others hidden, so the button keeps the widest one's width and the nav never shifts */}
+      {["Auto", "Auto, lowered", "High", "Low", "Still"].map((l) => <span key={l} aria-hidden={l !== now || undefined}>Graphics: {l}</span>)}
     </button>
   );
 }
